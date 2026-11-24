@@ -7,14 +7,27 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { createApp } from '../src/app.js';
 import { AppError } from '../src/lib/errors.js';
+import type { Db } from '../src/lib/prisma.js';
 import { errorHandler, notFoundHandler } from '../src/middleware/errorHandler.js';
 import { validate } from '../src/middleware/validate.js';
 
 const logger = pino({ level: 'silent' });
+// These tests never reach the database: health uses the injected checkDatabase.
+const baseDeps = {
+  logger,
+  db: {} as Db,
+  auth: {
+    jwtSecret: 'x'.repeat(32),
+    demoLoginEnabled: true,
+    secureCookies: false,
+    sessionTtlSeconds: 60,
+    loginRatePerMinute: 20,
+  },
+};
 
 describe('GET /api/v1/health', () => {
   it('returns 200 and status ok when the database is up', async () => {
-    const app = createApp({ logger, checkDatabase: async () => true });
+    const app = createApp({ ...baseDeps, checkDatabase: async () => true });
     const res = await request(app).get('/api/v1/health');
 
     expect(res.status).toBe(200);
@@ -23,7 +36,7 @@ describe('GET /api/v1/health', () => {
   });
 
   it('returns 503 and status degraded when the database is down', async () => {
-    const app = createApp({ logger, checkDatabase: async () => false });
+    const app = createApp({ ...baseDeps, checkDatabase: async () => false });
     const res = await request(app).get('/api/v1/health');
 
     expect(res.status).toBe(503);
@@ -31,7 +44,7 @@ describe('GET /api/v1/health', () => {
   });
 
   it('sets security headers and hides the framework', async () => {
-    const app = createApp({ logger, checkDatabase: async () => true });
+    const app = createApp({ ...baseDeps, checkDatabase: async () => true });
     const res = await request(app).get('/api/v1/health');
 
     expect(res.headers['x-powered-by']).toBeUndefined();
@@ -39,7 +52,7 @@ describe('GET /api/v1/health', () => {
   });
 
   it('echoes a valid x-request-id and generates one otherwise', async () => {
-    const app = createApp({ logger, checkDatabase: async () => true });
+    const app = createApp({ ...baseDeps, checkDatabase: async () => true });
 
     const echoed = await request(app).get('/api/v1/health').set('x-request-id', 'abc12345-test');
     expect(echoed.headers['x-request-id']).toBe('abc12345-test');
@@ -51,7 +64,7 @@ describe('GET /api/v1/health', () => {
 
 describe('error handling', () => {
   it('returns a NOT_FOUND envelope for unknown routes', async () => {
-    const app = createApp({ logger, checkDatabase: async () => true });
+    const app = createApp({ ...baseDeps, checkDatabase: async () => true });
     const res = await request(app).get('/api/v1/does-not-exist');
 
     expect(res.status).toBe(404);
@@ -61,7 +74,7 @@ describe('error handling', () => {
   });
 
   it('returns VALIDATION_ERROR for malformed JSON', async () => {
-    const app = createApp({ logger, checkDatabase: async () => true });
+    const app = createApp({ ...baseDeps, checkDatabase: async () => true });
     const res = await request(app)
       .post('/api/v1/health')
       .set('content-type', 'application/json')

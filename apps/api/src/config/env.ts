@@ -10,7 +10,10 @@ const envSchema = z.object({
     .refine((value) => /^postgres(ql)?:\/\//.test(value), 'must be a postgresql:// URL'),
   WEB_ORIGIN: z.string().url().default('http://localhost:5173'),
   JWT_SECRET: z.string().min(32, 'must be at least 32 characters'),
-  // Optional until Phase 2 (AI extraction).
+  /** Seeded-user login without password. Defaults to on outside production. */
+  DEMO_LOGIN_ENABLED: z.stringbool().optional(),
+  SESSION_TTL_HOURS: z.coerce.number().int().min(1).max(720).default(12),
+  // Optional until AI extraction is implemented.
   GEMINI_API_KEY: z.string().optional(),
   GEMINI_MODEL: z.string().optional(),
 });

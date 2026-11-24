@@ -1,0 +1,133 @@
+import { z } from 'zod';
+import { aliasListSchema, factorSchema, idSchema, nameSchema, PARTY_TYPES } from './inputs.js';
+import { postTransactionInputSchema } from './transactions.js';
+
+// ───────────── Auth ─────────────
+
+export const demoLoginSchema = z.object({
+  phone: z
+    .string()
+    .trim()
+    .regex(/^[0-9]{10}$/, 'Enter a 10-digit phone number'),
+  /** Optional when the user belongs to exactly one business. */
+  businessId: idSchema.optional(),
+});
+export type DemoLoginInput = z.input<typeof demoLoginSchema>;
+
+// ───────────── Pagination ─────────────
+
+export const paginationSchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(25),
+  cursor: z.string().trim().min(1).max(200).optional(),
+});
+
+const isoDate = z.coerce.date();
+
+// ───────────── Catalog updates ─────────────
+
+export const updateGodownSchema = z
+  .object({
+    name: nameSchema.optional(),
+    nameHi: nameSchema.nullable().optional(),
+    isActive: z.boolean().optional(),
+  })
+  .refine((v) => Object.keys(v).length > 0, 'Nothing to update');
+export type UpdateGodownInput = z.input<typeof updateGodownSchema>;
+
+export const updateItemSchema = z
+  .object({
+    name: nameSchema.optional(),
+    nameHi: nameSchema.nullable().optional(),
+    category: z.string().trim().max(60).nullable().optional(),
+    aliases: aliasListSchema.optional(),
+    isActive: z.boolean().optional(),
+  })
+  .refine((v) => Object.keys(v).length > 0, 'Nothing to update');
+export type UpdateItemInput = z.input<typeof updateItemSchema>;
+
+/** Adds a product-specific conversion. Existing conversions are not editable (history uses them). */
+export const addItemUnitSchema = z.object({ unitId: idSchema, factor: factorSchema });
+export type AddItemUnitInput = z.input<typeof addItemUnitSchema>;
+
+export const updatePartySchema = z
+  .object({
+    name: nameSchema.optional(),
+    type: z.enum(PARTY_TYPES).optional(),
+    phone: z
+      .string()
+      .trim()
+      .regex(/^\+?[0-9]{10,13}$/)
+      .nullable()
+      .optional(),
+    aliases: aliasListSchema.optional(),
+  })
+  .refine((v) => Object.keys(v).length > 0, 'Nothing to update');
+export type UpdatePartyInput = z.input<typeof updatePartySchema>;
+
+// ───────────── List queries ─────────────
+
+export const itemListQuerySchema = z.object({
+  q: z.string().trim().max(60).optional(),
+  includeInactive: z.stringbool().optional(),
+});
+
+export const partyListQuerySchema = z.object({
+  q: z.string().trim().max(60).optional(),
+  type: z.enum(PARTY_TYPES).optional(),
+});
+
+export const TRANSACTION_TYPES = [
+  'PURCHASE',
+  'SALE',
+  'PAYMENT_IN',
+  'PAYMENT_OUT',
+  'STOCK_TRANSFER',
+  'OPENING_STOCK',
+  'OPENING_BALANCE',
+] as const;
+
+export const transactionListQuerySchema = paginationSchema.extend({
+  type: z.enum(TRANSACTION_TYPES).optional(),
+  status: z.enum(['POSTED', 'VOID']).optional(),
+  partyId: idSchema.optional(),
+  itemId: idSchema.optional(),
+  godownId: idSchema.optional(),
+  from: isoDate.optional(),
+  to: isoDate.optional(),
+});
+export type TransactionListQuery = z.input<typeof transactionListQuerySchema>;
+
+export const stockQuerySchema = z.object({
+  godownId: idSchema.optional(),
+  itemId: idSchema.optional(),
+});
+
+export const movementListQuerySchema = paginationSchema.extend({
+  itemId: idSchema.optional(),
+  godownId: idSchema.optional(),
+  from: isoDate.optional(),
+  to: isoDate.optional(),
+});
+
+export const outstandingQuerySchema = z.object({
+  direction: z.enum(['RECEIVABLE', 'PAYABLE']).optional(),
+});
+
+export const dashboardQuerySchema = z.object({
+  /** Business day in India time, YYYY-MM-DD. Defaults to today. */
+  date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
+});
+
+// ───────────── Transaction workflow ─────────────
+
+/** Step 2 of the workflow: post exactly what was previewed. */
+export const confirmTransactionSchema = z.object({
+  previewToken: z.string().min(20).max(2000),
+  transaction: postTransactionInputSchema,
+});
+export type ConfirmTransactionInput = z.input<typeof confirmTransactionSchema>;
+
+export const IDEMPOTENCY_KEY_PATTERN = /^[A-Za-z0-9_-]{8,100}$/;

@@ -10,7 +10,7 @@ and the money/udhaar entry together.
 
 Built for the _India Runs on Voice_ hackathon by Wispr.
 
-> **Status:** Phase 1 (database schema and core business foundation) complete. See [docs/ROADMAP.md](docs/ROADMAP.md).
+> **Status:** Phase 2 (backend APIs and business operations) complete. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## How voice input works
 
@@ -159,6 +159,9 @@ Schema: [`apps/api/prisma/schema.prisma`](apps/api/prisma/schema.prisma).
 ## Tests
 
 - `apps/api/test/unit`: unit conversion, posting calculations, stock projection (no database).
+- `apps/api/test/integration/api`: every HTTP endpoint through the real Express app: auth,
+  business isolation, catalog CRUD, preview/confirm, idempotency, udhaar, transfers, inventory,
+  dashboard.
 - `apps/api/test/integration`: posting, constraints, triggers, concurrency and the seed, against
   the separate `TEST_DATABASE_URL` database, which is migrated automatically and wiped between
   tests. Never point it at your development database.
@@ -172,13 +175,96 @@ only, never values) if anything is wrong. See [`.env.example`](.env.example) for
 Secrets such as `GEMINI_API_KEY` and `JWT_SECRET` are read only by the API and are never sent to
 the browser.
 
-## API conventions
+## API
 
-- Base path: `/api/v1`
-- Success: `{ "data": … }`
-- Failure: `{ "error": { "code", "message", "details?", "requestId" } }`, with stable codes defined
-  in `packages/shared/src/api.ts`
-- Every response carries an `x-request-id` header for tracing in the logs.
+Base path `/api/v1`. JSON in, JSON out.
+
+- Success: `{ "data": … }` (lists add `"nextCursor"` when paginated).
+- Failure: `{ "error": { "code", "message", "details?", "requestId" } }`. Codes are defined in
+  `packages/shared/src/api.ts`: `VALIDATION_ERROR` 400, `UNAUTHENTICATED` 401, `FORBIDDEN` 403,
+  `NOT_FOUND` 404, `CONFLICT` 409, `CONFIRMATION_REQUIRED` 428, `INSUFFICIENT_STOCK` 422,
+  `RATE_LIMITED` 429.
+- Money is a string with 2 decimals, quantities a string with 3 decimals (base unit unless named).
+- Every response has an `x-request-id` header for tracing.
+- Request schemas live in `packages/shared` so the web app validates with the same rules.
+
+### Authentication and business context
+
+Demo login (seeded users only, no password; `DEMO_LOGIN_ENABLED`) sets an HttpOnly,
+SameSite=Lax session cookie. Every protected request re-checks the user's membership, and the
+business ID comes **only** from the signed session, never from the request. Records from another
+business return 404. Write requests must be `application/json`.
+
+Demo users: owner `9000000001`, staff `9000000002` (after `pnpm db:seed`).
+
+| Method | Path                  | Notes                                  |
+| ------ | --------------------- | -------------------------------------- |
+| GET    | `/health`             | Public                                 |
+| GET    | `/auth/demo-accounts` | Public, demo only                      |
+| POST   | `/auth/demo-login`    | `{ phone, businessId? }`, rate limited |
+| POST   | `/auth/logout`        |                                        |
+| GET    | `/auth/me`            | Current user, business and role        |
+
+### Catalog
+
+| Method             | Path               | Who                                                           |
+| ------------------ | ------------------ | ------------------------------------------------------------- |
+| GET, POST          | `/units`           | POST: owner                                                   |
+| GET, POST          | `/godowns`         | POST: owner                                                   |
+| GET, PATCH, DELETE | `/godowns/:id`     | owner for writes; DELETE only if never used                   |
+| GET, POST          | `/items`           | `?q=` (name/alias), `?includeInactive=true`; POST: owner      |
+| GET, PATCH, DELETE | `/items/:id`       | owner for writes; DELETE only if never used                   |
+| POST               | `/items/:id/units` | Add a product-specific conversion `{ unitId, factor }`; owner |
+| GET, POST          | `/parties`         | `?type=CUSTOMER\|SUPPLIER\|BOTH`, `?q=`                       |
+| GET, PATCH, DELETE | `/parties/:id`     | DELETE: owner, only if never used                             |
+
+### Transactions: preview, then confirm
+
+Nothing changes stock or money without an explicit, matching confirmation:
+
+1. `POST …/preview` with the transaction. Returns the lines with names, totals, stock before/after
+   per godown, udhaar before/after, warnings (for example insufficient stock), and, when it can
+   be posted, `confirm: { previewToken, transaction }`. Writes nothing.
+2. `POST …` with exactly that `confirm` object and an `Idempotency-Key` header. The token is signed,
+   valid for 15 minutes, and bound to this user, business and the exact input. Stock is checked
+   again atomically. Returns `201`; a retry with the same key returns `200` with
+   `Idempotent-Replayed: true` and the original transaction.
+
+| Path            | Types accepted                                                  |
+| --------------- | --------------------------------------------------------------- |
+| `/sales`        | `SALE` (`type` optional)                                        |
+| `/purchases`    | `PURCHASE` (`type` optional)                                    |
+| `/payments`     | `PAYMENT_IN`, `PAYMENT_OUT`                                     |
+| `/transfers`    | `STOCK_TRANSFER` (`type` optional)                              |
+| `/transactions` | All, including owner-only `OPENING_STOCK` and `OPENING_BALANCE` |
+
+Each of these also supports `GET` (history for those types). In addition:
+
+| Method | Path                     | Notes                                                                     |
+| ------ | ------------------------ | ------------------------------------------------------------------------- |
+| GET    | `/transactions`          | `?type&status&partyId&itemId&godownId&from&to&limit&cursor`, newest first |
+| GET    | `/transactions/:id`      | Lines, stock movements and ledger entries                                 |
+| POST   | `/transactions/:id/void` | `{ reason }`, owner; appends reversals                                    |
+
+Example (after logging in with a cookie jar):
+
+```bash
+curl -b jar -H 'content-type: application/json' -d @sale.json localhost:4000/api/v1/sales/preview
+```
+
+```bash
+curl -b jar -H 'content-type: application/json' -H 'Idempotency-Key: 2f6c1d0e-sale-1' -d @confirm.json localhost:4000/api/v1/sales
+```
+
+### Inventory, udhaar and dashboard
+
+| Method | Path                   | Notes                                                                                                                                                          |
+| ------ | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/inventory/stock`     | Per product and godown, in base units and every configured unit                                                                                                |
+| GET    | `/inventory/movements` | Stock card, `?itemId&godownId&from&to&limit&cursor`                                                                                                            |
+| GET    | `/parties/:id/ledger`  | Statement with running balance, paginated                                                                                                                      |
+| GET    | `/ledger/outstanding`  | `?direction=RECEIVABLE\|PAYABLE`, largest first, with totals                                                                                                   |
+| GET    | `/dashboard/summary`   | `?date=YYYY-MM-DD` (India time): sales, purchases, payments, money in/out by mode, outstanding, stock by godown, recent transactions. Voided entries excluded. |
 
 ## Troubleshooting
 

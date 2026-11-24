@@ -21,8 +21,9 @@ The goal is one reliable end-to-end demo, not breadth.
 | ----- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 0     | Before 27 | Repo foundation: workspaces, TypeScript, lint/format, env validation, Docker Postgres, health check. **Done.**                                                                                                          |
 | 1     | Before 27 | Prisma domain schema, integrity rules, seeded demo business, catalog services, deterministic posting engine (purchase, sale, payments, udhaar, transfer, void, negative-stock block + owner override), tests. **Done.** |
-| 2     | 27–28 Nov | Demo login and REST endpoints over the Phase 1 services; Gemini structured extraction, entity/unit resolution, draft/preview/confirm API, Wispr-friendly voice input and confirmation UI                                |
-| 3     | 29 Nov    | Voice stock audit, variance report, approved adjustments; demo polish and rehearsal                                                                                                                                     |
+| 2     | Before 27 | Backend APIs: demo login and business context, catalog CRUD, preview → confirm transaction workflow with idempotency, inventory, ledger and outstanding, history with pagination, dashboard summary, tests. **Done.**   |
+| 3     | 27–28 Nov | Gemini structured extraction of Hindi/Hinglish into the shared transaction schema, entity and unit resolution, Wispr-friendly voice input, frontend: login, dashboard, preview/confirmation screens                     |
+| 4     | 29 Nov    | Voice stock audit, variance report, approved adjustments; demo polish and rehearsal                                                                                                                                     |
 
 ### Required tests
 
@@ -32,8 +33,9 @@ The goal is one reliable end-to-end demo, not breadth.
 
 ## After the hackathon
 
-- Phone OTP authentication and staff roles/permissions.
-- Business intelligence "Ask" with whitelisted analytics tools; dashboard.
+- Phone OTP authentication (replacing demo login) and finer staff permissions.
+- Shared rate-limit store (the login limiter is in-memory, single instance).
+- Business intelligence "Ask" with whitelisted analytics tools.
 - Voice amendments on the confirmation screen ("nahi, 12 bori").
 - Multi-intent dictation ("aaj ka poora hisaab") with atomic batch confirmation.
 - GST invoices and PDF bills; WhatsApp udhaar reminders.

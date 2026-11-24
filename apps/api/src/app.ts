@@ -1,20 +1,69 @@
 import { randomUUID } from 'node:crypto';
-import express, { type Express } from 'express';
+import express, { type Express, type RequestHandler } from 'express';
 import helmet from 'helmet';
 import type { Logger } from 'pino';
 import { pinoHttp } from 'pino-http';
+import { AppError } from './lib/errors.js';
+import { isDatabaseUp, type Db } from './lib/prisma.js';
+import { requireAuth, type AuthConfig } from './middleware/auth.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
+import { authRouter } from './modules/auth/auth.routes.js';
+import { catalogRouter } from './modules/catalog/catalog.routes.js';
+import { dashboardRouter } from './modules/dashboard/dashboard.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
+import { inventoryRouter } from './modules/inventory/inventory.routes.js';
+import { ledgerRouter } from './modules/ledger/ledger.routes.js';
+import {
+  transactionsRouter,
+  transactionWorkflowRouter,
+} from './modules/transactions/transactions.routes.js';
 
 export type AppDeps = {
   logger: Logger;
-  checkDatabase: () => Promise<boolean>;
+  db: Db;
+  auth: AuthConfig;
+  /** Overridable for tests; defaults to a `SELECT 1` against `db`. */
+  checkDatabase?: () => Promise<boolean>;
 };
 
 const REQUEST_ID = /^[A-Za-z0-9-]{8,64}$/;
 
-/** Builds the Express app. Dependencies are injected so tests need no database. */
-export function createApp({ logger, checkDatabase }: AppDeps): Express {
+/** Every prefix below requires a valid session and is scoped to the session's business. */
+const PROTECTED_PREFIXES = [
+  '/units',
+  '/godowns',
+  '/items',
+  '/parties',
+  '/ledger',
+  '/transactions',
+  '/sales',
+  '/purchases',
+  '/payments',
+  '/transfers',
+  '/inventory',
+  '/dashboard',
+];
+
+/**
+ * Write requests must carry JSON. Together with SameSite=Lax session cookies this blocks
+ * cross-site HTML form posts (which cannot send application/json).
+ */
+const requireJsonBody: RequestHandler = (req, _res, next) => {
+  const hasBody =
+    Number(req.headers['content-length'] ?? 0) > 0 || req.headers['transfer-encoding'];
+  if (
+    ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) &&
+    hasBody &&
+    !req.is('application/json')
+  ) {
+    next(new AppError('VALIDATION_ERROR', 'Request body must be JSON', undefined, 415));
+    return;
+  }
+  next();
+};
+
+/** Builds the Express app. Dependencies are injected so tests control the database. */
+export function createApp({ logger, db, auth, checkDatabase }: AppDeps): Express {
   const app = express();
 
   app.disable('x-powered-by');
@@ -31,12 +80,28 @@ export function createApp({ logger, checkDatabase }: AppDeps): Express {
       },
     }),
   );
+  app.use(requireJsonBody);
   app.use(express.json({ limit: '100kb' }));
 
   const api = express.Router();
-  api.use('/health', healthRouter(checkDatabase));
-  app.use('/api/v1', api);
+  api.use('/health', healthRouter(checkDatabase ?? (() => isDatabaseUp(db))));
+  api.use('/auth', authRouter(db, auth));
 
+  api.use(PROTECTED_PREFIXES, requireAuth(db, auth));
+  api.use(catalogRouter(db));
+  api.use(ledgerRouter(db));
+  api.use('/transactions', transactionsRouter(db, auth.jwtSecret));
+  api.use('/sales', transactionWorkflowRouter(db, auth.jwtSecret, ['SALE']));
+  api.use('/purchases', transactionWorkflowRouter(db, auth.jwtSecret, ['PURCHASE']));
+  api.use(
+    '/payments',
+    transactionWorkflowRouter(db, auth.jwtSecret, ['PAYMENT_IN', 'PAYMENT_OUT']),
+  );
+  api.use('/transfers', transactionWorkflowRouter(db, auth.jwtSecret, ['STOCK_TRANSFER']));
+  api.use('/inventory', inventoryRouter(db));
+  api.use('/dashboard', dashboardRouter(db));
+
+  app.use('/api/v1', api);
   app.use(notFoundHandler);
   app.use(errorHandler);
   return app;

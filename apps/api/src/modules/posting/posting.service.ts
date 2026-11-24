@@ -34,7 +34,7 @@ export type PostResult = { transaction: PostedTransaction; replayed: boolean };
 const TX_OPTIONS = { timeout: 15_000, maxWait: 5_000 } as const;
 
 /** Loads only the items, godowns and parties the input references, scoped to the business. */
-async function loadCatalog(
+export async function loadCatalog(
   db: Db,
   businessId: string,
   input: ParsedTransactionInput,

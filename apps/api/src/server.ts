@@ -2,7 +2,7 @@ import { createApp } from './app.js';
 import { EnvValidationError, parseEnv } from './config/env.js';
 import { loadRootEnvFile } from './config/loadEnvFile.js';
 import { createLogger } from './lib/logger.js';
-import { createPrismaClient, isDatabaseUp } from './lib/prisma.js';
+import { createPrismaClient } from './lib/prisma.js';
 
 loadRootEnvFile();
 
@@ -19,7 +19,21 @@ try {
 
 const logger = createLogger(env.LOG_LEVEL);
 const db = createPrismaClient(env.DATABASE_URL);
-const app = createApp({ logger, checkDatabase: () => isDatabaseUp(db) });
+const demoLoginEnabled = env.DEMO_LOGIN_ENABLED ?? env.NODE_ENV !== 'production';
+if (demoLoginEnabled && env.NODE_ENV === 'production') {
+  logger.warn('DEMO_LOGIN_ENABLED is on in production: anyone can log in as a seeded user');
+}
+const app = createApp({
+  logger,
+  db,
+  auth: {
+    jwtSecret: env.JWT_SECRET,
+    demoLoginEnabled,
+    secureCookies: env.NODE_ENV === 'production',
+    sessionTtlSeconds: env.SESSION_TTL_HOURS * 3600,
+    loginRatePerMinute: 20,
+  },
+});
 
 const server = app.listen(env.API_PORT, () => {
   logger.info({ port: env.API_PORT, env: env.NODE_ENV }, 'BoltaBiz API listening');
