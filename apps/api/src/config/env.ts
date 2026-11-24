@@ -13,9 +13,14 @@ const envSchema = z.object({
   /** Seeded-user login without password. Defaults to on outside production. */
   DEMO_LOGIN_ENABLED: z.stringbool().optional(),
   SESSION_TTL_HOURS: z.coerce.number().int().min(1).max(720).default(12),
-  // Optional until AI extraction is implemented.
-  GEMINI_API_KEY: z.string().optional(),
-  GEMINI_MODEL: z.string().optional(),
+  /** Server-side only. Without it the app runs, but voice commands return AI_UNAVAILABLE. */
+  GEMINI_API_KEY: z.string().min(20, 'looks too short').optional(),
+  GEMINI_MODEL: z
+    .string()
+    .regex(/^[a-z0-9.-]+$/)
+    .default('gemini-3.5-flash'),
+  GEMINI_TIMEOUT_MS: z.coerce.number().int().min(2000).max(120_000).default(30_000),
+  VOICE_REQUESTS_PER_MINUTE: z.coerce.number().int().min(1).max(600).default(20),
 });
 
 export type Env = Readonly<z.infer<typeof envSchema>>;

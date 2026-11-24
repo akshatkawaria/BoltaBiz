@@ -4,3 +4,4 @@ export * from './catalog.js';
 export * from './inputs.js';
 export * from './requests.js';
 export * from './transactions.js';
+export * from './voice.js';

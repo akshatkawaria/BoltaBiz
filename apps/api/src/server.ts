@@ -3,6 +3,7 @@ import { EnvValidationError, parseEnv } from './config/env.js';
 import { loadRootEnvFile } from './config/loadEnvFile.js';
 import { createLogger } from './lib/logger.js';
 import { createPrismaClient } from './lib/prisma.js';
+import { createGeminiExtractor } from './modules/voice/extractor.js';
 
 loadRootEnvFile();
 
@@ -23,9 +24,20 @@ const demoLoginEnabled = env.DEMO_LOGIN_ENABLED ?? env.NODE_ENV !== 'production'
 if (demoLoginEnabled && env.NODE_ENV === 'production') {
   logger.warn('DEMO_LOGIN_ENABLED is on in production: anyone can log in as a seeded user');
 }
+const extractor = env.GEMINI_API_KEY
+  ? createGeminiExtractor({
+      apiKey: env.GEMINI_API_KEY,
+      model: env.GEMINI_MODEL,
+      timeoutMs: env.GEMINI_TIMEOUT_MS,
+    })
+  : null;
+// Never log the key itself.
+logger.info({ aiConfigured: Boolean(extractor), model: env.GEMINI_MODEL }, 'AI extraction');
 const app = createApp({
   logger,
   db,
+  extractor,
+  voicePerMinute: env.VOICE_REQUESTS_PER_MINUTE,
   auth: {
     jwtSecret: env.JWT_SECRET,
     demoLoginEnabled,

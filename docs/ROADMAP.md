@@ -17,19 +17,26 @@ The goal is one reliable end-to-end demo, not breadth.
 
 ### Phases
 
-| Phase | When      | Scope                                                                                                                                                                                                                   |
-| ----- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0     | Before 27 | Repo foundation: workspaces, TypeScript, lint/format, env validation, Docker Postgres, health check. **Done.**                                                                                                          |
-| 1     | Before 27 | Prisma domain schema, integrity rules, seeded demo business, catalog services, deterministic posting engine (purchase, sale, payments, udhaar, transfer, void, negative-stock block + owner override), tests. **Done.** |
-| 2     | Before 27 | Backend APIs: demo login and business context, catalog CRUD, preview → confirm transaction workflow with idempotency, inventory, ledger and outstanding, history with pagination, dashboard summary, tests. **Done.**   |
-| 3     | 27–28 Nov | Gemini structured extraction of Hindi/Hinglish into the shared transaction schema, entity and unit resolution, Wispr-friendly voice input, frontend: login, dashboard, preview/confirmation screens                     |
-| 4     | 29 Nov    | Voice stock audit, variance report, approved adjustments; demo polish and rehearsal                                                                                                                                     |
+| Phase | When      | Scope                                                                                                                                                                                                                                                                                                                                             |
+| ----- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0     | Before 27 | Repo foundation: workspaces, TypeScript, lint/format, env validation, Docker Postgres, health check. **Done.**                                                                                                                                                                                                                                    |
+| 1     | Before 27 | Prisma domain schema, integrity rules, seeded demo business, catalog services, deterministic posting engine (purchase, sale, payments, udhaar, transfer, void, negative-stock block + owner override), tests. **Done.**                                                                                                                           |
+| 2     | Before 27 | Backend APIs: demo login and business context, catalog CRUD, preview → confirm transaction workflow with idempotency, inventory, ledger and outstanding, history with pagination, dashboard summary, tests. **Done.**                                                                                                                             |
+| 3     | Before 27 | Wispr Flow dictation into the app's text field, Gemini structured extraction (schema-constrained, Zod-validated), deterministic resolver with clarifications, read-only stock count comparison, Hindi-first React UI (login, dashboard, voice entry with preview/confirm/edit, stock, history, udhaar), tests incl. opt-in live Gemini. **Done.** |
+| 4     | 27–29 Nov | Stock audit sessions built on the existing voice count: save counts, variance report, owner-approved adjustment postings; demo polish, Windows + Wispr Flow device rehearsal                                                                                                                                                                      |
 
 ### Required tests
 
 - Unit conversions (per-item bori/kg/quintal factors, rounding).
 - Stock calculations (in/out/transfer, negative-stock block, override with reason).
 - Financial balances (partial payment, udhaar running balance, reversal).
+
+### Known limits after Phase 3
+
+- Gemini free tier allows about 5 requests per minute (and a daily cap); the app reports this as
+  "AI busy, try again". A paid key removes the limit.
+- Voice entry edits existing lines; adding or removing lines is done by dictating again.
+- Wispr Flow's exact shortcut and Hindi setting must be checked on the demo Windows machine.
 
 ## After the hackathon
 

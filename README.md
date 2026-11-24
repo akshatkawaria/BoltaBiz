@@ -10,14 +10,54 @@ and the money/udhaar entry together.
 
 Built for the _India Runs on Voice_ hackathon by Wispr.
 
-> **Status:** Phase 2 (backend APIs and business operations) complete. See [docs/ROADMAP.md](docs/ROADMAP.md).
+> **Status:** Phase 3 (Wispr Flow input, Gemini extraction and the Hindi-first web app) complete. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## How voice input works
 
-Wispr Flow is a system-level dictation app: the user speaks, and Wispr Flow types the text into
-whichever text field is focused. BoltaBiz relies on **nothing else**. There is no Wispr SDK,
-webhook or private API in this codebase. Our input fields are ordinary text areas, and the backend
-accepts plain text, so typing works just as well (useful for development and testing).
+```
+ speak ──▶ Wispr Flow (on the user's computer) ──types text──▶ BoltaBiz text box
+            │                                                    │ "समझें" / Ctrl+Enter
+            │ no SDK, no API, no audio reaches BoltaBiz           ▼
+            │                                   POST /voice/interpret  (text only)
+            │                                                    │
+            │      Gemini: text → structured mentions (JSON schema, Zod-validated)
+            │      Resolver: mentions → this business's items, units, godowns, parties
+            │                 asks questions instead of guessing
+            │      Existing preview: stock and udhaar before → after, signed token
+            ▼                                                    ▼
+                                       user presses "पक्का करें" → POST /transactions
+                                       (Idempotency-Key) → posting engine → database
+```
+
+**Wispr Flow integration method.** Wispr Flow is a system-wide dictation app: the user holds
+Flow's dictation shortcut, speaks, and Flow types the text into whichever text field has focus.
+BoltaBiz relies on exactly that and nothing else: there is no Wispr SDK, webhook or private API
+in this codebase, and the app never accesses the microphone. The voice screen is an ordinary,
+always-enabled `<textarea>` that is focused on load, never auto-submits (Flow may insert line
+breaks; Ctrl+Enter or the button submits), and keeps the text editable before it is sent.
+Typing works exactly the same, which is how development and tests run.
+
+**Activating Flow on Windows** (also shown on the voice screen, in Hindi and English):
+
+1. Install the Wispr Flow app on the Windows computer and sign in.
+2. In Flow's settings, choose the languages you speak (Hindi and English) so Hinglish is written
+   correctly.
+3. Open BoltaBiz → **बोलकर दर्ज करें**, and click inside the command box.
+4. Press and hold Flow's dictation shortcut (shown in the Flow app's settings), speak, release.
+5. Check the text, then press **समझें** (or Ctrl+Enter).
+
+The exact shortcut is configured in the Flow app, so BoltaBiz does not hard-code it. Adding product
+and party names to Flow's dictionary improves spelling.
+
+**What the AI may and may not do.** Gemini (`@google/genai`, model `GEMINI_MODEL`, default
+`gemini-3.5-flash`) only turns text into the structured fields in
+`packages/shared/src/voice.ts`: intent, party, items, quantities, units, stated bag size, rate,
+rate unit, godowns, stated total and payment. Missing information must be `null`; it never
+computes a rate or total. A deterministic resolver then matches names to this business's
+records, converts units, and asks the user when something is missing, ambiguous, unknown or
+not set up (never guessing prices, quantities or names). The result goes through the
+**same preview and confirm endpoints** as manual entry; the AI cannot write to the database.
+Only product, unit and godown names are sent to Gemini as spelling hints; party names are not.
 
 ## Core principles
 
@@ -114,6 +154,18 @@ udhaar, and a few sample purchases, sales, payments and a godown transfer. It re
 
 The web dev server proxies `/api` to the API, so the browser only talks to one origin.
 
+## Using the web app
+
+Open http://localhost:5173 and pick a demo account (owner `9000000001`). The interface is
+Hindi-first; the **English** button switches language and is remembered on that device.
+
+- **डैशबोर्ड**: today's sales, purchases, money in/out by mode, total udhaar and payables,
+  stock by godown, recent transactions.
+- **बोलकर दर्ज करें**: dictate with Wispr Flow (or type), answer any questions, check the
+  preview, then **पक्का करें** (confirm), **बदलें** (edit and preview again) or cancel.
+- **स्टॉक**: godown-wise stock in bori/katta and kg. **लेन-देन**: history with filters.
+  **उधार**: who owes what, with each party's statement.
+
 ## Scripts (run from the repo root)
 
 | Command            | What it does                                              |
@@ -158,7 +210,13 @@ Schema: [`apps/api/prisma/schema.prisma`](apps/api/prisma/schema.prisma).
 
 ## Tests
 
-- `apps/api/test/unit`: unit conversion, posting calculations, stock projection (no database).
+- `apps/api/test/unit`: unit conversion, posting calculations, stock projection, name matching,
+  the AI-output resolver (never inventing values), Gemini error mapping (no database).
+- `apps/api/test/integration/api/voice.test.ts`: the three reference commands end to end
+  (recorded Gemini output → resolver → preview → confirm → database), clarifications, safety.
+- `apps/api/test/live`: the same commands against the **real** Gemini API. Opt-in, uses quota:
+  `pnpm --filter @boltabiz/api test:live` (needs `GEMINI_API_KEY`).
+- `apps/web/src/**/*.test.ts`: formatting, routing, i18n completeness, clarification answers.
 - `apps/api/test/integration/api`: every HTTP endpoint through the real Express app: auth,
   business isolation, catalog CRUD, preview/confirm, idempotency, udhaar, transfers, inventory,
   dashboard.
@@ -255,6 +313,15 @@ curl -b jar -H 'content-type: application/json' -d @sale.json localhost:4000/api
 ```bash
 curl -b jar -H 'content-type: application/json' -H 'Idempotency-Key: 2f6c1d0e-sale-1' -d @confirm.json localhost:4000/api/v1/sales
 ```
+
+### Voice commands
+
+| Method | Path               | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ------ | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| POST   | `/voice/interpret` | `{ text }` → `status`: `READY` (with the standard `preview` and `confirm`), `NEEDS_CLARIFICATION` (questions with options), `STOCK_COUNT` (counted vs recorded, read-only) or `UNSUPPORTED`. Answer questions by sending `{ text, extraction, answers }` back; the AI is not called again. Rate limited per user (`VOICE_REQUESTS_PER_MINUTE`). Returns `503 AI_UNAVAILABLE` if no key is configured, `429 RATE_LIMITED` if Gemini's quota is exhausted. |
+
+Posting still happens only through `POST /transactions` with the preview's `confirm` object and
+an `Idempotency-Key`.
 
 ### Inventory, udhaar and dashboard
 

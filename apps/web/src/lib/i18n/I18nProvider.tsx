@@ -1,12 +1,12 @@
 import { createContext, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { isLanguage, messages, type Language, type MessageKey } from './messages';
+import { interpolate, isLanguage, messages, type Language, type MessageKey } from './messages';
 
 const STORAGE_KEY = 'boltabiz.lang';
 const DEFAULT_LANGUAGE: Language = 'hi';
 
 type I18nContextValue = {
   lang: Language;
-  t: (key: MessageKey) => string;
+  t: (key: MessageKey, vars?: Record<string, string | number>) => string;
   toggle: () => void;
 };
 
@@ -36,7 +36,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const toggle = useCallback(() => setLang((current) => (current === 'hi' ? 'en' : 'hi')), []);
 
   const value = useMemo<I18nContextValue>(
-    () => ({ lang, toggle, t: (key) => messages[lang][key] }),
+    () => ({ lang, toggle, t: (key, vars) => interpolate(messages[lang][key], vars) }),
     [lang, toggle],
   );
 

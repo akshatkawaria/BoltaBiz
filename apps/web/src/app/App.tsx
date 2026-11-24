@@ -1,91 +1,117 @@
-import { healthSchema, type Health } from '@boltabiz/shared';
-import { useEffect, useState } from 'react';
-import { apiRequest } from '../api/client';
+import { ErrorBanner, Spinner } from '../components/ui';
+import { LoginPage } from '../features/auth/LoginPage';
+import { DashboardPage } from '../features/dashboard/DashboardPage';
+import { HistoryPage } from '../features/history/HistoryPage';
+import { InventoryPage } from '../features/inventory/InventoryPage';
+import { OutstandingPage } from '../features/udhaar/OutstandingPage';
+import { VoicePage } from '../features/voice/VoicePage';
 import { useI18n } from '../lib/i18n/useI18n';
+import { hrefFor, ROUTE_LABELS, ROUTES, useRoute, type Route } from './routes';
+import { SessionGate, useSession } from './session';
 
-type HealthState = { kind: 'loading' } | { kind: 'ok'; health: Health } | { kind: 'unreachable' };
-
-export function App() {
+function LanguageToggle() {
   const { t, toggle } = useI18n();
-  const [state, setState] = useState<HealthState>({ kind: 'loading' });
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      aria-label={t('lang.toggleLabel')}
+      className="hover:bg-brand-50 rounded-md border border-stone-300 bg-white px-3 py-1.5 text-sm font-medium"
+    >
+      {t('lang.toggle')}
+    </button>
+  );
+}
 
-  const [attempt, setAttempt] = useState(0);
+function Shell() {
+  const { t } = useI18n();
+  const { session, logout } = useSession();
+  const route = useRoute();
 
-  useEffect(() => {
-    const controller = new AbortController();
-    apiRequest('/health', healthSchema, { signal: controller.signal }).then(
-      (health) => setState({ kind: 'ok', health }),
-      () => {
-        if (!controller.signal.aborted) setState({ kind: 'unreachable' });
-      },
-    );
-    return () => controller.abort();
-  }, [attempt]);
-
-  const retry = () => {
-    setState({ kind: 'loading' });
-    setAttempt((n) => n + 1);
+  const pages: Record<Route, React.ReactNode> = {
+    dashboard: <DashboardPage />,
+    voice: <VoicePage />,
+    stock: <InventoryPage />,
+    history: <HistoryPage />,
+    udhaar: <OutstandingPage />,
   };
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-xl flex-col gap-6 px-4 py-6">
-      <header className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-brand-700 text-2xl font-bold">{t('app.name')}</h1>
-          <p className="text-stone-600">{t('app.tagline')}</p>
-        </div>
-        <button
-          type="button"
-          onClick={toggle}
-          aria-label={t('lang.toggleLabel')}
-          className="hover:bg-brand-50 rounded-md border border-stone-300 bg-white px-3 py-1.5 text-sm font-medium"
-        >
-          {t('lang.toggle')}
-        </button>
-      </header>
-
-      <section
-        aria-labelledby="status-title"
-        className="rounded-lg border border-stone-200 bg-white p-4 shadow-sm"
-      >
-        <h2 id="status-title" className="mb-3 font-semibold">
-          {t('status.title')}
-        </h2>
-
-        {state.kind === 'loading' && <p className="text-stone-500">{t('status.checking')}</p>}
-
-        {state.kind === 'unreachable' && (
-          <div className="flex items-center justify-between gap-4">
-            <p className="text-red-700">{t('status.unreachable')}</p>
+    <div className="min-h-dvh pb-20 md:pb-6">
+      <header className="sticky top-0 z-10 border-b border-stone-200 bg-white/95 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-2">
+          <div className="min-w-0">
+            <a href={hrefFor('dashboard')} className="text-brand-700 text-lg font-bold">
+              {t('app.name')}
+            </a>
+            <div className="truncate text-xs text-stone-600">
+              {session.business.name} · {session.user.name} ({t(`role.${session.role}`)})
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <LanguageToggle />
             <button
               type="button"
-              onClick={retry}
-              className="bg-brand-600 hover:bg-brand-700 rounded-md px-3 py-1.5 text-sm text-white"
+              onClick={() => void logout()}
+              className="rounded-md px-2 py-1.5 text-sm text-stone-600 hover:bg-stone-100"
             >
-              {t('status.retry')}
+              {t('auth.logout')}
             </button>
           </div>
-        )}
-
-        {state.kind === 'ok' && (
-          <dl className="grid grid-cols-2 gap-2">
-            <dt className="text-stone-600">{t('status.api')}</dt>
-            <dd className="font-medium text-green-700">{t('status.up')}</dd>
-            <dt className="text-stone-600">{t('status.database')}</dt>
-            <dd
-              className={
-                state.health.database === 'up'
-                  ? 'font-medium text-green-700'
-                  : 'font-medium text-red-700'
-              }
+        </div>
+        <nav aria-label="primary" className="mx-auto hidden max-w-6xl gap-1 px-4 pb-2 md:flex">
+          {ROUTES.map((r) => (
+            <a
+              key={r}
+              href={hrefFor(r)}
+              aria-current={route === r ? 'page' : undefined}
+              className={`rounded-lg px-3 py-1.5 text-sm font-medium ${route === r ? 'bg-brand-700 text-white' : 'text-stone-700 hover:bg-stone-100'}`}
             >
-              {state.health.database === 'up' ? t('status.up') : t('status.down')}
-            </dd>
-          </dl>
-        )}
-      </section>
+              {t(ROUTE_LABELS[r])}
+            </a>
+          ))}
+        </nav>
+      </header>
 
-      <p className="text-sm text-stone-500">{t('phase0.note')}</p>
+      <main className="mx-auto max-w-6xl px-4 py-4">{pages[route]}</main>
+
+      {/* Bottom tab bar on phones */}
+      <nav
+        aria-label="primary mobile"
+        className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-5 border-t border-stone-200 bg-white md:hidden"
+      >
+        {ROUTES.map((r) => (
+          <a
+            key={r}
+            href={hrefFor(r)}
+            aria-current={route === r ? 'page' : undefined}
+            className={`px-1 py-2.5 text-center text-xs leading-tight ${route === r ? 'text-brand-700 font-semibold' : 'text-stone-600'}`}
+          >
+            {t(ROUTE_LABELS[r])}
+          </a>
+        ))}
+      </nav>
     </div>
+  );
+}
+
+export function App() {
+  const { t } = useI18n();
+  return (
+    <SessionGate
+      loading={
+        <div className="grid min-h-dvh place-items-center">
+          <Spinner label={t('common.loading')} />
+        </div>
+      }
+      error={(retry, e) => (
+        <div className="mx-auto max-w-md p-4">
+          <ErrorBanner error={e} onRetry={retry} />
+        </div>
+      )}
+      login={(onLoggedIn) => <LoginPage onLoggedIn={onLoggedIn} toggle={<LanguageToggle />} />}
+    >
+      <Shell />
+    </SessionGate>
   );
 }

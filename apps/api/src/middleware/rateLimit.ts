@@ -1,20 +1,29 @@
-import type { RequestHandler } from 'express';
+import type { Request, RequestHandler, Response } from 'express';
 import { AppError } from '../lib/errors.js';
 
 /**
- * Small in-memory fixed-window rate limiter, keyed by client IP.
+ * Small in-memory fixed-window rate limiter, keyed by client IP or a custom key.
  * Enough for a single-instance demo; swap for a shared store before scaling out.
  */
-export function rateLimit({ windowMs, max }: { windowMs: number; max: number }): RequestHandler {
+export function rateLimit({
+  windowMs,
+  max,
+  key = (req) => req.ip ?? 'unknown',
+}: {
+  windowMs: number;
+  max: number;
+  /** Bucket key; defaults to the client IP. */
+  key?: (req: Request, res: Response) => string;
+}): RequestHandler {
   const hits = new Map<string, { count: number; resetAt: number }>();
 
   return (req, res, next) => {
     const now = Date.now();
-    const key = req.ip ?? 'unknown';
-    let entry = hits.get(key);
+    const bucket = key(req, res);
+    let entry = hits.get(bucket);
     if (!entry || entry.resetAt <= now) {
       entry = { count: 0, resetAt: now + windowMs };
-      hits.set(key, entry);
+      hits.set(bucket, entry);
       if (hits.size > 10_000) {
         for (const [k, v] of hits) if (v.resetAt <= now) hits.delete(k);
       }

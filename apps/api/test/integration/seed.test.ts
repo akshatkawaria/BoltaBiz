@@ -23,7 +23,7 @@ describe('demo seed', () => {
     expect(await db.godown.count({ where })).toBe(2);
     expect(await db.item.count({ where })).toBe(6);
     expect(await db.unit.count({ where })).toBe(4);
-    expect(await db.party.count({ where })).toBe(7);
+    expect(await db.party.count({ where })).toBe(9);
     expect(await db.membership.count({ where })).toBe(2);
   });
 

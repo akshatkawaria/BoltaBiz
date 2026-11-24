@@ -1,0 +1,208 @@
+import type { VoiceAnswers } from '@boltabiz/shared';
+import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { post } from '../../api/http';
+import type { VoiceResult } from '../../api/types';
+import { hrefFor } from '../../app/routes';
+import { Badge, Button, Card, ErrorBanner, Spinner } from '../../components/ui';
+import { formatMoney } from '../../lib/format';
+import { useI18n } from '../../lib/i18n/useI18n';
+import { ClarificationForm } from './ClarificationForm';
+import { PreviewPanel, type Posted } from './PreviewPanel';
+import { StockCountCard } from './StockCountCard';
+import { WisprGuide } from './WisprGuide';
+
+const EXAMPLES = [
+  'Godown 2 mein Sharma ji se 50 bori chana aaya, har bori 50 kilo ki hai, rate 4200 rupaye quintal.',
+  'Gupta Traders ko 10 bori chana bheja, total 25000 rupaye, 2000 cash mila.',
+  'Godown 1 se 20 bori chana Godown 2 mein transfer karo.',
+  'Godown 1 mein chana 68 bori aur cheeni 34 bori gin liya',
+  'Gupta ji ne 3000 rupaye UPI se diye',
+];
+
+type Phase =
+  | { kind: 'idle' }
+  | { kind: 'result'; result: VoiceResult; answers: VoiceAnswers }
+  | { kind: 'posted'; posted: Posted };
+
+/**
+ * The voice entry screen. Dictation comes from Wispr Flow typing into the text box (or the
+ * keyboard); this page never touches the microphone. Text → AI extraction → questions if
+ * needed → server preview → explicit confirm.
+ */
+export function VoicePage() {
+  const { t } = useI18n();
+  const [text, setText] = useState('');
+  const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  async function interpret(body: { text: string; extraction?: unknown; answers?: VoiceAnswers }) {
+    setBusy(true);
+    setError(null);
+    try {
+      const result = (await post<VoiceResult>('/voice/interpret', body)).data;
+      setPhase({ kind: 'result', result, answers: body.answers ?? {} });
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const submit = (e?: FormEvent) => {
+    e?.preventDefault();
+    if (text.trim().length >= 2 && !busy) void interpret({ text: text.trim() });
+  };
+
+  // Enter keeps its normal meaning (Flow may insert line breaks); Ctrl/Cmd+Enter submits.
+  const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) submit();
+  };
+
+  const reset = () => {
+    setPhase({ kind: 'idle' });
+    setError(null);
+    setText('');
+    requestAnimationFrame(() => inputRef.current?.focus());
+  };
+
+  const result = phase.kind === 'result' ? phase.result : null;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <h1 className="text-xl font-semibold">{t('voice.title')}</h1>
+      <WisprGuide />
+
+      <Card>
+        <form onSubmit={submit} className="flex flex-col gap-3">
+          <label htmlFor="command" className="text-sm font-medium text-stone-800">
+            {t('voice.inputLabel')}
+          </label>
+          {/* A plain, always-enabled textarea: Wispr Flow types into the focused field. */}
+          <textarea
+            id="command"
+            ref={inputRef}
+            autoFocus
+            rows={4}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={onKeyDown}
+            placeholder={t('voice.placeholder')}
+            spellCheck={false}
+            autoComplete="off"
+            className="focus:border-brand-600 focus:ring-brand-600/30 w-full resize-y rounded-lg border border-stone-300 px-3 py-2 text-base leading-relaxed focus:ring-2 focus:outline-none"
+          />
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="submit" disabled={busy || text.trim().length < 2}>
+              {t('voice.submit')}
+            </Button>
+            <span className="text-xs text-stone-500">{t('voice.submitHint')}</span>
+            <Button variant="ghost" onClick={reset} disabled={busy} className="ml-auto">
+              {t('voice.clear')}
+            </Button>
+          </div>
+        </form>
+
+        <div className="mt-4">
+          <div className="mb-2 text-xs font-medium text-stone-500">{t('voice.examples')}</div>
+          <div className="flex flex-wrap gap-2">
+            {EXAMPLES.map((ex) => (
+              <button
+                key={ex}
+                type="button"
+                onClick={() => {
+                  setText(ex);
+                  setPhase({ kind: 'idle' });
+                  inputRef.current?.focus();
+                }}
+                className="hover:border-brand-600 max-w-full truncate rounded-full border border-stone-300 bg-white px-3 py-1 text-left text-xs text-stone-700"
+              >
+                {ex}
+              </button>
+            ))}
+          </div>
+        </div>
+      </Card>
+
+      {busy && phase.kind !== 'result' && <Spinner label={t('voice.interpreting')} />}
+      {error !== null && <ErrorBanner error={error} onRetry={() => submit()} />}
+
+      {result && (
+        <>
+          {result.aiNotes.length > 0 && (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+              <div className="font-medium">{t('voice.aiNotes')}</div>
+              <ul className="list-disc pl-5">
+                {result.aiNotes.map((n, i) => (
+                  <li key={i}>{n}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {result.status === 'UNSUPPORTED' && (
+            <ErrorBanner error={new Error(t('voice.unsupported'))} />
+          )}
+
+          {result.status === 'NEEDS_CLARIFICATION' && (
+            <ClarificationForm
+              key={JSON.stringify(result.clarifications)}
+              clarifications={result.clarifications}
+              previous={phase.kind === 'result' ? phase.answers : {}}
+              busy={busy}
+              onSubmit={(answers) =>
+                void interpret({ text: result.text, extraction: result.extraction, answers })
+              }
+            />
+          )}
+
+          {result.status === 'READY' && result.preview && (
+            <PreviewPanel
+              key={result.preview.confirm?.previewToken ?? JSON.stringify(result.preview.input)}
+              initial={result.preview}
+              resolverWarnings={result.warnings}
+              onPosted={(posted) => setPhase({ kind: 'posted', posted })}
+              onCancel={reset}
+            />
+          )}
+
+          {result.status === 'STOCK_COUNT' && result.stockCount && (
+            <StockCountCard lines={result.stockCount} />
+          )}
+        </>
+      )}
+
+      {phase.kind === 'posted' && (
+        <Card>
+          <div role="status" className="flex flex-col gap-2">
+            <div className="text-lg font-semibold text-green-800">
+              {t('preview.posted', { no: phase.posted.transaction.voucherNo })}
+            </div>
+            {phase.posted.replayed && (
+              <div className="text-sm text-stone-600">{t('preview.replayed')}</div>
+            )}
+            <div className="flex flex-wrap items-center gap-2 text-sm text-stone-700">
+              <Badge tone="brand">{t(`type.${phase.posted.transaction.type}`)}</Badge>
+              {phase.posted.transaction.party?.name}
+              {phase.posted.transaction.totalAmount !== '0.00' && (
+                <span className="font-semibold">
+                  {formatMoney(phase.posted.transaction.totalAmount)}
+                </span>
+              )}
+            </div>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Button onClick={reset}>{t('voice.newCommand')}</Button>
+              <a
+                href={hrefFor('history')}
+                className="text-brand-700 inline-flex items-center px-2 text-sm font-medium underline"
+              >
+                {t('nav.history')}
+              </a>
+            </div>
+          </div>
+        </Card>
+      )}
+    </div>
+  );
+}

@@ -135,6 +135,8 @@ export async function previewTransaction(
   return {
     canPost,
     requiresOverride,
+    /** The validated, normalized input: edit it and preview again, or post it via `confirm`. */
+    input: normalizedInput,
     /** Send back with the exact `confirm.transaction` to post. Null when posting would fail. */
     confirm: canPost
       ? {

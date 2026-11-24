@@ -1,0 +1,96 @@
+import { useState } from 'react';
+import { get, qs } from '../../api/http';
+import type { TransactionSummary, TxnType } from '../../api/types';
+import { Button, Card, ErrorBanner, Spinner } from '../../components/ui';
+import { useI18n } from '../../lib/i18n/useI18n';
+import { useAsync } from '../../lib/useAsync';
+import { TransactionList } from './TransactionList';
+
+const FILTERS: (TxnType | '')[] = [
+  '',
+  'SALE',
+  'PURCHASE',
+  'PAYMENT_IN',
+  'PAYMENT_OUT',
+  'STOCK_TRANSFER',
+];
+
+type Page = { rows: TransactionSummary[]; nextCursor: string | null };
+
+export function HistoryPage() {
+  const { t } = useI18n();
+  const [type, setType] = useState<TxnType | ''>('');
+  const [extra, setExtra] = useState<Page | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [moreError, setMoreError] = useState<unknown>(null);
+
+  const first = useAsync<Page>(
+    async (signal) => {
+      const res = await get<TransactionSummary[]>(
+        `/transactions${qs({ type, limit: 25 })}`,
+        signal,
+      );
+      return { rows: res.data, nextCursor: res.nextCursor };
+    },
+    [type],
+  );
+
+  const rows = [...(first.data?.rows ?? []), ...(extra?.rows ?? [])];
+  const nextCursor = extra ? extra.nextCursor : (first.data?.nextCursor ?? null);
+
+  async function loadMore() {
+    if (!nextCursor) return;
+    setLoadingMore(true);
+    setMoreError(null);
+    try {
+      const res = await get<TransactionSummary[]>(
+        `/transactions${qs({ type, limit: 25, cursor: nextCursor })}`,
+      );
+      setExtra((prev) => ({
+        rows: [...(prev?.rows ?? []), ...res.data],
+        nextCursor: res.nextCursor,
+      }));
+    } catch (e) {
+      setMoreError(e);
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <h1 className="text-xl font-semibold">{t('history.title')}</h1>
+      <div className="flex flex-wrap gap-2" role="group">
+        {FILTERS.map((f) => (
+          <button
+            key={f || 'all'}
+            type="button"
+            aria-pressed={type === f}
+            onClick={() => {
+              setType(f);
+              setExtra(null);
+            }}
+            className={`rounded-full border px-3 py-1 text-sm ${type === f ? 'border-brand-700 bg-brand-700 text-white' : 'border-stone-300 bg-white text-stone-700'}`}
+          >
+            {f ? t(`type.${f}`) : t('common.all')}
+          </button>
+        ))}
+      </div>
+      {first.status === 'error' && <ErrorBanner error={first.error} onRetry={first.reload} />}
+      {first.status === 'loading' && <Spinner label={t('common.loading')} />}
+      {first.data && (
+        <Card>
+          <TransactionList rows={rows} />
+          {moreError !== null && <ErrorBanner error={moreError} />}
+          {nextCursor && (
+            <div className="mt-3">
+              <Button variant="secondary" onClick={() => void loadMore()} disabled={loadingMore}>
+                {loadingMore ? t('common.loading') : t('common.loadMore')}
+              </Button>
+            </div>
+          )}
+        </Card>
+      )}
+    </div>
+  );
+}

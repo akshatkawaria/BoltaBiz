@@ -26,8 +26,10 @@ export class AppError extends Error {
     message: string,
     readonly details?: unknown,
     status?: number,
+    /** Underlying error, for server logs only (never sent to clients). */
+    options?: { cause?: unknown },
   ) {
-    super(message);
+    super(message, options);
     this.name = 'AppError';
     this.status = status ?? DEFAULT_STATUS[code];
   }

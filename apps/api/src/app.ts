@@ -13,6 +13,8 @@ import { dashboardRouter } from './modules/dashboard/dashboard.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
 import { inventoryRouter } from './modules/inventory/inventory.routes.js';
 import { ledgerRouter } from './modules/ledger/ledger.routes.js';
+import type { TransactionExtractor } from './modules/voice/extractor.js';
+import { voiceRouter } from './modules/voice/voice.routes.js';
 import {
   transactionsRouter,
   transactionWorkflowRouter,
@@ -22,6 +24,10 @@ export type AppDeps = {
   logger: Logger;
   db: Db;
   auth: AuthConfig;
+  /** Gemini (or a test double). Null when GEMINI_API_KEY is not configured. */
+  extractor?: TransactionExtractor | null;
+  /** AI interpret calls allowed per user per minute. */
+  voicePerMinute?: number;
   /** Overridable for tests; defaults to a `SELECT 1` against `db`. */
   checkDatabase?: () => Promise<boolean>;
 };
@@ -42,6 +48,7 @@ const PROTECTED_PREFIXES = [
   '/transfers',
   '/inventory',
   '/dashboard',
+  '/voice',
 ];
 
 /**
@@ -63,7 +70,14 @@ const requireJsonBody: RequestHandler = (req, _res, next) => {
 };
 
 /** Builds the Express app. Dependencies are injected so tests control the database. */
-export function createApp({ logger, db, auth, checkDatabase }: AppDeps): Express {
+export function createApp({
+  logger,
+  db,
+  auth,
+  checkDatabase,
+  extractor = null,
+  voicePerMinute = 20,
+}: AppDeps): Express {
   const app = express();
 
   app.disable('x-powered-by');
@@ -100,6 +114,7 @@ export function createApp({ logger, db, auth, checkDatabase }: AppDeps): Express
   api.use('/transfers', transactionWorkflowRouter(db, auth.jwtSecret, ['STOCK_TRANSFER']));
   api.use('/inventory', inventoryRouter(db));
   api.use('/dashboard', dashboardRouter(db));
+  api.use('/voice', voiceRouter(db, { extractor, secret: auth.jwtSecret }, voicePerMinute));
 
   app.use('/api/v1', api);
   app.use(notFoundHandler);

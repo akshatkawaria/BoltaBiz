@@ -36,7 +36,15 @@ export type DemoSeedResult = {
     godowns: Record<'G1' | 'G2', string>;
     items: Record<'gehun' | 'chana' | 'toor' | 'moong' | 'cheeni' | 'chawal', string>;
     parties: Record<
-      'sharma' | 'gupta' | 'verma' | 'ramesh' | 'bansal' | 'omDalMill' | 'kisanMandi',
+      | 'sharma'
+      | 'gupta'
+      | 'guptaTraders'
+      | 'verma'
+      | 'ramesh'
+      | 'bansal'
+      | 'omDalMill'
+      | 'kisanMandi'
+      | 'sharmaAnaj',
       string
     >;
   };
@@ -177,6 +185,12 @@ export async function seedDemo(db: Db): Promise<DemoSeedResult> {
   const bansal = await party('Bansal Traders', 'BOTH', '9876500005', ['bansal ji']);
   const omDalMill = await party('Om Dal Mill', 'SUPPLIER', '9876500006', ['om mill', 'dal mill']);
   const kisanMandi = await party('Kisan Mandi Traders', 'SUPPLIER', '9876500007', ['mandi wale']);
+  // A supplier also called "Sharma ji": purchases resolve to it, sales to Sharma Kirana Store.
+  const sharmaAnaj = await party('Sharma Anaj Bhandar', 'SUPPLIER', '9876500008', [
+    'sharma ji',
+    'sharma',
+  ]);
+  const guptaTraders = await party('Gupta Traders', 'CUSTOMER', '9876500009', []);
 
   const post = (input: PostTransactionInput) => postTransaction(db, owner, input);
 
@@ -292,6 +306,8 @@ export async function seedDemo(db: Db): Promise<DemoSeedResult> {
         bansal: bansal.id,
         omDalMill: omDalMill.id,
         kisanMandi: kisanMandi.id,
+        sharmaAnaj: sharmaAnaj.id,
+        guptaTraders: guptaTraders.id,
       },
     },
   };

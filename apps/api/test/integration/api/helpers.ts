@@ -3,16 +3,24 @@ import request from 'supertest';
 import { expect } from 'vitest';
 import { createApp } from '../../../src/app.js';
 import type { Db } from '../../../src/lib/prisma.js';
+import type { TransactionExtractor } from '../../../src/modules/voice/extractor.js';
 
 export const TEST_SECRET = 'integration-test-secret-'.padEnd(40, 'x');
 
 export function buildApp(
   db: Db,
-  opts: { demoLoginEnabled?: boolean; loginRatePerMinute?: number } = {},
+  opts: {
+    demoLoginEnabled?: boolean;
+    loginRatePerMinute?: number;
+    extractor?: TransactionExtractor | null;
+    voicePerMinute?: number;
+  } = {},
 ) {
   return createApp({
     logger: pino({ level: 'silent' }),
     db,
+    extractor: opts.extractor ?? null,
+    voicePerMinute: opts.voicePerMinute ?? 10_000,
     auth: {
       jwtSecret: TEST_SECRET,
       demoLoginEnabled: opts.demoLoginEnabled ?? true,
