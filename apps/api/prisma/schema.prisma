@@ -1,5 +1,18 @@
 // BoltaBiz database schema.
-// Phase 0: connection and client generation only. Domain models arrive in Phase 1.
+//
+// Conventions
+// - Quantities: Decimal(14,3), always in the item's BASE unit unless the field says otherwise.
+// - Money: Decimal(14,2), INR.
+// - Tenant safety: every business-owned table carries `businessId`, and references between
+//   business-owned rows use composite (businessId, id) foreign keys, so PostgreSQL itself
+//   rejects a row that points at another business's item, godown, unit or party.
+// - History: stock_movements, ledger_entries and transaction_lines are append-only and
+//   transactions cannot be deleted (enforced by triggers in the `integrity_rules` migration).
+//   Mistakes are corrected by voiding, which appends reversal rows.
+// - Sign conventions:
+//     StockMovement.quantityBase  + stock in,  − stock out
+//     LedgerEntry.amount          + party owes us more (receivable ↑),  − party owes us less
+//     Party.balance               + party owes us (udhaar),  − we owe the party
 
 generator client {
   provider     = "prisma-client"
@@ -9,4 +22,375 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+// ───────────────────────────── Enums ─────────────────────────────
+
+enum Role {
+  OWNER
+  STAFF
+}
+
+enum UnitKind {
+  MASS
+  COUNT
+  VOLUME
+}
+
+enum PartyType {
+  CUSTOMER
+  SUPPLIER
+  BOTH
+}
+
+enum TransactionType {
+  PURCHASE
+  SALE
+  PAYMENT_IN
+  PAYMENT_OUT
+  STOCK_TRANSFER
+  OPENING_STOCK
+  OPENING_BALANCE
+}
+
+enum TransactionStatus {
+  POSTED
+  VOID
+}
+
+enum PaymentMode {
+  CASH
+  UPI
+  BANK
+}
+
+enum MovementType {
+  PURCHASE_IN
+  SALE_OUT
+  TRANSFER_OUT
+  TRANSFER_IN
+  OPENING
+  REVERSAL
+}
+
+enum LedgerEntryType {
+  SALE
+  PURCHASE
+  PAYMENT_IN
+  PAYMENT_OUT
+  OPENING_BALANCE
+  REVERSAL
+}
+
+// ─────────────────────── Tenancy and users ───────────────────────
+
+model Business {
+  id             String   @id @default(cuid())
+  name           String
+  /// Last issued voucher number; incremented atomically when posting.
+  voucherCounter Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  memberships   Membership[]
+  units         Unit[]
+  items         Item[]
+  itemUnits     ItemUnit[]
+  godowns       Godown[]
+  parties       Party[]
+  transactions  Transaction[]
+  lines         TransactionLine[]
+  movements     StockMovement[]
+  stockBalances StockBalance[]
+  ledgerEntries LedgerEntry[]
+
+  @@map("businesses")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  phone        String   @unique
+  name         String
+  /// Null until real authentication is implemented (demo login only for the hackathon).
+  passwordHash String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  memberships    Membership[]
+  postedTxns     Transaction[] @relation("TxnCreatedBy")
+  voidedTxns     Transaction[] @relation("TxnVoidedBy")
+  overriddenTxns Transaction[] @relation("TxnOverriddenBy")
+
+  @@map("users")
+}
+
+model Membership {
+  userId     String
+  businessId String
+  role       Role
+  createdAt  DateTime @default(now())
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  business Business @relation(fields: [businessId], references: [id], onDelete: Restrict)
+
+  @@id([userId, businessId])
+  @@index([businessId])
+  @@map("memberships")
+}
+
+// ───────────────────────── Master data ──────────────────────────
+
+/// A unit name a business uses (kg, quintal, bori, katta…). Its size is NOT stored here:
+/// conversions are product-specific and live in ItemUnit.
+model Unit {
+  id         String   @id @default(cuid())
+  businessId String
+  code       String
+  name       String
+  nameHi     String?
+  kind       UnitKind
+  /// Spoken variants, normalized lowercase (e.g. "bora", "बोरी").
+  aliases    String[] @default([])
+  createdAt  DateTime @default(now())
+
+  business   Business          @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  baseUnitOf Item[]
+  itemUnits  ItemUnit[]
+  lines      TransactionLine[] @relation("LineUnit")
+  rateLines  TransactionLine[] @relation("LineRateUnit")
+
+  @@unique([businessId, code])
+  @@unique([businessId, id])
+  @@map("units")
+}
+
+model Item {
+  id         String   @id @default(cuid())
+  businessId String
+  name       String
+  nameHi     String?
+  category   String?
+  /// Stock is stored in this unit. It always has an ItemUnit row with factor 1.
+  baseUnitId String
+  aliases    String[] @default([])
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  business      Business          @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  baseUnit      Unit              @relation(fields: [businessId, baseUnitId], references: [businessId, id], onDelete: Restrict)
+  units         ItemUnit[]
+  lines         TransactionLine[]
+  movements     StockMovement[]
+  stockBalances StockBalance[]
+
+  @@unique([businessId, name])
+  @@unique([businessId, id])
+  @@map("items")
+}
+
+/// Product-specific conversion: 1 <unit> of this item = factor × item's base unit.
+/// Example: Chana bori = 40 kg, Cheeni bori = 50 kg, both quintal = 100 kg.
+model ItemUnit {
+  businessId String
+  itemId     String
+  unitId     String
+  factor     Decimal  @db.Decimal(14, 6)
+  createdAt  DateTime @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  item     Item     @relation(fields: [businessId, itemId], references: [businessId, id], onDelete: Restrict)
+  unit     Unit     @relation(fields: [businessId, unitId], references: [businessId, id], onDelete: Restrict)
+
+  @@id([itemId, unitId])
+  @@index([businessId])
+  @@map("item_units")
+}
+
+model Godown {
+  id         String   @id @default(cuid())
+  businessId String
+  code       String
+  name       String
+  nameHi     String?
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+
+  business      Business          @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  lines         TransactionLine[] @relation("LineGodown")
+  transferLines TransactionLine[] @relation("LineToGodown")
+  movements     StockMovement[]
+  stockBalances StockBalance[]
+
+  @@unique([businessId, code])
+  @@unique([businessId, id])
+  @@map("godowns")
+}
+
+model Party {
+  id         String    @id @default(cuid())
+  businessId String
+  name       String
+  type       PartyType
+  phone      String?
+  aliases    String[]  @default([])
+  /// Cache of SUM(ledger_entries.amount); + means the party owes us.
+  balance    Decimal   @default(0) @db.Decimal(14, 2)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  business      Business      @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  transactions  Transaction[]
+  ledgerEntries LedgerEntry[]
+
+  @@unique([businessId, name])
+  @@unique([businessId, id])
+  @@map("parties")
+}
+
+// ──────────────────────── Transactions ──────────────────────────
+
+model Transaction {
+  id             String            @id @default(cuid())
+  businessId     String
+  voucherNo      Int
+  type           TransactionType
+  status         TransactionStatus @default(POSTED)
+  occurredAt     DateTime
+  partyId        String?
+  totalAmount    Decimal           @default(0) @db.Decimal(14, 2)
+  paidAmount     Decimal           @default(0) @db.Decimal(14, 2)
+  paymentMode    PaymentMode?
+  notes          String?
+  /// Client-supplied key so a retried confirmation never posts twice.
+  idempotencyKey String?
+  createdById    String
+
+  /// Set when an OWNER allowed this transaction to take stock below zero.
+  negativeStockOverride Boolean @default(false)
+  overrideReason        String?
+  overrideById          String?
+
+  voidedAt   DateTime?
+  voidedById String?
+  voidReason String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  business      Business          @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  party         Party?            @relation(fields: [businessId, partyId], references: [businessId, id], onDelete: Restrict)
+  createdBy     User              @relation("TxnCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  voidedBy      User?             @relation("TxnVoidedBy", fields: [voidedById], references: [id], onDelete: Restrict)
+  overrideBy    User?             @relation("TxnOverriddenBy", fields: [overrideById], references: [id], onDelete: Restrict)
+  lines         TransactionLine[]
+  movements     StockMovement[]
+  ledgerEntries LedgerEntry[]
+
+  @@unique([businessId, voucherNo])
+  @@unique([businessId, idempotencyKey])
+  @@unique([businessId, id])
+  @@index([businessId, occurredAt])
+  @@index([businessId, partyId])
+  @@map("transactions")
+}
+
+model TransactionLine {
+  id            String   @id @default(cuid())
+  businessId    String
+  transactionId String
+  lineNo        Int
+  itemId        String
+  /// Purchase: destination. Sale / transfer: source.
+  godownId      String
+  /// Transfers only: destination.
+  toGodownId    String?
+  /// The unit the user spoke or typed, and the quantity in it.
+  unitId        String
+  quantity      Decimal  @db.Decimal(14, 3)
+  quantityBase  Decimal  @db.Decimal(14, 3)
+  /// Price per `rateUnitId` (e.g. ₹2100 per bori, or ₹42 per kg).
+  rate          Decimal? @db.Decimal(14, 2)
+  rateUnitId    String?
+  amount        Decimal  @default(0) @db.Decimal(14, 2)
+
+  business    Business        @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  transaction Transaction     @relation(fields: [businessId, transactionId], references: [businessId, id], onDelete: Restrict)
+  item        Item            @relation(fields: [businessId, itemId], references: [businessId, id], onDelete: Restrict)
+  godown      Godown          @relation("LineGodown", fields: [businessId, godownId], references: [businessId, id], onDelete: Restrict)
+  toGodown    Godown?         @relation("LineToGodown", fields: [businessId, toGodownId], references: [businessId, id], onDelete: Restrict)
+  unit        Unit            @relation("LineUnit", fields: [businessId, unitId], references: [businessId, id], onDelete: Restrict)
+  rateUnit    Unit?           @relation("LineRateUnit", fields: [businessId, rateUnitId], references: [businessId, id], onDelete: Restrict)
+  movements   StockMovement[]
+
+  @@unique([transactionId, lineNo])
+  @@unique([businessId, id])
+  @@map("transaction_lines")
+}
+
+// ───────────────────────── Inventory ────────────────────────────
+
+/// Append-only inventory ledger. Every row belongs to the transaction that caused it.
+model StockMovement {
+  id                String       @id @default(cuid())
+  businessId        String
+  transactionId     String
+  transactionLineId String?
+  itemId            String
+  godownId          String
+  type              MovementType
+  quantityBase      Decimal      @db.Decimal(14, 3)
+  occurredAt        DateTime
+  createdAt         DateTime     @default(now())
+
+  business    Business         @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  transaction Transaction      @relation(fields: [businessId, transactionId], references: [businessId, id], onDelete: Restrict)
+  line        TransactionLine? @relation(fields: [businessId, transactionLineId], references: [businessId, id], onDelete: Restrict)
+  item        Item             @relation(fields: [businessId, itemId], references: [businessId, id], onDelete: Restrict)
+  godown      Godown           @relation(fields: [businessId, godownId], references: [businessId, id], onDelete: Restrict)
+
+  @@index([businessId, itemId, occurredAt])
+  @@index([businessId, godownId, itemId])
+  @@index([transactionId])
+  @@map("stock_movements")
+}
+
+/// Cache of SUM(stock_movements.quantityBase) per godown and item.
+model StockBalance {
+  businessId String
+  godownId   String
+  itemId     String
+  quantity   Decimal  @default(0) @db.Decimal(14, 3)
+  updatedAt  DateTime @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  godown   Godown   @relation(fields: [businessId, godownId], references: [businessId, id], onDelete: Restrict)
+  item     Item     @relation(fields: [businessId, itemId], references: [businessId, id], onDelete: Restrict)
+
+  @@id([godownId, itemId])
+  @@index([businessId, itemId])
+  @@map("stock_balances")
+}
+
+// ─────────────────────── Party ledger (udhaar) ─────────────────────
+
+/// Append-only party ledger. Party.balance is the running total of `amount`.
+model LedgerEntry {
+  id            String          @id @default(cuid())
+  businessId    String
+  partyId       String
+  transactionId String
+  type          LedgerEntryType
+  amount        Decimal         @db.Decimal(14, 2)
+  balanceAfter  Decimal         @db.Decimal(14, 2)
+  occurredAt    DateTime
+  createdAt     DateTime        @default(now())
+
+  business    Business    @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  party       Party       @relation(fields: [businessId, partyId], references: [businessId, id], onDelete: Restrict)
+  transaction Transaction @relation(fields: [businessId, transactionId], references: [businessId, id], onDelete: Restrict)
+
+  @@index([businessId, partyId, occurredAt])
+  @@index([transactionId])
+  @@map("ledger_entries")
 }

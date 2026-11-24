@@ -10,7 +10,7 @@ and the money/udhaar entry together.
 
 Built for the _India Runs on Voice_ hackathon by Wispr.
 
-> **Status:** Phase 0 (repository foundation) complete. See [docs/ROADMAP.md](docs/ROADMAP.md).
+> **Status:** Phase 1 (database schema and core business foundation) complete. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## How voice input works
 
@@ -93,8 +93,21 @@ pnpm db:up
 ```
 
 ```bash
+pnpm db:migrate
+```
+
+```bash
+pnpm db:seed
+```
+
+```bash
 pnpm dev
 ```
+
+`pnpm db:seed` **wipes** the local database and loads the demo business _Annapurna Grain
+Traders_: two godowns, six products with product-specific bag sizes, seven parties with opening
+udhaar, and a few sample purchases, sales, payments and a godown transfer. It refuses to run when
+`NODE_ENV=production`.
 
 - Web: http://localhost:5173 (Hindi by default; use the **English** button to switch)
 - API: http://localhost:4000/api/v1/health
@@ -108,15 +121,47 @@ The web dev server proxies `/api` to the API, so the browser only talks to one o
 | `pnpm dev`         | Runs the API (watch mode) and the web app together        |
 | `pnpm build`       | Builds `shared`, `api` and `web`                          |
 | `pnpm check`       | Format check, lint, typecheck and tests (run before a PR) |
-| `pnpm test`        | Runs all Vitest suites                                    |
+| `pnpm test`        | Runs all Vitest suites (integration tests need `db:up`)   |
 | `pnpm lint`        | ESLint with type-aware rules                              |
 | `pnpm format`      | Formats the repo with Prettier                            |
 | `pnpm typecheck`   | `tsc --noEmit` in every workspace                         |
 | `pnpm db:up`       | Starts PostgreSQL and waits until it is healthy           |
 | `pnpm db:down`     | Stops PostgreSQL (data is kept in the `pgdata` volume)    |
-| `pnpm db:migrate`  | Creates/applies Prisma migrations (development)           |
+| `pnpm db:migrate`  | Creates/applies migrations and regenerates the client     |
+| `pnpm db:seed`     | Wipes local data and loads the demo business              |
+| `pnpm db:reset`    | Drops the local DB, re-applies migrations, re-seeds       |
 | `pnpm db:generate` | Regenerates the Prisma client                             |
 | `pnpm db:studio`   | Opens Prisma Studio                                       |
+
+## Data model and rules
+
+Schema: [`apps/api/prisma/schema.prisma`](apps/api/prisma/schema.prisma).
+
+- **Units are per product.** `Unit` is just a name (kg, quintal, bori, katta). Its size lives in
+  `ItemUnit`, so a bori of chana (40 kg) and a bori of cheeni (50 kg) can differ. Stock is stored
+  in each item's base unit; the unit the user spoke is kept on the transaction line.
+- **One posting engine.** `apps/api/src/modules/posting/posting.service.ts` is the only code that
+  changes stock or money. A transaction, its lines, stock movements, ledger entries and cached
+  balances are written in one Prisma transaction. The calculations themselves are pure functions
+  in `apps/api/src/domain/`.
+- **Decimals only.** Quantities are `Decimal(14,3)`, money is `Decimal(14,2)`; arithmetic uses
+  decimal.js and inputs travel as strings.
+- **Negative stock is blocked** per godown with an atomic conditional update. An owner may
+  override with a reason, which is recorded on the transaction.
+- **History is append-only.** Database triggers reject UPDATE/DELETE on stock movements, ledger
+  entries and transaction lines, DELETE on transactions, and edits to a posted transaction's
+  amounts. Corrections are made by voiding, which appends reversal rows.
+- **Business scoping.** Every business table has `businessId`, and cross-references use composite
+  `(businessId, id)` foreign keys, so the database rejects links between businesses.
+- **Sign conventions.** Stock movement: + in, − out. Party balance and ledger: + the party owes
+  us (udhaar), − we owe the party.
+
+## Tests
+
+- `apps/api/test/unit`: unit conversion, posting calculations, stock projection (no database).
+- `apps/api/test/integration`: posting, constraints, triggers, concurrency and the seed, against
+  the separate `TEST_DATABASE_URL` database, which is migrated automatically and wiped between
+  tests. Never point it at your development database.
 
 ## Environment variables
 

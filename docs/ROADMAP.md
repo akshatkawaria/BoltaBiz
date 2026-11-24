@@ -17,12 +17,12 @@ The goal is one reliable end-to-end demo, not breadth.
 
 ### Phases
 
-| Phase | When      | Scope                                                                                                                                                                                                 |
-| ----- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0     | Before 27 | Repo foundation: workspaces, TypeScript, lint/format, env validation, Docker Postgres, health check. **Done.**                                                                                        |
-| 1     | 27 Nov    | Prisma domain schema, seeded demo business and demo login, units/items/godowns/parties, deterministic posting engine (purchase, sale, payments, udhaar, negative-stock block + owner override), tests |
-| 2     | 28 Nov    | Gemini structured extraction, entity/unit resolution, draft/preview/confirm API, Wispr-friendly voice input and confirmation UI                                                                       |
-| 3     | 29 Nov    | Voice stock audit, variance report, approved adjustments; demo polish and rehearsal                                                                                                                   |
+| Phase | When      | Scope                                                                                                                                                                                                                   |
+| ----- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0     | Before 27 | Repo foundation: workspaces, TypeScript, lint/format, env validation, Docker Postgres, health check. **Done.**                                                                                                          |
+| 1     | Before 27 | Prisma domain schema, integrity rules, seeded demo business, catalog services, deterministic posting engine (purchase, sale, payments, udhaar, transfer, void, negative-stock block + owner override), tests. **Done.** |
+| 2     | 27–28 Nov | Demo login and REST endpoints over the Phase 1 services; Gemini structured extraction, entity/unit resolution, draft/preview/confirm API, Wispr-friendly voice input and confirmation UI                                |
+| 3     | 29 Nov    | Voice stock audit, variance report, approved adjustments; demo polish and rehearsal                                                                                                                                     |
 
 ### Required tests
 

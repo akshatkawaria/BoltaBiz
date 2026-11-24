@@ -1,13 +1,10 @@
-import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { createApp } from './app.js';
 import { EnvValidationError, parseEnv } from './config/env.js';
+import { loadRootEnvFile } from './config/loadEnvFile.js';
 import { createLogger } from './lib/logger.js';
 import { createPrismaClient, isDatabaseUp } from './lib/prisma.js';
 
-// One .env at the repo root (shared with Docker Compose). Real env vars take precedence.
-const rootEnv = resolve(import.meta.dirname, '../../../.env');
-if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
+loadRootEnvFile();
 
 let env;
 try {

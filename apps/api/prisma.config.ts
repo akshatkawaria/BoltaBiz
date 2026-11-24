@@ -10,6 +10,7 @@ export default defineConfig({
   schema: 'prisma/schema.prisma',
   migrations: {
     path: 'prisma/migrations',
+    seed: 'tsx --conditions=source prisma/seed.ts',
   },
   datasource: {
     // `prisma generate` does not need a live database, so fall back to a placeholder.

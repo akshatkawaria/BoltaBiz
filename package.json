@@ -20,6 +20,8 @@
     "db:down": "docker compose down",
     "db:generate": "pnpm --filter @boltabiz/api db:generate",
     "db:migrate": "pnpm --filter @boltabiz/api db:migrate",
+    "db:seed": "pnpm --filter @boltabiz/api db:seed",
+    "db:reset": "pnpm --filter @boltabiz/api db:reset",
     "db:studio": "pnpm --filter @boltabiz/api db:studio"
   },
   "devDependencies": {
