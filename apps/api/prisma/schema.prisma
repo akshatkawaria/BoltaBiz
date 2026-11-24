@@ -1,0 +1,12 @@
+// BoltaBiz database schema.
+// Phase 0: connection and client generation only. Domain models arrive in Phase 1.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
