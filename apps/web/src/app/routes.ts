@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import type { MessageKey } from '../lib/i18n/messages';
 
-export const ROUTES = ['dashboard', 'voice', 'stock', 'history', 'udhaar'] as const;
+export const ROUTES = ['dashboard', 'voice', 'stock', 'audit', 'history', 'udhaar'] as const;
 export type Route = (typeof ROUTES)[number];
 
 export const ROUTE_LABELS: Record<Route, MessageKey> = {
   dashboard: 'nav.dashboard',
   voice: 'nav.voice',
   stock: 'nav.stock',
+  audit: 'nav.audit',
   history: 'nav.history',
   udhaar: 'nav.udhaar',
 };
@@ -18,7 +19,24 @@ export function parseRoute(hash: string): Route {
   return (ROUTES as readonly string[]).includes(name ?? '') ? (name as Route) : 'dashboard';
 }
 
-export const hrefFor = (route: Route) => `#/${route}`;
+export const hrefFor = (route: Route, param?: string) =>
+  param ? `#/${route}/${encodeURIComponent(param)}` : `#/${route}`;
+
+/** "#/audit/abc123" → "abc123"; null when there is no second segment. */
+export function parseParam(hash: string): string | null {
+  const second = hash.replace(/^#\/?/, '').split('?')[0]?.split('/')[1];
+  return second ? decodeURIComponent(second) : null;
+}
+
+export function useRouteParam(): string | null {
+  const [param, setParam] = useState<string | null>(() => parseParam(window.location.hash));
+  useEffect(() => {
+    const onChange = () => setParam(parseParam(window.location.hash));
+    window.addEventListener('hashchange', onChange);
+    return () => window.removeEventListener('hashchange', onChange);
+  }, []);
+  return param;
+}
 
 /** Tiny hash router: no server configuration needed, works on any static host. */
 export function useRoute(): Route {
@@ -31,6 +49,6 @@ export function useRoute(): Route {
   return route;
 }
 
-export function navigate(route: Route): void {
-  window.location.hash = hrefFor(route);
+export function navigate(route: Route, param?: string): void {
+  window.location.hash = hrefFor(route, param);
 }

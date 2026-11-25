@@ -14,7 +14,8 @@ export type TxnType =
   | 'PAYMENT_OUT'
   | 'STOCK_TRANSFER'
   | 'OPENING_STOCK'
-  | 'OPENING_BALANCE';
+  | 'OPENING_BALANCE'
+  | 'STOCK_ADJUSTMENT';
 export type PaymentMode = 'CASH' | 'UPI' | 'BANK';
 export type BalanceDirection = 'RECEIVABLE' | 'PAYABLE' | 'SETTLED';
 
@@ -125,6 +126,7 @@ export type ResolutionWarning = {
 export type StockCountLine = {
   item: { id: string; name: string; nameHi: string | null };
   godown: GodownRef;
+  unitId: string;
   unit: string;
   baseUnit: string;
   counted: string;
@@ -212,4 +214,68 @@ export type LedgerStatement = {
     balanceAfter: string;
     transaction: { id: string; voucherNo: number; type: TxnType; status: string };
   }[];
+};
+
+// ───────────── Stock audit ─────────────
+
+export type UnitQuantity = { unitId: string; unit: string; quantity: string };
+export type QtyView = { base: string; inUnits: UnitQuantity[] };
+export type AuditStatus = 'DRAFT' | 'APPROVED' | 'CANCELLED';
+export type CountStatus = 'MATCH' | 'SHORT' | 'EXCESS';
+
+export type AuditSummary = {
+  id: string;
+  status: AuditStatus;
+  godown: GodownRef;
+  createdBy: Ref;
+  createdAt: string;
+  approvedAt: string | null;
+  counted: number;
+  differences: number;
+};
+
+export type AuditLine = {
+  id: string;
+  item: { id: string; name: string; nameHi: string | null };
+  baseUnit: string;
+  counted: QtyView & { quantity: string; unit: { id: string; code: string } };
+  expectedAtCount: QtyView;
+  variance: QtyView;
+  status: CountStatus;
+  source: 'MANUAL' | 'VOICE';
+  voiceText: string | null;
+  countedBy: Ref;
+  countedAt: string;
+  currentBalance: QtyView;
+  projectedAfter: QtyView;
+  reason: string | null;
+  balanceBefore: QtyView | null;
+  balanceAfter: QtyView | null;
+};
+
+export type AuditView = {
+  id: string;
+  status: AuditStatus;
+  godown: GodownRef & { nameHi: string | null };
+  notes: string | null;
+  createdBy: Ref;
+  createdAt: string;
+  approvedBy: Ref | null;
+  approvedAt: string | null;
+  cancelledBy: Ref | null;
+  cancelledAt: string | null;
+  cancelReason: string | null;
+  adjustmentTransaction: { id: string; voucherNo: number } | null;
+  previousAuditAt: string | null;
+  summary: { counted: number; matched: number; short: number; excess: number };
+  lines: AuditLine[];
+};
+
+export type Movement = {
+  id: string;
+  type: string;
+  occurredAt: string;
+  baseUnit: string;
+  quantityBase: string;
+  transaction: { id: string; voucherNo: number; type: TxnType; status: string; party: Ref | null };
 };

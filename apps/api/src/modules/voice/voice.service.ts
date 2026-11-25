@@ -86,7 +86,7 @@ export async function interpretVoiceCommand(
     extraction = await deps.extractor.extract(request.text, hintsFrom(snapshot));
   }
 
-  const resolution = resolveExtraction(extraction, snapshot, request.answers);
+  const resolution = resolveExtraction(extraction, snapshot, request.answers, request.context);
   const base = {
     text: request.text,
     intent: extraction.intent,
@@ -174,6 +174,7 @@ async function compareCount(
     return {
       item: { id: item.id, name: item.name, nameHi: item.nameHi },
       godown: { id: godown.id, code: godown.code, name: godown.name },
+      unitId: l.unitId,
       unit: unit?.code ?? '',
       baseUnit: baseUnit?.code ?? '',
       counted: qty(dec(l.quantity)),

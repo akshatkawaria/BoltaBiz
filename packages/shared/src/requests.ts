@@ -84,6 +84,7 @@ export const TRANSACTION_TYPES = [
   'STOCK_TRANSFER',
   'OPENING_STOCK',
   'OPENING_BALANCE',
+  'STOCK_ADJUSTMENT',
 ] as const;
 
 export const transactionListQuerySchema = paginationSchema.extend({

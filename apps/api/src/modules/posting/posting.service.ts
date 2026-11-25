@@ -324,6 +324,17 @@ export async function voidTransaction(
     throw new AppError('FORBIDDEN', 'Only the owner can void a transaction');
 
   return db.$transaction(async (tx) => {
+    const target = await tx.transaction.findUnique({
+      where: { businessId_id: { businessId: actor.businessId, id: input.transactionId } },
+      select: { type: true },
+    });
+    if (target?.type === 'STOCK_ADJUSTMENT') {
+      // Undoing an audit adjustment would silently discard a physical count.
+      throw new AppError(
+        'CONFLICT',
+        'Stock audit adjustments cannot be voided; run a new stock audit to correct them',
+      );
+    }
     // Claims the row first, so two concurrent voids cannot both succeed.
     const { count } = await tx.transaction.updateMany({
       where: { businessId: actor.businessId, id: input.transactionId, status: 'POSTED' },
@@ -389,4 +400,93 @@ export async function voidTransaction(
 
     return tx.transaction.findUniqueOrThrow({ where: { id: original.id }, include: withDetails });
   }, TX_OPTIONS);
+}
+
+export type AdjustmentLine = { itemId: string; baseUnitId: string; deltaBase: Dec };
+
+/**
+ * Posts the differences found by an approved stock audit as ONE auditable STOCK_ADJUSTMENT
+ * transaction with AUDIT_ADJUSTMENT movements. Runs inside the caller's database transaction
+ * so the audit and the adjustment commit together. Balances change only through the same
+ * atomic updates as every other posting; history is appended, never rewritten.
+ *
+ * Returns the transaction id and each item's balance before and after.
+ */
+export async function postStockAdjustment(
+  tx: Tx,
+  actor: ActorContext,
+  input: { godownId: string; lines: readonly AdjustmentLine[]; notes: string; occurredAt: Date },
+): Promise<{ transactionId: string; balances: Map<string, { before: Dec; after: Dec }> }> {
+  if (actor.role !== 'OWNER') {
+    throw new AppError('FORBIDDEN', 'Only the owner can approve stock adjustments');
+  }
+  const lines = input.lines.filter((l) => !l.deltaBase.isZero());
+  if (lines.length === 0) throw new AppError('VALIDATION_ERROR', 'Nothing to adjust');
+
+  const { voucherCounter } = await tx.business.update({
+    where: { id: actor.businessId },
+    data: { voucherCounter: { increment: 1 } },
+    select: { voucherCounter: true },
+  });
+
+  // Count-based adjustments must not create negative stock (e.g. goods sold after counting
+  // beyond what was counted): that means the count is stale and should be redone.
+  await applyStockDeltas(
+    tx,
+    actor.businessId,
+    lines.map((l) => ({ godownId: input.godownId, itemId: l.itemId, delta: l.deltaBase })),
+    false,
+  );
+
+  const after = await tx.stockBalance.findMany({
+    where: {
+      businessId: actor.businessId,
+      godownId: input.godownId,
+      itemId: { in: lines.map((l) => l.itemId) },
+    },
+    select: { itemId: true, quantity: true },
+  });
+  const balances = new Map(
+    lines.map((l) => {
+      const a = dec(after.find((b) => b.itemId === l.itemId)?.quantity ?? 0);
+      return [l.itemId, { before: a.minus(l.deltaBase), after: a }];
+    }),
+  );
+
+  const txn = await tx.transaction.create({
+    data: {
+      businessId: actor.businessId,
+      voucherNo: voucherCounter,
+      type: 'STOCK_ADJUSTMENT',
+      occurredAt: input.occurredAt,
+      notes: input.notes,
+      createdById: actor.userId,
+    },
+  });
+  const created = await tx.transactionLine.createManyAndReturn({
+    data: lines.map((l, i) => ({
+      businessId: actor.businessId,
+      transactionId: txn.id,
+      lineNo: i + 1,
+      itemId: l.itemId,
+      godownId: input.godownId,
+      unitId: l.baseUnitId,
+      quantity: qtyString(l.deltaBase.abs()),
+      quantityBase: qtyString(l.deltaBase.abs()),
+    })),
+    select: { id: true, lineNo: true },
+  });
+  await tx.stockMovement.createMany({
+    data: lines.map((l, i) => ({
+      businessId: actor.businessId,
+      transactionId: txn.id,
+      transactionLineId: created.find((c) => c.lineNo === i + 1)?.id ?? null,
+      itemId: l.itemId,
+      godownId: input.godownId,
+      type: 'AUDIT_ADJUSTMENT' as const,
+      quantityBase: qtyString(l.deltaBase),
+      occurredAt: input.occurredAt,
+    })),
+  });
+  return { transactionId: txn.id, balances };
 }

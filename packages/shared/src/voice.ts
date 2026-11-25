@@ -91,6 +91,8 @@ export const voiceInterpretRequestSchema = z.object({
   /** Re-use a previous extraction when answering clarifications, so the AI is not called again. */
   extraction: aiExtractionSchema.optional(),
   answers: voiceAnswersSchema.optional(),
+  /** Defaults from the screen the user is on, e.g. the godown being audited. */
+  context: z.object({ godownId: idSchema.optional() }).optional(),
 });
 export type VoiceInterpretRequest = z.input<typeof voiceInterpretRequestSchema>;
 

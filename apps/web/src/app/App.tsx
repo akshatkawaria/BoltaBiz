@@ -1,5 +1,6 @@
 import { ErrorBanner, Spinner } from '../components/ui';
 import { LoginPage } from '../features/auth/LoginPage';
+import { AuditPage } from '../features/audit/AuditPage';
 import { DashboardPage } from '../features/dashboard/DashboardPage';
 import { HistoryPage } from '../features/history/HistoryPage';
 import { InventoryPage } from '../features/inventory/InventoryPage';
@@ -32,6 +33,7 @@ function Shell() {
     dashboard: <DashboardPage />,
     voice: <VoicePage />,
     stock: <InventoryPage />,
+    audit: <AuditPage />,
     history: <HistoryPage />,
     udhaar: <OutstandingPage />,
   };
@@ -78,7 +80,7 @@ function Shell() {
       {/* Bottom tab bar on phones */}
       <nav
         aria-label="primary mobile"
-        className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-5 border-t border-stone-200 bg-white md:hidden"
+        className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-6 border-t border-stone-200 bg-white md:hidden"
       >
         {ROUTES.map((r) => (
           <a

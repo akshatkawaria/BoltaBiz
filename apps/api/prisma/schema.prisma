@@ -51,6 +51,8 @@ enum TransactionType {
   STOCK_TRANSFER
   OPENING_STOCK
   OPENING_BALANCE
+  /// Posted only by an approved stock audit.
+  STOCK_ADJUSTMENT
 }
 
 enum TransactionStatus {
@@ -71,6 +73,18 @@ enum MovementType {
   TRANSFER_IN
   OPENING
   REVERSAL
+  AUDIT_ADJUSTMENT
+}
+
+enum AuditStatus {
+  DRAFT
+  APPROVED
+  CANCELLED
+}
+
+enum CountSource {
+  MANUAL
+  VOICE
 }
 
 enum LedgerEntryType {
@@ -103,6 +117,8 @@ model Business {
   movements     StockMovement[]
   stockBalances StockBalance[]
   ledgerEntries LedgerEntry[]
+  stockAudits   StockAudit[]
+  auditLines    StockAuditLine[]
 
   @@map("businesses")
 }
@@ -116,10 +132,14 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  memberships    Membership[]
-  postedTxns     Transaction[] @relation("TxnCreatedBy")
-  voidedTxns     Transaction[] @relation("TxnVoidedBy")
-  overriddenTxns Transaction[] @relation("TxnOverriddenBy")
+  memberships     Membership[]
+  postedTxns      Transaction[]    @relation("TxnCreatedBy")
+  voidedTxns      Transaction[]    @relation("TxnVoidedBy")
+  overriddenTxns  Transaction[]    @relation("TxnOverriddenBy")
+  auditsCreated   StockAudit[]     @relation("AuditCreatedBy")
+  auditsApproved  StockAudit[]     @relation("AuditApprovedBy")
+  auditsCancelled StockAudit[]     @relation("AuditCancelledBy")
+  auditCounts     StockAuditLine[] @relation("AuditCountedBy")
 
   @@map("users")
 }
@@ -153,11 +173,12 @@ model Unit {
   aliases    String[] @default([])
   createdAt  DateTime @default(now())
 
-  business   Business          @relation(fields: [businessId], references: [id], onDelete: Restrict)
-  baseUnitOf Item[]
-  itemUnits  ItemUnit[]
-  lines      TransactionLine[] @relation("LineUnit")
-  rateLines  TransactionLine[] @relation("LineRateUnit")
+  business    Business          @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  baseUnitOf  Item[]
+  itemUnits   ItemUnit[]
+  lines       TransactionLine[] @relation("LineUnit")
+  rateLines   TransactionLine[] @relation("LineRateUnit")
+  auditCounts StockAuditLine[]
 
   @@unique([businessId, code])
   @@unique([businessId, id])
@@ -183,6 +204,7 @@ model Item {
   lines         TransactionLine[]
   movements     StockMovement[]
   stockBalances StockBalance[]
+  auditLines    StockAuditLine[]
 
   @@unique([businessId, name])
   @@unique([businessId, id])
@@ -221,6 +243,7 @@ model Godown {
   transferLines TransactionLine[] @relation("LineToGodown")
   movements     StockMovement[]
   stockBalances StockBalance[]
+  stockAudits   StockAudit[]
 
   @@unique([businessId, code])
   @@unique([businessId, id])
@@ -286,6 +309,7 @@ model Transaction {
   lines         TransactionLine[]
   movements     StockMovement[]
   ledgerEntries LedgerEntry[]
+  stockAudit    StockAudit?
 
   @@unique([businessId, voucherNo])
   @@unique([businessId, idempotencyKey])
@@ -393,4 +417,74 @@ model LedgerEntry {
   @@index([businessId, partyId, occurredAt])
   @@index([transactionId])
   @@map("ledger_entries")
+}
+
+// ───────────────────── Stock audit (reconciliation) ─────────────────────
+
+/// A physical count of one godown. While DRAFT, counts can be added or corrected. Approval by an
+/// OWNER posts one STOCK_ADJUSTMENT transaction for the differences (through the posting engine)
+/// and freezes the audit; stock balances are never overwritten directly.
+model StockAudit {
+  id                      String      @id @default(cuid())
+  businessId              String
+  godownId                String
+  status                  AuditStatus @default(DRAFT)
+  notes                   String?
+  createdById             String
+  approvedById            String?
+  approvedAt              DateTime?
+  cancelledById           String?
+  cancelledAt             DateTime?
+  cancelReason            String?
+  /// Null when the approved audit found no differences.
+  adjustmentTransactionId String?
+  createdAt               DateTime    @default(now())
+  updatedAt               DateTime    @updatedAt
+
+  business              Business         @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  godown                Godown           @relation(fields: [businessId, godownId], references: [businessId, id], onDelete: Restrict)
+  createdBy             User             @relation("AuditCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  approvedBy            User?            @relation("AuditApprovedBy", fields: [approvedById], references: [id], onDelete: Restrict)
+  cancelledBy           User?            @relation("AuditCancelledBy", fields: [cancelledById], references: [id], onDelete: Restrict)
+  adjustmentTransaction Transaction?     @relation(fields: [businessId, adjustmentTransactionId], references: [businessId, id], onDelete: Restrict)
+  lines                 StockAuditLine[]
+
+  @@unique([businessId, id])
+  @@unique([businessId, adjustmentTransactionId])
+  @@index([businessId, godownId, status])
+  @@map("stock_audits")
+}
+
+/// One product's count within an audit. Re-counting the same product replaces the count.
+model StockAuditLine {
+  id              String      @id @default(cuid())
+  businessId      String
+  auditId         String
+  itemId          String
+  /// As counted (e.g. 68 bori) and converted with the product's own conversion.
+  countedQuantity Decimal     @db.Decimal(14, 3)
+  countedUnitId   String
+  countedBase     Decimal     @db.Decimal(14, 3)
+  /// Recorded stock at the moment of counting (snapshot), and counted − expected.
+  expectedBase    Decimal     @db.Decimal(14, 3)
+  varianceBase    Decimal     @db.Decimal(14, 3)
+  source          CountSource @default(MANUAL)
+  /// What was dictated, for traceability of voice counts.
+  voiceText       String?
+  countedById     String
+  countedAt       DateTime
+  /// Set on approval.
+  reason          String?
+  balanceBefore   Decimal?    @db.Decimal(14, 3)
+  balanceAfter    Decimal?    @db.Decimal(14, 3)
+
+  business    Business   @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  audit       StockAudit @relation(fields: [businessId, auditId], references: [businessId, id], onDelete: Restrict)
+  item        Item       @relation(fields: [businessId, itemId], references: [businessId, id], onDelete: Restrict)
+  countedUnit Unit       @relation(fields: [businessId, countedUnitId], references: [businessId, id], onDelete: Restrict)
+  countedBy   User       @relation("AuditCountedBy", fields: [countedById], references: [id], onDelete: Restrict)
+
+  @@unique([auditId, itemId])
+  @@index([businessId, itemId])
+  @@map("stock_audit_lines")
 }

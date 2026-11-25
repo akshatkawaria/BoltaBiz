@@ -10,7 +10,7 @@ and the money/udhaar entry together.
 
 Built for the _India Runs on Voice_ hackathon by Wispr.
 
-> **Status:** Phase 3 (Wispr Flow input, Gemini extraction and the Hindi-first web app) complete. See [docs/ROADMAP.md](docs/ROADMAP.md).
+> **Status:** Phase 4 (stock audit and reconciliation) complete. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## How voice input works
 
@@ -163,6 +163,10 @@ Hindi-first; the **English** button switches language and is remembered on that 
   stock by godown, recent transactions.
 - **बोलकर दर्ज करें**: dictate with Wispr Flow (or type), answer any questions, check the
   preview, then **पक्का करें** (confirm), **बदलें** (edit and preview again) or cancel.
+- **स्टॉक ऑडिट**: pick a godown, count by voice (Wispr Flow) or by hand, compare with the
+  records in bori, kg and quintal, investigate a difference with **जाँचें**, and (owner only)
+  give reasons and approve. The approved audit is a printable reconciliation report. A count
+  dictated on the voice screen can also be sent to an audit with **स्टॉक ऑडिट में जोड़ें**.
 - **स्टॉक**: godown-wise stock in bori/katta and kg. **लेन-देन**: history with filters.
   **उधार**: who owes what, with each party's statement.
 
@@ -205,6 +209,12 @@ Schema: [`apps/api/prisma/schema.prisma`](apps/api/prisma/schema.prisma).
   amounts. Corrections are made by voiding, which appends reversal rows.
 - **Business scoping.** Every business table has `businessId`, and cross-references use composite
   `(businessId, id)` foreign keys, so the database rejects links between businesses.
+- **Stock audits never overwrite stock.** Counts are stored per audit with the recorded stock
+  snapshotted at the moment of counting. Owner approval posts one `STOCK_ADJUSTMENT` voucher with
+  `AUDIT_ADJUSTMENT` movements through the posting engine, records each product's balance
+  before and after, and freezes the audit (database triggers reject later edits or deletion).
+  Only one open audit per godown is allowed, adjustments cannot be voided, and an approval can
+  never be applied twice.
 - **Sign conventions.** Stock movement: + in, − out. Party balance and ledger: + the party owes
   us (udhaar), − we owe the party.
 
@@ -214,6 +224,10 @@ Schema: [`apps/api/prisma/schema.prisma`](apps/api/prisma/schema.prisma).
   the AI-output resolver (never inventing values), Gemini error mapping (no database).
 - `apps/api/test/integration/api/voice.test.ts`: the three reference commands end to end
   (recorded Gemini output → resolver → preview → confirm → database), clarifications, safety.
+- `apps/api/test/unit/audit.test.ts` and `apps/api/test/integration/api/audits.test.ts`:
+  matching, shortage and excess counts; units; recounts; owner-only approval with reasons;
+  repeated and concurrent approval; stock moving after a count; refusal to go negative;
+  voice counts through the AI pipeline (fixture extractor, no quota); isolation; database guards.
 - `apps/api/test/live`: the same commands against the **real** Gemini API. Opt-in, uses quota:
   `pnpm --filter @boltabiz/api test:live` (needs `GEMINI_API_KEY`).
 - `apps/web/src/**/*.test.ts`: formatting, routing, i18n completeness, clarification answers.
@@ -322,6 +336,24 @@ curl -b jar -H 'content-type: application/json' -H 'Idempotency-Key: 2f6c1d0e-sa
 
 Posting still happens only through `POST /transactions` with the preview's `confirm` object and
 an `Idempotency-Key`.
+
+### Stock audit and reconciliation
+
+| Method | Path                         | Who   | Notes                                                                                                                                                           |
+| ------ | ---------------------------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/audits`                    | any   | `?status&godownId`                                                                                                                                              |
+| POST   | `/audits`                    | any   | `{ godownId }`; 409 with `details.auditId` if one is already open for that godown                                                                               |
+| GET    | `/audits/:id`                | any   | Counts vs records with every quantity in all the product's units (kg, bori, quintal), stock now, projected after approval                                       |
+| GET    | `/audits/:id/report`         | any   | Reconciliation report: counted, recorded, difference, reason, balance before → after, adjustment voucher                                                        |
+| PUT    | `/audits/:id/counts`         | any   | `{ lines: [{ itemId, quantity, unitId }], source?: MANUAL\|VOICE, voiceText? }`; re-counting a product replaces its count; units must be set up for the product |
+| DELETE | `/audits/:id/counts/:itemId` | any   | While open                                                                                                                                                      |
+| POST   | `/audits/:id/approve`        | owner | `{ reasons: [{ itemId, reason }] }`, a reason for every difference; posts the adjustment; repeated/concurrent calls → 409                                       |
+| POST   | `/audits/:id/cancel`         | owner | `{ reason }`                                                                                                                                                    |
+
+Voice counts use the same `/voice/interpret` endpoint with `context: { godownId }`, so the
+audited godown is assumed when none is spoken. Missing or unconfigured units come back as
+clarification questions. To investigate a difference, `/inventory/movements?itemId&godownId&from`
+lists purchases, sales, transfers and earlier adjustments.
 
 ### Inventory, udhaar and dashboard
 

@@ -10,6 +10,9 @@ import { ClarificationForm } from './ClarificationForm';
 import { PreviewPanel, type Posted } from './PreviewPanel';
 import { StockCountCard } from './StockCountCard';
 import { WisprGuide } from './WisprGuide';
+import { addCounts, openAudit } from '../audit/auditApi';
+import { navigate } from '../../app/routes';
+import type { StockCountLine } from '../../api/types';
 
 const EXAMPLES = [
   'Godown 2 mein Sharma ji se 50 bori chana aaya, har bori 50 kilo ki hai, rate 4200 rupaye quintal.',
@@ -168,7 +171,10 @@ export function VoicePage() {
           )}
 
           {result.status === 'STOCK_COUNT' && result.stockCount && (
-            <StockCountCard lines={result.stockCount} />
+            <>
+              <StockCountCard lines={result.stockCount} />
+              <AddToAudit lines={result.stockCount} text={result.text} />
+            </>
           )}
         </>
       )}
@@ -203,6 +209,44 @@ export function VoicePage() {
           </div>
         </Card>
       )}
+    </div>
+  );
+}
+
+/** Sends a dictated count to that godown's audit (opening one if needed), then shows it. */
+function AddToAudit({ lines, text }: { lines: StockCountLine[]; text: string }) {
+  const { t } = useI18n();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const godownIds = [...new Set(lines.map((l) => l.godown.id))];
+  if (godownIds.length !== 1) return null;
+
+  async function add() {
+    setBusy(true);
+    setError(null);
+    try {
+      const { id } = await openAudit(godownIds[0]!);
+      await addCounts(
+        id,
+        lines.map((l) => ({ itemId: l.item.id, quantity: l.counted, unitId: l.unitId })),
+        'VOICE',
+        text,
+      );
+      navigate('audit', id);
+    } catch (e) {
+      setError(e);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div>
+        <Button onClick={() => void add()} disabled={busy}>
+          {t('audit.addToAudit')}
+        </Button>
+      </div>
+      {error !== null && <ErrorBanner error={error} />}
     </div>
   );
 }

@@ -2,6 +2,8 @@ import type { Db } from './prisma.js';
 
 /** Every application table, in no particular order (TRUNCATE … CASCADE handles FKs). */
 const TABLES = [
+  'stock_audit_lines',
+  'stock_audits',
   'ledger_entries',
   'stock_movements',
   'stock_balances',

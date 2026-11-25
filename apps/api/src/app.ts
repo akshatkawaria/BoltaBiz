@@ -7,6 +7,7 @@ import { AppError } from './lib/errors.js';
 import { isDatabaseUp, type Db } from './lib/prisma.js';
 import { requireAuth, type AuthConfig } from './middleware/auth.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
+import { auditsRouter } from './modules/audits/audits.routes.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { catalogRouter } from './modules/catalog/catalog.routes.js';
 import { dashboardRouter } from './modules/dashboard/dashboard.routes.js';
@@ -49,6 +50,7 @@ const PROTECTED_PREFIXES = [
   '/inventory',
   '/dashboard',
   '/voice',
+  '/audits',
 ];
 
 /**
@@ -114,6 +116,7 @@ export function createApp({
   api.use('/transfers', transactionWorkflowRouter(db, auth.jwtSecret, ['STOCK_TRANSFER']));
   api.use('/inventory', inventoryRouter(db));
   api.use('/dashboard', dashboardRouter(db));
+  api.use('/audits', auditsRouter(db));
   api.use('/voice', voiceRouter(db, { extractor, secret: auth.jwtSecret }, voicePerMinute));
 
   app.use('/api/v1', api);

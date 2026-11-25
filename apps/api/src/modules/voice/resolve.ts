@@ -59,6 +59,9 @@ export type ResolutionWarning = {
 
 export type Answers = z.output<typeof voiceAnswersSchema>;
 
+/** Defaults from the screen in use, e.g. the godown being audited. Only fills gaps. */
+export type ResolveContext = { godownId?: string | undefined };
+
 export type Resolution =
   | { kind: 'UNSUPPORTED'; message: string }
   | {
@@ -93,8 +96,9 @@ export function resolveExtraction(
   extraction: AiExtraction,
   snapshot: CatalogSnapshot,
   answers: Answers = {},
+  context: ResolveContext = {},
 ): Resolution {
-  const r = new Resolver(snapshot, answers);
+  const r = new Resolver(snapshot, answers, context);
   switch (extraction.intent) {
     case 'SALE':
     case 'PURCHASE':
@@ -125,6 +129,7 @@ class Resolver {
   constructor(
     private readonly s: CatalogSnapshot,
     private readonly answers: Answers,
+    private readonly context: ResolveContext = {},
   ) {
     this.items = s.items.filter((i) => i.isActive);
     this.units = s.units;
@@ -627,7 +632,10 @@ class Resolver {
     const fallback = this.fallbackGodown(x.lines);
     const lines = x.lines.flatMap((line, i) => {
       const item = this.item(line, i);
-      const godown = this.godown(line.godown ?? fallback, 'godown', this.lineAnswer(i).godownId, i);
+      const spoken = line.godown ?? fallback;
+      // A godown that was said always wins; the screen's godown only fills the gap.
+      const answered = this.lineAnswer(i).godownId ?? (spoken ? undefined : this.context.godownId);
+      const godown = this.godown(spoken, 'godown', answered, i);
       if (!item) return [];
       const qu = this.quantityAndUnit(item, line, i);
       if (!qu || !godown) return [];
