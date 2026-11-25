@@ -10,7 +10,10 @@ and the money/udhaar entry together.
 
 Built for the _India Runs on Voice_ hackathon by Wispr.
 
-> **Status:** Phase 4 (stock audit and reconciliation) complete. See [docs/ROADMAP.md](docs/ROADMAP.md).
+> **Status:** Phase 5 (integration, QA and demo preparation) complete. See [docs/ROADMAP.md](docs/ROADMAP.md).
+
+**Demo documents:** [Windows setup](docs/WINDOWS_SETUP.md) · [5-minute demo script](docs/DEMO_SCRIPT.md)
+· [Manual QA checklist](docs/QA_CHECKLIST.md) · [Deployment options](docs/DEPLOYMENT.md)
 
 ## How voice input works
 
@@ -48,6 +51,13 @@ Typing works exactly the same, which is how development and tests run.
 
 The exact shortcut is configured in the Flow app, so BoltaBiz does not hard-code it. Adding product
 and party names to Flow's dictionary improves spelling.
+
+**When the AI is slow or unavailable.** Each voice command has a hard time limit
+(`GEMINI_TOTAL_TIMEOUT_MS`, 45 s). Timeouts, quota errors and provider overload move on to a
+fallback model (`GEMINI_FALLBACK_MODELS`), invalid answers are retried once, and repeating the
+same command within 10 minutes reuses the earlier answer instead of spending quota. If all of that
+fails the user sees a clear message, and **AI के बिना एंट्री करें** offers the same entry by
+hand through the same preview and confirmation.
 
 **What the AI may and may not do.** Gemini (`@google/genai`, model `GEMINI_MODEL`, default
 `gemini-3.5-flash`) only turns text into the structured fields in
@@ -133,21 +143,22 @@ pnpm db:up
 ```
 
 ```bash
-pnpm db:migrate
-```
-
-```bash
-pnpm db:seed
+pnpm demo:reset --yes
 ```
 
 ```bash
 pnpm dev
 ```
 
-`pnpm db:seed` **wipes** the local database and loads the demo business _Annapurna Grain
-Traders_: two godowns, six products with product-specific bag sizes, seven parties with opening
-udhaar, and a few sample purchases, sales, payments and a godown transfer. It refuses to run when
-`NODE_ENV=production`.
+`pnpm demo:reset --yes` applies migrations, loads the demo business _Annapurna Grain Traders_
+(two godowns, six products with product-specific bag sizes, nine parties with opening udhaar, a
+few sample purchases, sales, payments and a godown transfer) and verifies that dashboard figures
+equal the stored records. It uses `DEMO_DATABASE_URL` if set, otherwise `DATABASE_URL`, and
+**refuses to run** if that database holds any business other than the demo one, or when
+`NODE_ENV=production`. Run it any time to get back to the same starting point.
+
+For the demo itself, `pnpm demo:start` builds everything and serves app and API together at
+http://localhost:4000 (see [docs/WINDOWS_SETUP.md](docs/WINDOWS_SETUP.md)).
 
 - Web: http://localhost:5173 (Hindi by default; use the **English** button to switch)
 - API: http://localhost:4000/api/v1/health
@@ -172,22 +183,24 @@ Hindi-first; the **English** button switches language and is remembered on that 
 
 ## Scripts (run from the repo root)
 
-| Command            | What it does                                              |
-| ------------------ | --------------------------------------------------------- |
-| `pnpm dev`         | Runs the API (watch mode) and the web app together        |
-| `pnpm build`       | Builds `shared`, `api` and `web`                          |
-| `pnpm check`       | Format check, lint, typecheck and tests (run before a PR) |
-| `pnpm test`        | Runs all Vitest suites (integration tests need `db:up`)   |
-| `pnpm lint`        | ESLint with type-aware rules                              |
-| `pnpm format`      | Formats the repo with Prettier                            |
-| `pnpm typecheck`   | `tsc --noEmit` in every workspace                         |
-| `pnpm db:up`       | Starts PostgreSQL and waits until it is healthy           |
-| `pnpm db:down`     | Stops PostgreSQL (data is kept in the `pgdata` volume)    |
-| `pnpm db:migrate`  | Creates/applies migrations and regenerates the client     |
-| `pnpm db:seed`     | Wipes local data and loads the demo business              |
-| `pnpm db:reset`    | Drops the local DB, re-applies migrations, re-seeds       |
-| `pnpm db:generate` | Regenerates the Prisma client                             |
-| `pnpm db:studio`   | Opens Prisma Studio                                       |
+| Command                 | What it does                                                            |
+| ----------------------- | ----------------------------------------------------------------------- |
+| `pnpm dev`              | Runs the API (watch mode) and the web app together                      |
+| `pnpm build`            | Builds `shared`, `api` and `web`                                        |
+| `pnpm check`            | Format check, lint, typecheck and tests (run before a PR)               |
+| `pnpm test`             | Runs all Vitest suites (integration tests need `db:up`)                 |
+| `pnpm lint`             | ESLint with type-aware rules                                            |
+| `pnpm format`           | Formats the repo with Prettier                                          |
+| `pnpm typecheck`        | `tsc --noEmit` in every workspace                                       |
+| `pnpm db:up`            | Starts PostgreSQL and waits until it is healthy                         |
+| `pnpm db:down`          | Stops PostgreSQL (data is kept in the `pgdata` volume)                  |
+| `pnpm db:migrate`       | Creates/applies migrations and regenerates the client                   |
+| `pnpm demo:reset --yes` | Re-creates the demo data (only in a demo-only database) and verifies it |
+| `pnpm demo:start`       | Production build, then app + API on http://localhost:4000               |
+| `pnpm db:seed`          | Same data as `demo:reset` without migrations/verification               |
+| `pnpm db:reset`         | Drops the local DB, re-applies migrations, re-seeds                     |
+| `pnpm db:generate`      | Regenerates the Prisma client                                           |
+| `pnpm db:studio`        | Opens Prisma Studio                                                     |
 
 ## Data model and rules
 
@@ -228,6 +241,14 @@ Schema: [`apps/api/prisma/schema.prisma`](apps/api/prisma/schema.prisma).
   matching, shortage and excess counts; units; recounts; owner-only approval with reasons;
   repeated and concurrent approval; stock moving after a count; refusal to go negative;
   voice counts through the AI pipeline (fixture extractor, no quota); isolation; database guards.
+- `apps/api/test/integration/api/demo-flow.test.ts`: the whole demo sequence in order (login,
+  voice purchase, voice sale with a clarification, transfer, voice + manual audit, owner
+  approval, history), retried confirmations, and the dashboard checked against independent SQL;
+  plus the demo-reset safety guard.
+- `apps/api/test/unit/extractor-resilience.test.ts`: Gemini timeouts, quota, overload,
+  invalid answers, auth errors, fallback model, total time budget and answer cache.
+- `scripts/e2e/demo-flow.cjs`: optional browser walk-through of the demo with live Gemini (see
+  the Windows guide). Typing stands in for Wispr Flow.
 - `apps/api/test/live`: the same commands against the **real** Gemini API. Opt-in, uses quota:
   `pnpm --filter @boltabiz/api test:live` (needs `GEMINI_API_KEY`).
 - `apps/web/src/**/*.test.ts`: formatting, routing, i18n completeness, clarification answers.

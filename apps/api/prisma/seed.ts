@@ -8,6 +8,7 @@ import { resetAllData } from '../src/lib/dbReset.js';
 import { createPrismaClient } from '../src/lib/prisma.js';
 import { findBalanceMismatches } from '../src/modules/posting/consistency.js';
 import { seedDemo } from '../src/seed/demoData.js';
+import { assertOnlyDemoData } from '../src/seed/demoSafety.js';
 
 loadRootEnvFile();
 const url = process.env.DATABASE_URL;
@@ -16,6 +17,7 @@ if (!url) throw new Error('DATABASE_URL is not set (copy .env.example to .env)')
 const db = createPrismaClient(url);
 
 try {
+  await assertOnlyDemoData(db); // never wipe a database that holds real businesses
   await resetAllData(db);
   const { businessId } = await seedDemo(db);
 

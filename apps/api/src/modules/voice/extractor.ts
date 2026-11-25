@@ -53,16 +53,108 @@ function providerStatus(error: unknown): number | null {
   return null;
 }
 
-/** Provider overload (503) is retried briefly; quota (429) and auth errors are not. */
-const isOverloaded = (error: unknown) => {
+type FailureKind = 'auth' | 'quota' | 'overload' | 'timeout' | 'invalid' | 'other';
+
+export function classifyFailure(error: unknown): FailureKind {
+  if (error instanceof AppError && error.code === 'AI_PARSE_FAILED') return 'invalid';
   const status = providerStatus(error);
-  return status === 503 || status === 500;
+  if (status === 401 || status === 403) return 'auth';
+  if (status === 429) return 'quota';
+  if (status !== null && status >= 500) return 'overload';
+  const name = typeof error === 'object' && error !== null && 'name' in error ? error.name : null;
+  if (name === 'TimeoutError' || name === 'AbortError') return 'timeout';
+  return 'other';
+}
+
+/** One model call. Returns parsed JSON; must respect `signal`. */
+export type ModelCall = (
+  model: string,
+  text: string,
+  hints: ExtractionHints,
+  signal: AbortSignal,
+) => Promise<unknown>;
+
+export type ResilienceOptions = {
+  /** Primary model first, then fallbacks (tried on timeout, overload or quota errors). */
+  models: readonly string[];
+  /** Per-attempt timeout. */
+  attemptTimeoutMs: number;
+  /** Hard limit for the whole extraction, across all attempts and models. */
+  totalTimeoutMs: number;
+  /** Identical commands within this window reuse the answer instead of spending quota. */
+  cacheTtlMs?: number;
+  backoffMs?: number;
 };
+
+/**
+ * Retry policy around any model call:
+ * - invalid answer or provider overload (5xx): one more try on the same model;
+ * - timeout, quota (429), unknown model or other provider errors: next model;
+ * - auth errors (401/403): stop immediately;
+ * - everything inside one total time budget, so users always get an answer in bounded time.
+ * Successful extractions are cached briefly, keyed by the exact text and catalog hints.
+ */
+export function createResilientExtractor(
+  call: ModelCall,
+  opts: ResilienceOptions,
+): TransactionExtractor {
+  const cache = new Map<string, { value: AiExtraction; expires: number }>();
+  const ttl = opts.cacheTtlMs ?? 10 * 60_000;
+
+  return {
+    async extract(text, hints) {
+      const key = JSON.stringify([text.trim(), hints]);
+      const hit = cache.get(key);
+      if (hit && hit.expires > Date.now()) return hit.value;
+
+      const deadline = Date.now() + opts.totalTimeoutMs;
+      let lastError: unknown = null;
+
+      for (const model of opts.models) {
+        for (let attempt = 0; attempt < 2; attempt++) {
+          const remaining = deadline - Date.now();
+          if (remaining < 500) {
+            throw toAppError(
+              lastError ?? Object.assign(new Error('timeout'), { name: 'TimeoutError' }),
+            );
+          }
+          try {
+            const raw = await call(
+              model,
+              text,
+              hints,
+              AbortSignal.timeout(Math.min(opts.attemptTimeoutMs, remaining)),
+            );
+            const parsed = aiExtractionSchema.safeParse(raw);
+            if (!parsed.success)
+              throw new AppError('AI_PARSE_FAILED', 'Could not understand the command');
+            cache.set(key, { value: parsed.data, expires: Date.now() + ttl });
+            if (cache.size > 500) cache.delete(cache.keys().next().value!);
+            return parsed.data;
+          } catch (error) {
+            lastError = error;
+            const kind = classifyFailure(error);
+            if (kind === 'auth') throw toAppError(error);
+            if ((kind === 'invalid' || kind === 'overload') && attempt === 0) {
+              if (kind === 'overload') await sleep(opts.backoffMs ?? 1000);
+              continue; // same model once more
+            }
+            break; // next model
+          }
+        }
+      }
+      throw toAppError(lastError);
+    },
+  };
+}
 
 export type GeminiConfig = {
   apiKey: string;
   model: string;
+  fallbackModels?: readonly string[];
+  /** Per attempt. */
   timeoutMs?: number;
+  totalTimeoutMs?: number;
 };
 
 /**
@@ -73,20 +165,22 @@ export type GeminiConfig = {
 export function createGeminiExtractor({
   apiKey,
   model,
+  fallbackModels = [],
   timeoutMs = 20_000,
+  totalTimeoutMs = 45_000,
 }: GeminiConfig): TransactionExtractor {
   const ai = new GoogleGenAI({ apiKey });
 
-  async function callOnce(text: string, hints: ExtractionHints): Promise<unknown> {
+  const call: ModelCall = async (m, text, hints, signal) => {
     const response = await ai.models.generateContent({
-      model,
+      model: m,
       contents: buildUserPrompt(text, hints),
       config: {
         systemInstruction: EXTRACTION_SYSTEM_PROMPT,
         responseMimeType: 'application/json',
         responseJsonSchema: RESPONSE_JSON_SCHEMA,
         temperature: 0,
-        abortSignal: AbortSignal.timeout(timeoutMs),
+        abortSignal: signal,
       },
     });
     const raw = response.text;
@@ -96,31 +190,10 @@ export function createGeminiExtractor({
     } catch {
       throw new AppError('AI_PARSE_FAILED', 'The AI returned malformed JSON');
     }
-  }
-
-  return {
-    async extract(text, hints) {
-      // Up to 3 attempts: retry a malformed/invalid answer once, and provider overload twice
-      // with backoff. Quota and auth errors fail immediately.
-      let invalidAnswers = 0;
-      for (let attempt = 1; ; attempt++) {
-        try {
-          const parsed = aiExtractionSchema.safeParse(await callOnce(text, hints));
-          if (parsed.success) return parsed.data;
-          invalidAnswers += 1;
-          if (invalidAnswers >= 2) {
-            throw new AppError('AI_PARSE_FAILED', 'Could not understand the command');
-          }
-        } catch (error) {
-          const retryable =
-            (error instanceof AppError && error.code === 'AI_PARSE_FAILED' && invalidAnswers < 2) ||
-            isOverloaded(error);
-          if (!retryable || attempt >= 3) throw toAppError(error);
-          if (isOverloaded(error)) await sleep(attempt * 1500);
-        }
-      }
-    },
   };
+
+  const models = [model, ...fallbackModels.filter((m) => m && m !== model)];
+  return createResilientExtractor(call, { models, attemptTimeoutMs: timeoutMs, totalTimeoutMs });
 }
 
 /** Maps SDK and network failures to safe API errors (no key, no raw provider messages). */

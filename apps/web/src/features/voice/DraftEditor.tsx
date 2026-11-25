@@ -112,8 +112,24 @@ export function DraftEditor({
               <select
                 className={inputCls}
                 value={line.itemId ?? ''}
-                onChange={(e) => setLine(i, 'itemId', e.target.value)}
+                onChange={(e) => {
+                  // A new product brings its own units: default to its bag unit.
+                  const next = c.items.find((it) => it.id === e.target.value);
+                  const unit =
+                    next?.units.find((u) => !u.isBase && u.code !== 'quintal')?.unitId ??
+                    next?.baseUnitId ??
+                    '';
+                  set(
+                    'lines',
+                    lines.map((l, idx) =>
+                      idx === i
+                        ? { ...l, itemId: e.target.value, unitId: unit, rateUnitId: unit }
+                        : l,
+                    ),
+                  );
+                }}
               >
+                <option value="">{t('common.choose')}</option>
                 {c.items.map((it) => (
                   <option key={it.id} value={it.id}>
                     {it.name}

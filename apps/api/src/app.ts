@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import express, { type Express, type RequestHandler } from 'express';
 import helmet from 'helmet';
 import type { Logger } from 'pino';
@@ -29,6 +31,10 @@ export type AppDeps = {
   extractor?: TransactionExtractor | null;
   /** AI interpret calls allowed per user per minute. */
   voicePerMinute?: number;
+  /** Serve the built web app from this folder (single-process demo / deployment). */
+  webDistDir?: string;
+  /** Reverse proxies to trust for the client IP (rate limits). 0 = none. */
+  trustProxy?: number;
   /** Overridable for tests; defaults to a `SELECT 1` against `db`. */
   checkDatabase?: () => Promise<boolean>;
 };
@@ -79,11 +85,19 @@ export function createApp({
   checkDatabase,
   extractor = null,
   voicePerMinute = 20,
+  webDistDir,
+  trustProxy = 0,
 }: AppDeps): Express {
   const app = express();
+  if (trustProxy > 0) app.set('trust proxy', trustProxy);
 
   app.disable('x-powered-by');
-  app.use(helmet());
+  app.use(
+    helmet({
+      // The demo runs over plain http://localhost; HTTPS is added by the hosting platform.
+      contentSecurityPolicy: { directives: { upgradeInsecureRequests: null } },
+    }),
+  );
   app.use(
     pinoHttp({
       logger,
@@ -120,6 +134,12 @@ export function createApp({
   api.use('/voice', voiceRouter(db, { extractor, secret: auth.jwtSecret }, voicePerMinute));
 
   app.use('/api/v1', api);
+
+  if (webDistDir && existsSync(join(webDistDir, 'index.html'))) {
+    // Same origin for app and API: no CORS, and the session cookie just works.
+    app.use(express.static(webDistDir, { index: 'index.html', maxAge: '1h' }));
+    app.get(/^\/(?!api\/).*/, (_req, res) => res.sendFile(join(webDistDir, 'index.html')));
+  }
   app.use(notFoundHandler);
   app.use(errorHandler);
   return app;

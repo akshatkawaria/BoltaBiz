@@ -22,6 +22,8 @@
     "db:migrate": "pnpm --filter @boltabiz/api db:migrate",
     "db:seed": "pnpm --filter @boltabiz/api db:seed",
     "db:reset": "pnpm --filter @boltabiz/api db:reset",
+    "demo:reset": "pnpm --filter @boltabiz/api demo:reset",
+    "demo:start": "pnpm build && pnpm --filter @boltabiz/api start:demo",
     "db:studio": "pnpm --filter @boltabiz/api db:studio"
   },
   "devDependencies": {

@@ -13,13 +13,23 @@ const envSchema = z.object({
   /** Seeded-user login without password. Defaults to on outside production. */
   DEMO_LOGIN_ENABLED: z.stringbool().optional(),
   SESSION_TTL_HOURS: z.coerce.number().int().min(1).max(720).default(12),
+  /** Number of reverse proxies in front of the app (hosting platforms): 1 on Render/Railway. */
+  TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
   /** Server-side only. Without it the app runs, but voice commands return AI_UNAVAILABLE. */
   GEMINI_API_KEY: z.string().min(20, 'looks too short').optional(),
   GEMINI_MODEL: z
     .string()
     .regex(/^[a-z0-9.-]+$/)
     .default('gemini-3.5-flash'),
-  GEMINI_TIMEOUT_MS: z.coerce.number().int().min(2000).max(120_000).default(30_000),
+  /** Tried in order when the primary model times out, is overloaded or out of quota. */
+  GEMINI_FALLBACK_MODELS: z
+    .string()
+    .regex(/^[a-z0-9.,-]+$/)
+    .default('gemini-3.5-flash-lite')
+    .transform((v) => v.split(',').filter(Boolean)),
+  /** Per attempt, and for the whole extraction including retries and fallbacks. */
+  GEMINI_TIMEOUT_MS: z.coerce.number().int().min(2000).max(120_000).default(20_000),
+  GEMINI_TOTAL_TIMEOUT_MS: z.coerce.number().int().min(5000).max(180_000).default(45_000),
   VOICE_REQUESTS_PER_MINUTE: z.coerce.number().int().min(1).max(600).default(20),
 });
 

@@ -1,6 +1,7 @@
 import { createApp } from './app.js';
 import { EnvValidationError, parseEnv } from './config/env.js';
-import { loadRootEnvFile } from './config/loadEnvFile.js';
+import { resolve } from 'node:path';
+import { loadRootEnvFile, REPO_ROOT } from './config/loadEnvFile.js';
 import { createLogger } from './lib/logger.js';
 import { createPrismaClient } from './lib/prisma.js';
 import { createGeminiExtractor } from './modules/voice/extractor.js';
@@ -28,14 +29,29 @@ const extractor = env.GEMINI_API_KEY
   ? createGeminiExtractor({
       apiKey: env.GEMINI_API_KEY,
       model: env.GEMINI_MODEL,
+      fallbackModels: env.GEMINI_FALLBACK_MODELS,
       timeoutMs: env.GEMINI_TIMEOUT_MS,
+      totalTimeoutMs: env.GEMINI_TOTAL_TIMEOUT_MS,
     })
   : null;
 // Never log the key itself.
-logger.info({ aiConfigured: Boolean(extractor), model: env.GEMINI_MODEL }, 'AI extraction');
+logger.info(
+  {
+    aiConfigured: Boolean(extractor),
+    model: env.GEMINI_MODEL,
+    fallbacks: env.GEMINI_FALLBACK_MODELS,
+  },
+  'AI extraction',
+);
+// `--serve-web` (pnpm demo:start): also serve the built web app on the same port.
+const webDistDir = process.argv.includes('--serve-web')
+  ? resolve(REPO_ROOT, 'apps/web/dist')
+  : undefined;
 const app = createApp({
   logger,
   db,
+  webDistDir,
+  trustProxy: env.TRUST_PROXY,
   extractor,
   voicePerMinute: env.VOICE_REQUESTS_PER_MINUTE,
   auth: {
@@ -48,7 +64,10 @@ const app = createApp({
 });
 
 const server = app.listen(env.API_PORT, () => {
-  logger.info({ port: env.API_PORT, env: env.NODE_ENV }, 'BoltaBiz API listening');
+  logger.info(
+    { port: env.API_PORT, env: env.NODE_ENV, servingWeb: Boolean(webDistDir) },
+    webDistDir ? `BoltaBiz running at http://localhost:${env.API_PORT}` : 'BoltaBiz API listening',
+  );
 });
 
 let shuttingDown = false;

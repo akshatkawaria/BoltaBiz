@@ -89,12 +89,18 @@ export function ErrorBanner({ error, onRetry }: { error: unknown; onRetry?: () =
   const { t } = useI18n();
   let message = t('common.errorGeneric');
   let detail: string | undefined;
+  let fields: string[] = [];
   if (error instanceof ApiClientError) {
     if (error.code === 'NETWORK_ERROR') message = t('common.errorNetwork');
     else if (error.code === 'AI_UNAVAILABLE') message = t('voice.aiUnavailable');
     else if (error.code === 'RATE_LIMITED') message = t('voice.aiBusy');
     else message = error.message;
     detail = error.code;
+    if (Array.isArray(error.details)) {
+      fields = (error.details as { path?: string; message?: string }[])
+        .filter((d) => d.message)
+        .map((d) => (d.path ? `${d.path}: ${d.message}` : String(d.message)));
+    }
   }
   return (
     <div
@@ -104,6 +110,13 @@ export function ErrorBanner({ error, onRetry }: { error: unknown; onRetry?: () =
       <span>
         {message}
         {detail && <span className="ml-2 text-xs text-red-600">({detail})</span>}
+        {fields.length > 0 && (
+          <ul className="mt-1 list-disc pl-5 text-xs">
+            {fields.slice(0, 6).map((f) => (
+              <li key={f}>{f}</li>
+            ))}
+          </ul>
+        )}
       </span>
       {onRetry && (
         <Button variant="secondary" onClick={onRetry}>

@@ -1,4 +1,4 @@
-import type { VoiceAnswers } from '@boltabiz/shared';
+import type { PostTransactionInput, VoiceAnswers } from '@boltabiz/shared';
 import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { post } from '../../api/http';
 import type { VoiceResult } from '../../api/types';
@@ -7,12 +7,13 @@ import { Badge, Button, Card, ErrorBanner, Spinner } from '../../components/ui';
 import { formatMoney } from '../../lib/format';
 import { useI18n } from '../../lib/i18n/useI18n';
 import { ClarificationForm } from './ClarificationForm';
+import { DraftEditor } from './DraftEditor';
 import { PreviewPanel, type Posted } from './PreviewPanel';
 import { StockCountCard } from './StockCountCard';
 import { WisprGuide } from './WisprGuide';
 import { addCounts, openAudit } from '../audit/auditApi';
 import { navigate } from '../../app/routes';
-import type { StockCountLine } from '../../api/types';
+import type { Preview, StockCountLine } from '../../api/types';
 
 const EXAMPLES = [
   'Godown 2 mein Sharma ji se 50 bori chana aaya, har bori 50 kilo ki hai, rate 4200 rupaye quintal.',
@@ -25,7 +26,27 @@ const EXAMPLES = [
 type Phase =
   | { kind: 'idle' }
   | { kind: 'result'; result: VoiceResult; answers: VoiceAnswers }
-  | { kind: 'posted'; posted: Posted };
+  | { kind: 'posted'; posted: Posted }
+  | { kind: 'manual'; draft: PostTransactionInput }
+  | { kind: 'manualPreview'; preview: Preview };
+
+/** Empty drafts for entering a transaction by hand (no AI). */
+const BLANK: Record<
+  'SALE' | 'PURCHASE' | 'PAYMENT_IN' | 'PAYMENT_OUT' | 'STOCK_TRANSFER',
+  unknown
+> = {
+  SALE: { type: 'SALE', lines: [{ itemId: '', godownId: '', quantity: '', unitId: '', rate: '' }] },
+  PURCHASE: {
+    type: 'PURCHASE',
+    lines: [{ itemId: '', godownId: '', quantity: '', unitId: '', rate: '' }],
+  },
+  PAYMENT_IN: { type: 'PAYMENT_IN', partyId: '', amount: '', mode: 'CASH' },
+  PAYMENT_OUT: { type: 'PAYMENT_OUT', partyId: '', amount: '', mode: 'CASH' },
+  STOCK_TRANSFER: {
+    type: 'STOCK_TRANSFER',
+    lines: [{ itemId: '', fromGodownId: '', toGodownId: '', quantity: '', unitId: '' }],
+  },
+};
 
 /**
  * The voice entry screen. Dictation comes from Wispr Flow typing into the text box (or the
@@ -63,6 +84,26 @@ export function VoicePage() {
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) submit();
   };
 
+  // Saved: clear the box so the next dictation starts fresh instead of appending to this
+  // command (which could otherwise be read, and confirmed, as the same entry again).
+  const onPosted = (posted: Posted) => {
+    setText('');
+    setPhase({ kind: 'posted', posted });
+  };
+
+  async function manualPreview(draft: PostTransactionInput) {
+    setBusy(true);
+    setError(null);
+    try {
+      const preview = (await post<Preview>('/transactions/preview', draft)).data;
+      setPhase({ kind: 'manualPreview', preview });
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const reset = () => {
     setPhase({ kind: 'idle' });
     setError(null);
@@ -89,7 +130,11 @@ export function VoicePage() {
             autoFocus
             rows={4}
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => {
+              setText(e.target.value);
+              // New words mean a new command: never leave an old preview confirmable under it.
+              if (phase.kind === 'result' || phase.kind === 'posted') setPhase({ kind: 'idle' });
+            }}
             onKeyDown={onKeyDown}
             placeholder={t('voice.placeholder')}
             spellCheck={false}
@@ -165,7 +210,7 @@ export function VoicePage() {
               key={result.preview.confirm?.previewToken ?? JSON.stringify(result.preview.input)}
               initial={result.preview}
               resolverWarnings={result.warnings}
-              onPosted={(posted) => setPhase({ kind: 'posted', posted })}
+              onPosted={onPosted}
               onCancel={reset}
             />
           )}
@@ -177,6 +222,48 @@ export function VoicePage() {
             </>
           )}
         </>
+      )}
+
+      {phase.kind === 'manual' && (
+        <DraftEditor
+          key={phase.draft.type}
+          initial={phase.draft}
+          busy={busy}
+          onPreview={(d) => void manualPreview(d)}
+          onCancel={reset}
+        />
+      )}
+      {phase.kind === 'manualPreview' && (
+        <PreviewPanel
+          key={phase.preview.confirm?.previewToken ?? 'manual'}
+          initial={phase.preview}
+          resolverWarnings={[]}
+          onPosted={onPosted}
+          onCancel={reset}
+        />
+      )}
+
+      {phase.kind === 'idle' && (
+        <Card title={t('manual.title')}>
+          <p className="mb-3 text-sm text-stone-600">{t('manual.hint')}</p>
+          <div className="flex flex-wrap gap-2">
+            {(Object.keys(BLANK) as (keyof typeof BLANK)[]).map((type) => (
+              <Button
+                key={type}
+                variant="secondary"
+                onClick={() => {
+                  setError(null);
+                  setPhase({
+                    kind: 'manual',
+                    draft: structuredClone(BLANK[type]) as PostTransactionInput,
+                  });
+                }}
+              >
+                {t(`type.${type}`)}
+              </Button>
+            ))}
+          </div>
+        </Card>
       )}
 
       {phase.kind === 'posted' && (

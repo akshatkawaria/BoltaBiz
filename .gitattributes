@@ -1,0 +1,4 @@
+# Keep LF everywhere (Windows checkouts included) so formatting checks pass on every OS.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
