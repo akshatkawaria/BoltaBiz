@@ -105,6 +105,10 @@ export const hi = {
   'dashboard.negativeStock': 'माइनस स्टॉक',
   'dashboard.speakCta': 'बोलकर नई एंट्री करें',
 
+  'dashboard.greeting': 'नमस्ते, {name}',
+  'dashboard.todaySubtitle': '{business} · आज ({date}) का हिसाब',
+  'dashboard.udhaarSection': 'उधार का हाल',
+  'dashboard.viewAll': 'सब देखें',
   'voice.title': 'बोलकर दर्ज करें',
   'voice.inputLabel': 'आदेश — Wispr Flow से बोलें या टाइप करें',
   'voice.placeholder':
@@ -120,6 +124,8 @@ export const hi = {
   'voice.unsupported': 'यह खरीद, बिक्री, भुगतान, ट्रांसफर या स्टॉक गिनती जैसा नहीं लगा। कृपया दोबारा बोलें।',
   'voice.aiNotes': 'AI को यह साफ़ नहीं लगा',
   'voice.newCommand': 'नया आदेश',
+  'voice.heroSubtitle': 'बोलिए या लिखिए — BoltaBiz समझकर एंट्री तैयार करेगा, आप जाँचकर पक्का करें।',
+  'voice.savedTitle': 'एंट्री सेव हो गई',
   'manual.title': 'AI के बिना एंट्री करें',
   'manual.hint': 'AI धीमा या बंद हो तो वही एंट्री यहाँ हाथ से करें — जाँच और पक्का करने के नियम वही रहेंगे।',
   'voice.aiUnavailable': 'AI सेवा अभी उपलब्ध नहीं है। थोड़ी देर बाद फिर कोशिश करें।',
@@ -352,6 +358,10 @@ export const en: Messages = {
   'dashboard.negativeStock': 'Negative stock',
   'dashboard.speakCta': 'Speak a new entry',
 
+  'dashboard.greeting': 'Hello, {name}',
+  'dashboard.todaySubtitle': '{business} · today ({date})',
+  'dashboard.udhaarSection': 'Udhaar at a glance',
+  'dashboard.viewAll': 'View all',
   'voice.title': 'Speak an entry',
   'voice.inputLabel': 'Command — speak with Wispr Flow or type',
   'voice.placeholder':
@@ -368,6 +378,8 @@ export const en: Messages = {
     'This does not look like a purchase, sale, payment, transfer or stock count. Please say it again.',
   'voice.aiNotes': 'The AI found this unclear',
   'voice.newCommand': 'New command',
+  'voice.heroSubtitle': 'Speak or type — BoltaBiz drafts the entry, you check and confirm it.',
+  'voice.savedTitle': 'Entry saved',
   'manual.title': 'Enter without AI',
   'manual.hint':
     'If the AI is slow or unavailable, make the same entry by hand — the same preview and confirmation apply.',

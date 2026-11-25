@@ -7,13 +7,17 @@ import {
   Badge,
   Button,
   Card,
+  EmptyState,
   ErrorBanner,
+  IconChip,
+  PageHeader,
   Spinner,
   TableWrap,
   td,
   tdNum,
   th,
 } from '../../components/ui';
+import { Icon } from '../../components/icons';
 import { formatDateTime } from '../../lib/format';
 import { useI18n } from '../../lib/i18n/useI18n';
 import { useAsync } from '../../lib/useAsync';
@@ -55,17 +59,14 @@ function AuditList() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-xl font-semibold">{t('audit.title')}</h1>
-        <p className="text-sm text-stone-600">{t('audit.intro')}</p>
-      </div>
-      <Card title={t('audit.start')}>
+      <PageHeader title={t('audit.title')} subtitle={t('audit.intro')} icon="clipboard" />
+      <Card title={t('audit.start')} icon="warehouse">
         <div className="flex flex-col gap-2 sm:flex-row">
           <select
             aria-label={t('audit.chooseGodown')}
             value={godownId}
             onChange={(e) => setGodownId(e.target.value)}
-            className="rounded-lg border border-stone-300 bg-white px-3 py-2 sm:min-w-64"
+            className="rounded-xl border border-stone-300 bg-white px-3 py-2 sm:min-w-64"
           >
             <option value="">{t('audit.chooseGodown')}</option>
             {godowns.data
@@ -77,6 +78,7 @@ function AuditList() {
               ))}
           </select>
           <Button onClick={() => void start()} disabled={!godownId || busy}>
+            <Icon name="plus" size={16} />
             {t('audit.start')}
           </Button>
         </div>
@@ -86,19 +88,29 @@ function AuditList() {
           </div>
         )}
       </Card>
-      <Card title={t('audit.list')}>
+      <Card title={t('audit.list')} icon="receipt" iconTone="blue">
         {audits.status === 'loading' && <Spinner label={t('common.loading')} />}
         {audits.status === 'error' && <ErrorBanner error={audits.error} onRetry={audits.reload} />}
-        {audits.data?.length === 0 && <p className="text-sm text-stone-500">{t('audit.none')}</p>}
-        <ul className="divide-y divide-stone-100">
+        {audits.data?.length === 0 && <EmptyState icon="clipboard">{t('audit.none')}</EmptyState>}
+        <ul className="-mx-2 flex flex-col">
           {audits.data?.map((a) => (
             <li key={a.id}>
               <a
                 href={hrefFor('audit', a.id)}
-                className="flex flex-wrap items-center justify-between gap-2 py-3 hover:bg-stone-50"
+                className="flex items-center gap-3 rounded-xl px-2 py-3 transition-colors hover:bg-stone-50"
               >
-                <span>
-                  <span className="font-medium">
+                <IconChip
+                  name={
+                    a.status === 'APPROVED'
+                      ? 'checkCircle'
+                      : a.status === 'CANCELLED'
+                        ? 'x'
+                        : 'clipboard'
+                  }
+                  tone={STATUS_TONE[a.status]}
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="font-semibold text-stone-900">
                     {a.godown.code} · {a.godown.name}
                   </span>
                   <span className="block text-xs text-stone-500">
@@ -174,11 +186,16 @@ function AuditDetail({ id }: { id: string }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <a href={hrefFor('audit')} className="text-brand-700 text-sm underline print:hidden">
+      <a
+        href={hrefFor('audit')}
+        className="text-brand-700 hover:bg-brand-50 self-start rounded-lg px-2 py-1 text-sm font-semibold print:hidden"
+      >
         ← {t('audit.back')}
       </a>
 
       <Card
+        icon="clipboard"
+        iconTone={STATUS_TONE[audit.status]}
         title={
           <span className="flex flex-wrap items-center gap-2">
             {isDraft ? t('audit.title') : t('audit.report')}
@@ -188,6 +205,7 @@ function AuditDetail({ id }: { id: string }) {
         actions={
           !isDraft && (
             <Button variant="secondary" onClick={() => window.print()} className="print:hidden">
+              <Icon name="printer" size={16} />
               {t('audit.print')}
             </Button>
           )
@@ -218,14 +236,20 @@ function AuditDetail({ id }: { id: string }) {
               })}
             </div>
           )}
-          <div className="font-medium">{t('audit.summary', audit.summary)}</div>
+          <div className="mt-2 rounded-xl bg-stone-50 px-3 py-2 font-semibold text-stone-900">
+            {t('audit.summary', audit.summary)}
+          </div>
           {audit.status === 'APPROVED' &&
             (audit.adjustmentTransaction ? (
-              <div className="font-medium text-green-800">
+              <div className="text-brand-800 flex items-center gap-2 font-semibold">
+                <Icon name="checkCircle" size={18} />
                 {t('audit.adjustmentVoucher', { no: audit.adjustmentTransaction.voucherNo })}
               </div>
             ) : (
-              <div className="text-green-800">{t('audit.noAdjustment')}</div>
+              <div className="text-brand-800 flex items-center gap-2">
+                <Icon name="checkCircle" size={18} />
+                {t('audit.noAdjustment')}
+              </div>
             ))}
         </div>
       </Card>
@@ -237,9 +261,9 @@ function AuditDetail({ id }: { id: string }) {
         </div>
       )}
 
-      <Card title={t('audit.lines')}>
+      <Card title={t('audit.lines')} icon="box">
         {audit.lines.length === 0 ? (
-          <p className="text-sm text-stone-500">{t('audit.noLines')}</p>
+          <EmptyState icon="box">{t('audit.noLines')}</EmptyState>
         ) : (
           <TableWrap>
             <table className="w-full">
@@ -263,9 +287,11 @@ function AuditDetail({ id }: { id: string }) {
                   const after = isDraft ? l.projectedAfter : l.balanceAfter;
                   return (
                     <Fragment key={l.id}>
-                      <tr className="align-top">
+                      <tr
+                        className={`align-top ${l.status === 'SHORT' ? 'bg-red-50/40' : l.status === 'EXCESS' ? 'bg-peach-50/50' : ''}`}
+                      >
                         <td className={td}>
-                          <div className="font-medium">
+                          <div className="font-semibold text-stone-900">
                             {lang === 'hi' && l.item.nameHi ? l.item.nameHi : l.item.name}
                           </div>
                           <div className="flex flex-wrap gap-1 pt-1">
@@ -284,7 +310,9 @@ function AuditDetail({ id }: { id: string }) {
                           )}
                         </td>
                         <td className={tdNum}>
-                          <div className="font-medium">{primaryUnit(l.counted, l.baseUnit)}</div>
+                          <div className="text-base font-bold text-stone-900">
+                            {primaryUnit(l.counted, l.baseUnit)}
+                          </div>
                           <div className="text-xs text-stone-500">{formatAllUnits(l.counted)}</div>
                         </td>
                         <td className={tdNum}>
@@ -294,7 +322,7 @@ function AuditDetail({ id }: { id: string }) {
                           </div>
                         </td>
                         <td
-                          className={`${tdNum} font-semibold ${l.status === 'SHORT' ? 'text-red-700' : l.status === 'EXCESS' ? 'text-amber-800' : 'text-green-800'}`}
+                          className={`${tdNum} font-semibold ${l.status === 'SHORT' ? 'text-red-700' : l.status === 'EXCESS' ? 'text-peach-700' : 'text-brand-800'}`}
                         >
                           {formatAllUnits(l.variance, { signed: true })
                             .split(' · ')
@@ -306,7 +334,7 @@ function AuditDetail({ id }: { id: string }) {
                         <td className={`${tdNum} font-medium`}>
                           {after ? primaryUnit(after, l.baseUnit) : '—'}
                           {moved && (
-                            <div className="max-w-48 whitespace-normal text-xs font-normal text-amber-800">
+                            <div className="max-w-48 whitespace-normal text-xs font-normal text-peach-700">
                               {t('audit.movedSinceCount')}
                             </div>
                           )}
@@ -317,6 +345,7 @@ function AuditDetail({ id }: { id: string }) {
                               variant="ghost"
                               onClick={() => setOpen(open === l.id ? null : l.id)}
                             >
+                              <Icon name="search" size={16} />
                               {t('audit.investigate')}
                             </Button>
                             {isDraft && (
@@ -325,6 +354,7 @@ function AuditDetail({ id }: { id: string }) {
                                 onClick={() => void remove(l)}
                                 disabled={busy}
                               >
+                                <Icon name="trash" size={16} />
                                 {t('audit.remove')}
                               </Button>
                             )}
@@ -342,7 +372,7 @@ function AuditDetail({ id }: { id: string }) {
                                 onChange={(e) =>
                                   setReasons((r) => ({ ...r, [l.item.id]: e.target.value }))
                                 }
-                                className="w-full rounded-lg border border-stone-300 px-3 py-1.5 text-sm"
+                                className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm"
                               />
                             ) : (
                               <div className="text-sm text-stone-700">
@@ -381,14 +411,25 @@ function AuditDetail({ id }: { id: string }) {
         <Card className="print:hidden">
           {isOwner ? (
             <div className="flex flex-col gap-3">
-              <p className="text-sm text-stone-600">{t('audit.approveHint')}</p>
-              <div>
+              <p className="flex items-start gap-2.5 text-sm text-stone-600">
+                <IconChip name="checkCircle" tone="green" size="sm" />
+                <span className="pt-1">{t('audit.approveHint')}</span>
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
                 <Button
                   onClick={() => void approve()}
                   disabled={busy || audit.lines.length === 0 || !reasonsComplete}
+                  className="min-h-11 px-5 text-base"
                 >
+                  <Icon name="check" size={18} />
                   {t('audit.approve')}
                 </Button>
+                {differing.length > 0 && (
+                  <Badge tone={reasonsComplete ? 'green' : 'amber'}>
+                    {differing.filter((l) => (reasons[l.item.id] ?? '').trim().length >= 3).length}{' '}
+                    / {differing.length} {t('audit.reason')}
+                  </Badge>
+                )}
               </div>
               <div className="flex flex-col gap-2 border-t border-stone-100 pt-3 sm:flex-row">
                 <input
@@ -396,7 +437,7 @@ function AuditDetail({ id }: { id: string }) {
                   placeholder={t('audit.cancelReason')}
                   value={cancelReason}
                   onChange={(e) => setCancelReason(e.target.value)}
-                  className="min-w-0 flex-1 rounded-lg border border-stone-300 px-3 py-2 text-sm"
+                  className="min-w-0 flex-1 rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm"
                 />
                 <Button
                   variant="danger"
@@ -408,7 +449,10 @@ function AuditDetail({ id }: { id: string }) {
               </div>
             </div>
           ) : (
-            <p className="text-sm text-stone-700">{t('audit.ownerOnly')}</p>
+            <p className="flex items-center gap-2.5 text-sm text-stone-700">
+              <IconChip name="lock" tone="stone" size="sm" />
+              {t('audit.ownerOnly')}
+            </p>
           )}
         </Card>
       )}

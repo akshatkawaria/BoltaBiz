@@ -3,7 +3,19 @@ import { useRef, useState } from 'react';
 import { post } from '../../api/http';
 import type { Preview, ResolutionWarning, TransactionSummary } from '../../api/types';
 import { useSession } from '../../app/session';
-import { Badge, Button, Card, ErrorBanner, TableWrap, td, tdNum, th } from '../../components/ui';
+import { Icon } from '../../components/icons';
+import {
+  Avatar,
+  Badge,
+  Button,
+  Card,
+  ErrorBanner,
+  TableWrap,
+  td,
+  tdNum,
+  th,
+  TXN_STYLE,
+} from '../../components/ui';
 import { formatMoney, formatQty, isNegative, newIdempotencyKey } from '../../lib/format';
 import type { MessageKey } from '../../lib/i18n/messages';
 import { useI18n } from '../../lib/i18n/useI18n';
@@ -53,10 +65,13 @@ function Warnings({
         return (
           <li
             key={i}
-            className={`rounded-lg border p-2 text-sm ${danger ? 'border-red-200 bg-red-50 text-red-800' : 'border-amber-200 bg-amber-50 text-amber-900'}`}
+            className={`flex items-start gap-2.5 rounded-xl border p-3 text-sm ${danger ? 'border-red-100 bg-red-50 text-red-800' : 'border-peach-100 bg-peach-50 text-peach-700'}`}
           >
-            <div className="font-medium">{t(key)}</div>
-            <div className="text-xs opacity-80">{w.detail}</div>
+            <Icon name="alert" size={18} className="mt-0.5 shrink-0" />
+            <div>
+              <div className="font-semibold">{t(key)}</div>
+              <div className="text-xs opacity-80">{w.detail}</div>
+            </div>
           </li>
         );
       })}
@@ -142,24 +157,30 @@ export function PreviewPanel({
 
   return (
     <Card
+      className="border-brand-100"
+      icon={TXN_STYLE[tx.type].icon}
+      iconTone={TXN_STYLE[tx.type].tone}
       title={
         <span className="flex flex-wrap items-center gap-2">
-          <Badge tone="brand">{t(`type.${tx.type}`)}</Badge>
           {t('preview.title')}
+          <Badge tone={TXN_STYLE[tx.type].tone}>{t(`type.${tx.type}`)}</Badge>
         </span>
       }
     >
       <div className="flex flex-col gap-4">
         {tx.party && (
-          <div className="rounded-lg bg-stone-50 p-3">
-            <div className="text-xs text-stone-500">{t('preview.party')}</div>
-            <div className="font-semibold">{tx.party.name}</div>
-            <div className="mt-1 text-sm text-stone-700">
-              {t('preview.udhaar')}: {formatMoney(tx.party.balanceBefore)} →{' '}
-              <span className="font-semibold">{formatMoney(tx.party.balanceAfter)}</span>{' '}
-              <span className="text-xs text-stone-500">
-                ({t(`balance.${tx.party.directionAfter}`)})
-              </span>
+          <div className="flex items-start gap-3 rounded-xl bg-stone-50 p-3">
+            <Avatar name={tx.party.name} tone="blue" />
+            <div className="min-w-0">
+              <div className="text-xs text-stone-500">{t('preview.party')}</div>
+              <div className="font-semibold text-stone-900">{tx.party.name}</div>
+              <div className="mt-1 text-sm text-stone-700">
+                {t('preview.udhaar')}: {formatMoney(tx.party.balanceBefore)} →{' '}
+                <span className="font-semibold">{formatMoney(tx.party.balanceAfter)}</span>{' '}
+                <span className="text-xs text-stone-500">
+                  ({t(`balance.${tx.party.directionAfter}`)})
+                </span>
+              </div>
             </div>
           </div>
         )}
@@ -183,7 +204,7 @@ export function PreviewPanel({
               <tbody className="divide-y divide-stone-100">
                 {tx.lines.map((l) => (
                   <tr key={l.lineNo}>
-                    <td className={td}>{l.item?.name}</td>
+                    <td className={`${td} font-semibold text-stone-900`}>{l.item?.name}</td>
                     <td className={td}>
                       {l.godown?.code}
                       {l.toGodown && ` → ${l.toGodown.code}`}
@@ -197,7 +218,9 @@ export function PreviewPanel({
                         {t('preview.perUnit', { unit: l.rateUnit?.code ?? '' })}
                       </td>
                     )}
-                    {isTrade && <td className={tdNum}>{formatMoney(l.amount)}</td>}
+                    {isTrade && (
+                      <td className={`${tdNum} font-semibold`}>{formatMoney(l.amount)}</td>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -207,15 +230,17 @@ export function PreviewPanel({
 
         {(isTrade || tx.type === 'PAYMENT_IN' || tx.type === 'PAYMENT_OUT') && (
           <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div>
+            <div className="bg-brand-50 rounded-xl p-3">
               <dt className="text-xs text-stone-500">{t('preview.totalAmount')}</dt>
-              <dd className="text-lg font-semibold tabular-nums">{formatMoney(tx.totalAmount)}</dd>
+              <dd className="text-brand-800 text-xl font-bold tabular-nums">
+                {formatMoney(tx.totalAmount)}
+              </dd>
             </div>
             {isTrade && (
               <>
-                <div>
+                <div className="rounded-xl bg-sky-50 p-3">
                   <dt className="text-xs text-stone-500">{t('preview.paid')}</dt>
-                  <dd className="text-lg font-semibold tabular-nums">
+                  <dd className="text-xl font-bold text-sky-700 tabular-nums">
                     {formatMoney(tx.paidAmount)}{' '}
                     {tx.paymentMode && (
                       <span className="text-xs font-normal text-stone-500">
@@ -224,18 +249,18 @@ export function PreviewPanel({
                     )}
                   </dd>
                 </div>
-                <div>
+                <div className="bg-peach-50 rounded-xl p-3">
                   <dt className="text-xs text-stone-500">{t('preview.credit')}</dt>
-                  <dd className="text-lg font-semibold tabular-nums">
+                  <dd className="text-peach-700 text-xl font-bold tabular-nums">
                     {formatMoney(tx.creditAmount)}
                   </dd>
                 </div>
               </>
             )}
             {!isTrade && tx.paymentMode && (
-              <div>
+              <div className="rounded-xl bg-sky-50 p-3">
                 <dt className="text-xs text-stone-500">{t('preview.paymentMode')}</dt>
-                <dd className="text-lg font-semibold">{t(`mode.${tx.paymentMode}`)}</dd>
+                <dd className="text-xl font-bold text-sky-700">{t(`mode.${tx.paymentMode}`)}</dd>
               </div>
             )}
           </dl>
@@ -243,7 +268,8 @@ export function PreviewPanel({
 
         {preview.stockEffects.length > 0 && (
           <div>
-            <h3 className="mb-1 text-sm font-semibold text-stone-700">
+            <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-stone-700">
+              <Icon name="box" size={16} className="text-brand-700" />
               {t('preview.stockEffect')}
             </h3>
             <TableWrap>
@@ -280,8 +306,11 @@ export function PreviewPanel({
         <Warnings resolver={warnings} preview={preview.warnings} effects={preview.stockEffects} />
 
         {!preview.canPost && (
-          <div className="flex flex-col gap-2 rounded-lg border border-red-200 p-3">
-            <p className="text-sm font-medium text-red-800">{t('preview.cannotPost')}</p>
+          <div className="flex flex-col gap-2 rounded-xl border border-red-100 bg-red-50/60 p-3">
+            <p className="flex items-center gap-2 text-sm font-semibold text-red-800">
+              <Icon name="alert" size={16} />
+              {t('preview.cannotPost')}
+            </p>
             {session.role === 'OWNER' && tx.type !== 'PURCHASE' && (
               <div className="flex flex-col gap-2 sm:flex-row">
                 <input
@@ -289,7 +318,7 @@ export function PreviewPanel({
                   placeholder={t('preview.overrideReason')}
                   value={overrideReason}
                   onChange={(e) => setOverrideReason(e.target.value)}
-                  className="min-w-0 flex-1 rounded-lg border border-stone-300 px-3 py-2 text-sm"
+                  className="min-w-0 flex-1 rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm"
                 />
                 <Button
                   variant="danger"
@@ -310,11 +339,17 @@ export function PreviewPanel({
 
         {error !== null && <ErrorBanner error={error} />}
 
-        <div className="flex flex-wrap gap-2">
-          <Button onClick={() => void confirm()} disabled={busy || !preview.canPost}>
+        <div className="flex flex-wrap gap-2 border-t border-stone-100 pt-4">
+          <Button
+            onClick={() => void confirm()}
+            disabled={busy || !preview.canPost}
+            className="min-h-11 px-5 text-base"
+          >
+            <Icon name="check" size={18} />
             {busy ? t('preview.confirming') : t('preview.confirm')}
           </Button>
           <Button variant="secondary" onClick={() => setMode('edit')} disabled={busy}>
+            <Icon name="pencil" size={16} />
             {t('preview.edit')}
           </Button>
           <Button variant="ghost" onClick={onCancel} disabled={busy}>

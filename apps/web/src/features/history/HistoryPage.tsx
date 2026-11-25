@@ -1,7 +1,16 @@
 import { useState } from 'react';
 import { get, qs } from '../../api/http';
 import type { TransactionSummary, TxnType } from '../../api/types';
-import { Button, Card, ErrorBanner, Spinner } from '../../components/ui';
+import { Icon } from '../../components/icons';
+import {
+  Button,
+  Card,
+  ErrorBanner,
+  PageHeader,
+  pillClass,
+  Spinner,
+  TXN_STYLE,
+} from '../../components/ui';
 import { useI18n } from '../../lib/i18n/useI18n';
 import { useAsync } from '../../lib/useAsync';
 import { TransactionList } from './TransactionList';
@@ -59,8 +68,8 @@ export function HistoryPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-xl font-semibold">{t('history.title')}</h1>
-      <div className="flex flex-wrap gap-2" role="group">
+      <PageHeader title={t('history.title')} icon="receipt" />
+      <div className="flex flex-wrap gap-2" role="group" aria-label={t('history.title')}>
         {FILTERS.map((f) => (
           <button
             key={f || 'all'}
@@ -70,8 +79,9 @@ export function HistoryPage() {
               setType(f);
               setExtra(null);
             }}
-            className={`rounded-full border px-3 py-1 text-sm ${type === f ? 'border-brand-700 bg-brand-700 text-white' : 'border-stone-300 bg-white text-stone-700'}`}
+            className={pillClass(type === f)}
           >
+            {f && <Icon name={TXN_STYLE[f].icon} size={16} />}
             {f ? t(`type.${f}`) : t('common.all')}
           </button>
         ))}
@@ -83,7 +93,7 @@ export function HistoryPage() {
           <TransactionList rows={rows} />
           {moreError !== null && <ErrorBanner error={moreError} />}
           {nextCursor && (
-            <div className="mt-3">
+            <div className="mt-3 flex justify-center">
               <Button variant="secondary" onClick={() => void loadMore()} disabled={loadingMore}>
                 {loadingMore ? t('common.loading') : t('common.loadMore')}
               </Button>

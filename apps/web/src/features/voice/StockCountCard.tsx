@@ -1,4 +1,5 @@
 import type { StockCountLine } from '../../api/types';
+import { Icon } from '../../components/icons';
 import { Badge, Card, TableWrap, td, tdNum, th } from '../../components/ui';
 import { formatQty } from '../../lib/format';
 import { useI18n } from '../../lib/i18n/useI18n';
@@ -7,7 +8,7 @@ import { useI18n } from '../../lib/i18n/useI18n';
 export function StockCountCard({ lines }: { lines: StockCountLine[] }) {
   const { t } = useI18n();
   return (
-    <Card title={t('count.title')}>
+    <Card title={t('count.title')} icon="clipboard" iconTone="peach">
       <TableWrap>
         <table className="w-full">
           <thead>
@@ -24,14 +25,16 @@ export function StockCountCard({ lines }: { lines: StockCountLine[] }) {
             {lines.map((l) => (
               <tr key={`${l.godown.id}-${l.item.id}`}>
                 <td className={td}>{l.godown.code}</td>
-                <td className={td}>{l.item.name}</td>
+                <td className={`${td} font-semibold text-stone-900`}>{l.item.name}</td>
                 <td className={tdNum}>
                   {formatQty(l.counted)} {l.unit}
                 </td>
                 <td className={tdNum}>
                   {formatQty(l.recordedInUnit)} {l.unit}
                 </td>
-                <td className={`${tdNum} font-semibold`}>
+                <td
+                  className={`${tdNum} font-semibold ${l.status === 'SHORT' ? 'text-red-700' : l.status === 'EXCESS' ? 'text-peach-700' : 'text-brand-800'}`}
+                >
                   {formatQty(l.varianceInUnit)} {l.unit}
                   <div className="text-xs font-normal text-stone-500">
                     {formatQty(l.varianceBase)} {l.baseUnit}
@@ -49,7 +52,10 @@ export function StockCountCard({ lines }: { lines: StockCountLine[] }) {
           </tbody>
         </table>
       </TableWrap>
-      <p className="mt-3 text-xs text-stone-500">{t('count.note')}</p>
+      <p className="mt-3 flex items-start gap-2 text-xs text-stone-500">
+        <Icon name="info" size={14} className="mt-0.5 shrink-0" />
+        {t('count.note')}
+      </p>
     </Card>
   );
 }

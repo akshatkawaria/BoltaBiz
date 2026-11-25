@@ -3,7 +3,17 @@ import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { post } from '../../api/http';
 import type { VoiceResult } from '../../api/types';
 import { hrefFor } from '../../app/routes';
-import { Badge, Button, Card, ErrorBanner, Spinner } from '../../components/ui';
+import { Icon } from '../../components/icons';
+import {
+  Badge,
+  Button,
+  Card,
+  ErrorBanner,
+  IconChip,
+  PageHeader,
+  Spinner,
+  TXN_STYLE,
+} from '../../components/ui';
 import { formatMoney } from '../../lib/format';
 import { useI18n } from '../../lib/i18n/useI18n';
 import { ClarificationForm } from './ClarificationForm';
@@ -115,12 +125,18 @@ export function VoicePage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-xl font-semibold">{t('voice.title')}</h1>
+      <PageHeader title={t('voice.title')} subtitle={t('voice.heroSubtitle')} icon="mic" />
       <WisprGuide />
 
-      <Card>
+      <Card className="border-brand-100">
         <form onSubmit={submit} className="flex flex-col gap-3">
-          <label htmlFor="command" className="text-sm font-medium text-stone-800">
+          <label
+            htmlFor="command"
+            className="flex items-center gap-2 text-sm font-semibold text-stone-800"
+          >
+            <span aria-hidden className="text-brand-700">
+              <Icon name="mic" size={18} />
+            </span>
             {t('voice.inputLabel')}
           </label>
           {/* A plain, always-enabled textarea: Wispr Flow types into the focused field. */}
@@ -139,21 +155,29 @@ export function VoicePage() {
             placeholder={t('voice.placeholder')}
             spellCheck={false}
             autoComplete="off"
-            className="focus:border-brand-600 focus:ring-brand-600/30 w-full resize-y rounded-lg border border-stone-300 px-3 py-2 text-base leading-relaxed focus:ring-2 focus:outline-none"
+            className="focus:border-brand-600 min-h-32 w-full resize-y rounded-xl border border-stone-200 bg-stone-50/60 px-4 py-3 text-lg leading-relaxed text-stone-900 transition-colors placeholder:text-stone-400 focus:bg-white"
           />
           <div className="flex flex-wrap items-center gap-2">
             <Button type="submit" disabled={busy || text.trim().length < 2}>
+              <Icon name="sparkle" size={18} />
               {t('voice.submit')}
             </Button>
-            <span className="text-xs text-stone-500">{t('voice.submitHint')}</span>
+            <span className="flex items-center gap-1.5 text-xs text-stone-500">
+              <Icon name="keyboard" size={14} />
+              {t('voice.submitHint')}
+            </span>
             <Button variant="ghost" onClick={reset} disabled={busy} className="ml-auto">
+              <Icon name="x" size={16} />
               {t('voice.clear')}
             </Button>
           </div>
         </form>
 
-        <div className="mt-4">
-          <div className="mb-2 text-xs font-medium text-stone-500">{t('voice.examples')}</div>
+        <div className="mt-5 border-t border-stone-100 pt-4">
+          <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-stone-500">
+            <Icon name="quote" size={14} />
+            {t('voice.examples')}
+          </div>
           <div className="flex flex-wrap gap-2">
             {EXAMPLES.map((ex) => (
               <button
@@ -164,7 +188,8 @@ export function VoicePage() {
                   setPhase({ kind: 'idle' });
                   inputRef.current?.focus();
                 }}
-                className="hover:border-brand-600 max-w-full truncate rounded-full border border-stone-300 bg-white px-3 py-1 text-left text-xs text-stone-700"
+                title={ex}
+                className="hover:border-brand-200 hover:bg-brand-50 hover:text-brand-800 bg-sky-50 max-w-full truncate rounded-full border border-transparent px-3 py-1.5 text-left text-xs font-medium text-sky-700 transition-colors"
               >
                 {ex}
               </button>
@@ -173,14 +198,29 @@ export function VoicePage() {
         </div>
       </Card>
 
-      {busy && phase.kind !== 'result' && <Spinner label={t('voice.interpreting')} />}
+      {busy && phase.kind !== 'result' && (
+        <div className="bg-brand-50/70 border-brand-100 rounded-xl border px-4 py-3">
+          <Spinner label={t('voice.interpreting')} />
+        </div>
+      )}
       {error !== null && <ErrorBanner error={error} onRetry={() => submit()} />}
 
       {result && (
         <>
+          <div className="flex items-start gap-3 rounded-xl border border-stone-200/80 bg-white px-4 py-3 shadow-[var(--shadow-card)]">
+            <IconChip name="quote" tone="blue" size="sm" />
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-stone-500">{t('voice.heard')}</div>
+              <p className="text-base break-words text-stone-900">“{result.text}”</p>
+            </div>
+          </div>
+
           {result.aiNotes.length > 0 && (
-            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-              <div className="font-medium">{t('voice.aiNotes')}</div>
+            <div className="rounded-xl border border-peach-100 bg-peach-50 p-3 text-sm text-peach-700">
+              <div className="flex items-center gap-2 font-semibold">
+                <Icon name="info" size={16} />
+                {t('voice.aiNotes')}
+              </div>
               <ul className="list-disc pl-5">
                 {result.aiNotes.map((n, i) => (
                   <li key={i}>{n}</li>
@@ -244,7 +284,7 @@ export function VoicePage() {
       )}
 
       {phase.kind === 'idle' && (
-        <Card title={t('manual.title')}>
+        <Card title={t('manual.title')} icon="pencil" iconTone="peach">
           <p className="mb-3 text-sm text-stone-600">{t('manual.hint')}</p>
           <div className="flex flex-wrap gap-2">
             {(Object.keys(BLANK) as (keyof typeof BLANK)[]).map((type) => (
@@ -259,6 +299,7 @@ export function VoicePage() {
                   });
                 }}
               >
+                <Icon name={TXN_STYLE[type].icon} size={16} />
                 {t(`type.${type}`)}
               </Button>
             ))}
@@ -267,16 +308,24 @@ export function VoicePage() {
       )}
 
       {phase.kind === 'posted' && (
-        <Card>
+        <Card className="border-brand-100 bg-brand-50/40">
           <div role="status" className="flex flex-col gap-2">
-            <div className="text-lg font-semibold text-green-800">
-              {t('preview.posted', { no: phase.posted.transaction.voucherNo })}
+            <div className="flex items-center gap-3">
+              <IconChip name="checkCircle" tone="green" size="lg" />
+              <div>
+                <div className="text-lg font-bold text-brand-800">{t('voice.savedTitle')}</div>
+                <div className="text-sm text-stone-600">
+                  {t('preview.posted', { no: phase.posted.transaction.voucherNo })}
+                </div>
+              </div>
             </div>
             {phase.posted.replayed && (
               <div className="text-sm text-stone-600">{t('preview.replayed')}</div>
             )}
             <div className="flex flex-wrap items-center gap-2 text-sm text-stone-700">
-              <Badge tone="brand">{t(`type.${phase.posted.transaction.type}`)}</Badge>
+              <Badge tone={TXN_STYLE[phase.posted.transaction.type].tone}>
+                {t(`type.${phase.posted.transaction.type}`)}
+              </Badge>
               {phase.posted.transaction.party?.name}
               {phase.posted.transaction.totalAmount !== '0.00' && (
                 <span className="font-semibold">
@@ -285,7 +334,10 @@ export function VoicePage() {
               )}
             </div>
             <div className="mt-2 flex flex-wrap gap-2">
-              <Button onClick={reset}>{t('voice.newCommand')}</Button>
+              <Button onClick={reset}>
+                <Icon name="mic" size={16} />
+                {t('voice.newCommand')}
+              </Button>
               <a
                 href={hrefFor('history')}
                 className="text-brand-700 inline-flex items-center px-2 text-sm font-medium underline"
@@ -330,6 +382,7 @@ function AddToAudit({ lines, text }: { lines: StockCountLine[]; text: string }) 
     <div className="flex flex-col gap-2">
       <div>
         <Button onClick={() => void add()} disabled={busy}>
+          <Icon name="clipboard" size={16} />
           {t('audit.addToAudit')}
         </Button>
       </div>

@@ -2,6 +2,7 @@ import type { VoiceAnswers } from '@boltabiz/shared';
 import { useState, type FormEvent, type KeyboardEvent } from 'react';
 import { post } from '../../api/http';
 import type { AuditView, VoiceResult } from '../../api/types';
+import { Icon } from '../../components/icons';
 import { Button, Card, ErrorBanner, Spinner } from '../../components/ui';
 import { useI18n } from '../../lib/i18n/useI18n';
 import { ClarificationForm } from '../voice/ClarificationForm';
@@ -77,7 +78,7 @@ export function VoiceCount({
   }
 
   return (
-    <Card title={t('audit.voiceTitle')}>
+    <Card title={t('audit.voiceTitle')} icon="mic">
       <form onSubmit={submit} className="flex flex-col gap-2">
         <label htmlFor="audit-command" className="text-sm text-stone-600">
           {t('audit.voiceHint')}
@@ -90,10 +91,11 @@ export function VoiceCount({
           onKeyDown={onKeyDown}
           spellCheck={false}
           autoComplete="off"
-          className="focus:border-brand-600 w-full resize-y rounded-lg border border-stone-300 px-3 py-2 text-base"
+          className="focus:border-brand-600 w-full resize-y rounded-xl border border-stone-200 bg-stone-50/60 px-3 py-2 text-base transition-colors focus:bg-white"
         />
         <div className="flex flex-wrap items-center gap-2">
           <Button type="submit" disabled={busy || text.trim().length < 2}>
+            <Icon name="sparkle" size={16} />
             {t('voice.submit')}
           </Button>
           <span className="text-xs text-stone-500">{t('voice.submitHint')}</span>
@@ -104,7 +106,7 @@ export function VoiceCount({
         {busy && <Spinner label={t('voice.interpreting')} />}
         {error !== null && <ErrorBanner error={error} />}
         {result && result.status !== 'STOCK_COUNT' && result.status !== 'NEEDS_CLARIFICATION' && (
-          <p className="text-sm text-amber-800">{t('audit.notCount')}</p>
+          <p className="text-sm text-peach-700">{t('audit.notCount')}</p>
         )}
         {result?.status === 'NEEDS_CLARIFICATION' && result.intent === 'STOCK_COUNT' && (
           <ClarificationForm
@@ -119,13 +121,13 @@ export function VoiceCount({
           />
         )}
         {result?.status === 'NEEDS_CLARIFICATION' && result.intent !== 'STOCK_COUNT' && (
-          <p className="text-sm text-amber-800">{t('audit.notCount')}</p>
+          <p className="text-sm text-peach-700">{t('audit.notCount')}</p>
         )}
         {counts.length > 0 && (
           <>
             <StockCountCard lines={counts} />
             {elsewhere && (
-              <p className="text-sm text-amber-800">
+              <p className="text-sm text-peach-700">
                 {t('audit.voiceOtherGodown', {
                   godown: elsewhere.godown.code,
                   current: audit.godown.code,
@@ -135,6 +137,7 @@ export function VoiceCount({
             {here.length > 0 && (
               <div>
                 <Button onClick={() => void add()} disabled={busy}>
+                  <Icon name="plus" size={16} />
                   {t('audit.voiceAdd')}
                 </Button>
               </div>
@@ -176,11 +179,14 @@ export function ManualCount({
     }
   };
 
-  const cls = 'rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm';
+  const cls = 'rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm';
   return (
-    <Card title={t('audit.manualTitle')}>
+    <Card title={t('audit.manualTitle')} icon="keyboard" iconTone="blue">
       {catalog.status === 'error' && <ErrorBanner error={catalog.error} onRetry={catalog.reload} />}
-      <form onSubmit={(e) => void submit(e)} className="grid gap-2 sm:grid-cols-[2fr_1fr_1fr_auto]">
+      <form
+        onSubmit={(e) => void submit(e)}
+        className="grid gap-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]"
+      >
         <select
           aria-label={t('preview.item')}
           className={cls}
@@ -222,7 +228,12 @@ export function ManualCount({
             </option>
           ))}
         </select>
-        <Button type="submit" disabled={busy || !itemId || !unitId || quantity.trim() === ''}>
+        <Button
+          type="submit"
+          disabled={busy || !itemId || !unitId || quantity.trim() === ''}
+          className="whitespace-nowrap sm:col-span-3 sm:justify-self-start xl:col-span-1"
+        >
+          <Icon name="plus" size={16} />
           {t('audit.addCount')}
         </Button>
       </form>

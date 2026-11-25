@@ -1,6 +1,7 @@
 import type { VoiceAnswers } from '@boltabiz/shared';
 import { useState, type FormEvent } from 'react';
 import type { Clarification } from '../../api/types';
+import { Icon } from '../../components/icons';
 import { Button, Card } from '../../components/ui';
 import { useI18n } from '../../lib/i18n/useI18n';
 
@@ -68,16 +69,16 @@ export function ClarificationForm({
   };
 
   return (
-    <Card title={t('voice.clarifyTitle')}>
+    <Card title={t('voice.clarifyTitle')} icon="info" iconTone="peach">
       <form onSubmit={submit} className="flex flex-col gap-4">
         {clarifications.map((c) => {
           const id = `clarify-${keyOf(c)}`;
           const fieldName = t(`field.${c.field}`);
           return (
-            <div key={keyOf(c)} className="flex flex-col gap-1.5">
-              <label htmlFor={id} className="text-sm font-medium text-stone-800">
+            <div key={keyOf(c)} className="flex flex-col gap-1.5 rounded-xl bg-peach-50/60 p-3">
+              <label htmlFor={id} className="text-sm font-semibold text-stone-800">
                 {c.lineIndex !== undefined && (
-                  <span className="mr-2 text-xs text-stone-500">
+                  <span className="mr-2 rounded-full bg-white px-2 py-0.5 text-xs text-stone-500">
                     {t('clarify.line', { n: c.lineIndex + 1 })}
                   </span>
                 )}
@@ -88,7 +89,7 @@ export function ClarificationForm({
                   id={id}
                   value={values[keyOf(c)] ?? ''}
                   onChange={(e) => setValues((v) => ({ ...v, [keyOf(c)]: e.target.value }))}
-                  className="rounded-lg border border-stone-300 bg-white px-3 py-2"
+                  className="rounded-xl border border-stone-300 bg-white px-3 py-2"
                 >
                   <option value="">{t('common.choose')}</option>
                   {c.options.map((o) => (
@@ -103,7 +104,7 @@ export function ClarificationForm({
                   inputMode="decimal"
                   value={values[keyOf(c)] ?? ''}
                   onChange={(e) => setValues((v) => ({ ...v, [keyOf(c)]: e.target.value }))}
-                  className="rounded-lg border border-stone-300 px-3 py-2"
+                  className="rounded-xl border border-stone-300 bg-white px-3 py-2"
                 />
               )}
             </div>
@@ -112,6 +113,7 @@ export function ClarificationForm({
         <div>
           <Button type="submit" disabled={busy || !complete}>
             {t('voice.clarifySubmit')}
+            <Icon name="check" size={16} />
           </Button>
         </div>
       </form>

@@ -1,13 +1,62 @@
 @import 'tailwindcss';
 
+/*
+ * BoltaBiz design system.
+ * One small palette, used sparingly: mostly white cards on a soft background, with green as the
+ * brand colour and light orange / blue / red only as small accents (icons, labels, amounts).
+ * Tokens are CSS variables; Tailwind utilities (bg-brand-50, text-stone-500, …) read them.
+ */
 @theme {
+  /* Typography: system fonts with good Devanagari (Nirmala UI on Windows), no web-font download. */
   --font-sans:
-    'Noto Sans Devanagari', 'Noto Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
-    sans-serif;
-  --color-brand-50: #f0fdfa;
-  --color-brand-600: #0d9488;
-  --color-brand-700: #0f766e;
-  --color-brand-900: #134e4a;
+    'Segoe UI', 'Nirmala UI', 'Noto Sans', 'Noto Sans Devanagari', ui-sans-serif, system-ui,
+    -apple-system, sans-serif;
+
+  /* Brand green (primary #13856B, light #E5F5EF). */
+  --color-brand-50: #e5f5ef;
+  --color-brand-100: #cdebdf;
+  --color-brand-200: #a3d9c4;
+  --color-brand-500: #1f9b7d;
+  --color-brand-600: #179377;
+  --color-brand-700: #13856b;
+  --color-brand-800: #0f6e58;
+  --color-brand-900: #0b5444;
+
+  /* Neutrals, tuned to the palette (background #F7F8F6, text #26332E, secondary #718078). */
+  --color-stone-50: #f7f8f6;
+  --color-stone-100: #eff2ef;
+  --color-stone-200: #e3e8e4;
+  --color-stone-300: #cdd5d0;
+  --color-stone-400: #a3aea8;
+  --color-stone-500: #718078;
+  --color-stone-600: #5d6b64;
+  --color-stone-700: #46534d;
+  --color-stone-800: #33403a;
+  --color-stone-900: #26332e;
+
+  /* Soft accents. */
+  --color-peach-50: #fff0db;
+  --color-peach-100: #ffe2b8;
+  --color-peach-700: #9a5b13;
+  --color-sky-50: #eaf2ff;
+  --color-sky-100: #d5e5ff;
+  --color-sky-700: #2457b3;
+  --color-red-50: #fdeeec;
+  --color-red-100: #fadcd8;
+  --color-red-700: #b42318;
+  --color-red-800: #912018;
+  --color-green-700: #13856b;
+  --color-green-800: #0f6e58;
+
+  /* Shape and depth. */
+  --radius-card: 1rem;
+  --shadow-card: 0 1px 2px rgb(38 51 46 / 0.05), 0 4px 12px rgb(38 51 46 / 0.04);
+  --shadow-raised: 0 2px 4px rgb(38 51 46 / 0.06), 0 8px 20px rgb(38 51 46 / 0.07);
+}
+
+:root {
+  --bb-ease: cubic-bezier(0.2, 0, 0, 1);
+  color-scheme: light;
 }
 
 html {
@@ -16,4 +65,43 @@ html {
 
 body {
   @apply bg-stone-50 text-stone-900 antialiased;
+  line-height: 1.5;
+}
+
+/* Clear keyboard focus everywhere, without outlines on mouse clicks. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-brand-700);
+  outline-offset: 2px;
+  border-radius: 0.5rem;
+}
+
+/* Form fields share one look. */
+:where(input:not([type='checkbox'], [type='radio']), select, textarea) {
+  transition:
+    border-color 120ms var(--bb-ease),
+    box-shadow 120ms var(--bb-ease);
+}
+:where(input:not([type='checkbox'], [type='radio']), select, textarea):focus {
+  border-color: var(--color-brand-600);
+  box-shadow: 0 0 0 3px rgb(19 133 107 / 0.15);
+  outline: none;
+}
+
+::selection {
+  background: var(--color-brand-100);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  body {
+    background: white;
+  }
 }

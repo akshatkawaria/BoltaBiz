@@ -1,7 +1,20 @@
 import { useState } from 'react';
 import { get } from '../../api/http';
 import type { Godown, StockRow } from '../../api/types';
-import { Card, ErrorBanner, Spinner, TableWrap, td, tdNum, th } from '../../components/ui';
+import { Icon } from '../../components/icons';
+import {
+  Badge,
+  Card,
+  EmptyState,
+  ErrorBanner,
+  PageHeader,
+  pillClass,
+  Spinner,
+  TableWrap,
+  td,
+  tdNum,
+  th,
+} from '../../components/ui';
 import { formatQty } from '../../lib/format';
 import { useI18n } from '../../lib/i18n/useI18n';
 import { useAsync } from '../../lib/useAsync';
@@ -19,20 +32,22 @@ function Qty({
 }) {
   // Show the bag unit first (what traders count in), with the base unit underneath.
   const bag = inUnits.find((u) => u.unit !== 'quintal') ?? inUnits[0];
+  const empty = /^0+(\.0+)?$/.test(base);
+  const tone = negative ? 'text-red-700' : empty ? 'text-stone-400' : 'text-stone-900';
   return (
-    <div className={negative ? 'text-red-700' : ''}>
+    <div className={tone}>
       {bag ? (
         <>
-          <div className="font-medium">
-            {formatQty(bag.quantity)} {bag.unit}
+          <div className="text-base font-bold">
+            {formatQty(bag.quantity)} <span className="text-sm font-medium">{bag.unit}</span>
           </div>
-          <div className="text-xs text-stone-500">
+          <div className={`text-xs ${negative ? 'text-red-700' : 'text-stone-500'}`}>
             {formatQty(base)} {baseUnit}
           </div>
         </>
       ) : (
-        <div className="font-medium">
-          {formatQty(base)} {baseUnit}
+        <div className="text-base font-bold">
+          {formatQty(base)} <span className="text-sm font-medium">{baseUnit}</span>
         </div>
       )}
     </div>
@@ -52,7 +67,7 @@ export function InventoryPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-xl font-semibold">{t('stock.title')}</h1>
+      <PageHeader title={t('stock.title')} icon="box" />
       <div className="flex flex-wrap gap-2" role="group" aria-label={t('preview.godown')}>
         {[
           { id: '', label: t('stock.allGodowns') },
@@ -63,8 +78,9 @@ export function InventoryPage() {
             type="button"
             aria-pressed={godownId === g.id}
             onClick={() => setGodownId(g.id)}
-            className={`rounded-full border px-3 py-1 text-sm ${godownId === g.id ? 'border-brand-700 bg-brand-700 text-white' : 'border-stone-300 bg-white text-stone-700'}`}
+            className={pillClass(godownId === g.id)}
           >
+            <Icon name={g.id ? 'warehouse' : 'box'} size={16} />
             {g.label}
           </button>
         ))}
@@ -78,7 +94,7 @@ export function InventoryPage() {
       {stock.data && godowns.data && (
         <Card>
           {stock.data.length === 0 ? (
-            <p className="text-sm text-stone-500">{t('stock.empty')}</p>
+            <EmptyState icon="box">{t('stock.empty')}</EmptyState>
           ) : (
             <TableWrap>
               <table className="w-full">
@@ -90,14 +106,39 @@ export function InventoryPage() {
                         {g.code}
                       </th>
                     ))}
-                    {!godownId && <th className={`${th} text-right`}>{t('common.total')}</th>}
+                    {!godownId && (
+                      <th className={`${th} bg-brand-50 text-brand-800 text-right`}>
+                        {t('common.total')}
+                      </th>
+                    )}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-stone-100">
                   {stock.data.map((row) => (
-                    <tr key={row.item.id}>
-                      <td className={`${td} font-medium`}>
-                        {lang === 'hi' && row.item.nameHi ? row.item.nameHi : row.item.name}
+                    <tr key={row.item.id} className="transition-colors hover:bg-stone-50/70">
+                      <td className={td}>
+                        <div className="flex items-center gap-3">
+                          <span
+                            aria-hidden
+                            className="bg-peach-50 text-peach-700 grid h-9 w-9 place-items-center rounded-xl text-sm font-bold"
+                          >
+                            {(lang === 'hi' && row.item.nameHi
+                              ? row.item.nameHi
+                              : row.item.name
+                            ).slice(0, 1)}
+                          </span>
+                          <div>
+                            <div className="font-semibold text-stone-900">
+                              {lang === 'hi' && row.item.nameHi ? row.item.nameHi : row.item.name}
+                            </div>
+                            {lang === 'hi' && row.item.nameHi && (
+                              <div className="text-xs text-stone-500">{row.item.name}</div>
+                            )}
+                            {row.godowns.some((g) => g.isNegative) && (
+                              <Badge tone="red">{t('dashboard.negativeStock')}</Badge>
+                            )}
+                          </div>
+                        </div>
                       </td>
                       {shown.map((g) => {
                         const cell = row.godowns.find((x) => x.godown.id === g.id);
@@ -117,7 +158,7 @@ export function InventoryPage() {
                         );
                       })}
                       {!godownId && (
-                        <td className={`${tdNum} bg-stone-50`}>
+                        <td className={`${tdNum} bg-brand-50/50`}>
                           <Qty
                             base={row.totalBase}
                             baseUnit={row.baseUnit}

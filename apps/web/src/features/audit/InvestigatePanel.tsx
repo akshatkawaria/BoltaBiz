@@ -1,6 +1,7 @@
 import { get, qs } from '../../api/http';
 import type { Movement } from '../../api/types';
-import { Badge, ErrorBanner, Spinner } from '../../components/ui';
+import { Icon } from '../../components/icons';
+import { Badge, ErrorBanner, Spinner, TXN_STYLE } from '../../components/ui';
 import { formatDateTime, formatQty } from '../../lib/format';
 import { useI18n } from '../../lib/i18n/useI18n';
 import { useAsync } from '../../lib/useAsync';
@@ -30,8 +31,9 @@ export function InvestigatePanel({
     [itemId, godownId, since],
   );
   return (
-    <div className="rounded-lg border border-stone-200 bg-stone-50 p-3">
-      <div className="mb-2 text-sm font-medium">
+    <div className="rounded-xl border border-sky-100 bg-sky-50/50 p-3">
+      <div className="mb-2 flex flex-wrap items-center gap-2 text-sm font-semibold text-stone-900">
+        <Icon name="search" size={16} className="text-sky-700" />
         {t('audit.history', { item: itemName })}
         {since && (
           <span className="ml-2 text-xs text-stone-500">
@@ -45,19 +47,11 @@ export function InvestigatePanel({
         <p className="text-sm text-stone-500">{t('audit.historyEmpty')}</p>
       )}
       {state.data && state.data.length > 0 && (
-        <ul className="divide-y divide-stone-200 text-sm">
+        <ul className="divide-y divide-sky-100 text-sm">
           {state.data.map((m) => (
             <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
               <span className="flex flex-wrap items-center gap-2">
-                <Badge
-                  tone={
-                    m.transaction.type === 'SALE'
-                      ? 'green'
-                      : m.transaction.type === 'PURCHASE'
-                        ? 'brand'
-                        : 'stone'
-                  }
-                >
+                <Badge tone={TXN_STYLE[m.transaction.type].tone}>
                   {t(`type.${m.transaction.type}`)}
                 </Badge>
                 {m.transaction.status === 'VOID' && <Badge tone="red">{t('history.voided')}</Badge>}
@@ -68,7 +62,7 @@ export function InvestigatePanel({
                 {m.transaction.party && <span>{m.transaction.party.name}</span>}
               </span>
               <span
-                className={`tabular-nums font-medium ${m.quantityBase.startsWith('-') ? 'text-red-700' : 'text-green-800'}`}
+                className={`tabular-nums font-medium ${m.quantityBase.startsWith('-') ? 'text-red-700' : 'text-brand-800'}`}
               >
                 {m.quantityBase.startsWith('-') ? '' : '+'}
                 {formatQty(m.quantityBase)} {m.baseUnit}

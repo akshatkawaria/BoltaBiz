@@ -1,5 +1,6 @@
 import type { PostTransactionInput } from '@boltabiz/shared';
 import { useState, type FormEvent, type ReactNode } from 'react';
+import { Icon } from '../../components/icons';
 import { Button, Card, ErrorBanner, Spinner } from '../../components/ui';
 import { useI18n } from '../../lib/i18n/useI18n';
 import { useCatalog, type Catalog } from './useCatalog';
@@ -7,7 +8,8 @@ import { useCatalog, type Catalog } from './useCatalog';
 type Draft = Record<string, unknown> & { type: PostTransactionInput['type'] };
 type Line = Record<string, string | undefined>;
 
-const inputCls = 'w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-sm';
+const inputCls =
+  'w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 transition-colors hover:border-stone-400';
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -80,7 +82,7 @@ export function DraftEditor({
   );
 
   return (
-    <Card title={t('preview.edit')}>
+    <Card title={t('preview.edit')} icon="pencil" iconTone="peach">
       <form onSubmit={submit} className="flex flex-col gap-4">
         {(isTrade || isPayment) && (
           <Field label={t('preview.party')}>
@@ -106,7 +108,7 @@ export function DraftEditor({
         {lines.map((line, i) => (
           <fieldset
             key={i}
-            className="grid grid-cols-2 gap-3 rounded-lg border border-stone-200 p-3 sm:grid-cols-3 lg:grid-cols-6"
+            className="grid grid-cols-2 gap-3 rounded-xl border border-stone-200 bg-stone-50/60 p-3 sm:grid-cols-3 lg:grid-cols-6"
           >
             <Field label={t('preview.item')}>
               <select
@@ -235,8 +237,9 @@ export function DraftEditor({
           </div>
         )}
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 border-t border-stone-100 pt-4">
           <Button type="submit" disabled={busy}>
+            <Icon name="sparkle" size={16} />
             {t('preview.previewAgain')}
           </Button>
           <Button variant="secondary" onClick={onCancel} disabled={busy}>

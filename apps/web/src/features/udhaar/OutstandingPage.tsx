@@ -2,16 +2,20 @@ import { useState } from 'react';
 import { get } from '../../api/http';
 import type { LedgerStatement, Outstanding, Party } from '../../api/types';
 import {
+  Avatar,
   Badge,
   Button,
   Card,
+  EmptyState,
   ErrorBanner,
+  PageHeader,
   Spinner,
   Stat,
   TableWrap,
   td,
   tdNum,
   th,
+  TXN_STYLE,
 } from '../../components/ui';
 import { abs, formatDateTime, formatMoney } from '../../lib/format';
 import { useI18n } from '../../lib/i18n/useI18n';
@@ -27,6 +31,7 @@ function Statement({ party, onClose }: { party: Party; onClose: () => void }) {
   return (
     <Card
       title={`${t('udhaar.statement')}: ${party.name}`}
+      icon="user"
       actions={
         <Button variant="ghost" onClick={onClose}>
           {t('common.close')}
@@ -53,8 +58,12 @@ function Statement({ party, onClose }: { party: Party; onClose: () => void }) {
                     {formatDateTime(e.occurredAt, lang)}
                   </td>
                   <td className={td}>
-                    {t(`type.${e.transaction.type}`)} ·{' '}
-                    {t('history.voucher', { no: e.transaction.voucherNo })}
+                    <Badge tone={TXN_STYLE[e.transaction.type].tone}>
+                      {t(`type.${e.transaction.type}`)}
+                    </Badge>{' '}
+                    <span className="text-xs text-stone-500">
+                      {t('history.voucher', { no: e.transaction.voucherNo })}
+                    </span>
                     {e.transaction.status === 'VOID' && (
                       <span className="ml-1">
                         <Badge tone="red">{t('history.voided')}</Badge>
@@ -83,37 +92,59 @@ export function OutstandingPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-xl font-semibold">{t('udhaar.title')}</h1>
+      <PageHeader title={t('udhaar.title')} icon="wallet" />
       {state.status === 'error' && <ErrorBanner error={state.error} onRetry={state.reload} />}
       {state.status === 'loading' && <Spinner label={t('common.loading')} />}
       {state.data && (
         <>
-          <div className="grid grid-cols-2 gap-3 sm:max-w-xl">
-            <Stat label={t('udhaar.receivable')} value={formatMoney(state.data.totalReceivable)} />
-            <Stat label={t('udhaar.payable')} value={formatMoney(state.data.totalPayable)} />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:max-w-3xl">
+            <Stat
+              emphasis="green"
+              icon="arrowIn"
+              tone="green"
+              label={t('udhaar.receivable')}
+              value={formatMoney(state.data.totalReceivable)}
+            />
+            <Stat
+              emphasis="red"
+              icon="arrowOut"
+              tone="red"
+              label={t('udhaar.payable')}
+              value={formatMoney(state.data.totalPayable)}
+            />
           </div>
           <Card>
             {state.data.parties.length === 0 ? (
-              <p className="text-sm text-stone-500">{t('udhaar.empty')}</p>
+              <EmptyState icon="wallet">{t('udhaar.empty')}</EmptyState>
             ) : (
-              <ul className="divide-y divide-stone-100">
+              <ul className="-mx-2 flex flex-col">
                 {state.data.parties.map((p) => (
                   <li key={p.id}>
                     <button
                       type="button"
                       onClick={() => setSelected(p)}
-                      className="flex w-full items-center justify-between gap-3 py-3 text-left hover:bg-stone-50"
+                      aria-pressed={selected?.id === p.id}
+                      className={`flex w-full items-center gap-3 rounded-xl px-2 py-3 text-left transition-colors hover:bg-stone-50 ${selected?.id === p.id ? 'bg-stone-50' : ''}`}
                     >
-                      <span className="font-medium">{p.name}</span>
+                      <Avatar
+                        name={p.name}
+                        tone={p.balanceDirection === 'PAYABLE' ? 'red' : 'green'}
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-semibold text-stone-900">
+                          {p.name}
+                        </span>
+                        {p.phone && <span className="block text-xs text-stone-500">{p.phone}</span>}
+                      </span>
                       <span className="text-right tabular-nums">
                         <span
-                          className={`font-semibold ${p.balanceDirection === 'PAYABLE' ? 'text-red-700' : 'text-green-800'}`}
+                          className={`block text-base font-bold ${p.balanceDirection === 'PAYABLE' ? 'text-red-700' : 'text-brand-800'}`}
                         >
                           {formatMoney(abs(p.balance))}
                         </span>
-                        <span className="block text-xs text-stone-500">
+                        <Badge tone={p.balanceDirection === 'PAYABLE' ? 'red' : 'green'}>
                           {t(`balance.${p.balanceDirection}`)}
-                        </span>
+                        </Badge>
                       </span>
                     </button>
                   </li>
