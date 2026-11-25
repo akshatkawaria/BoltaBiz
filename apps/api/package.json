@@ -15,6 +15,7 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx --conditions=source prisma/seed.ts",
     "demo:reset": "tsx --conditions=source prisma/demo-reset.ts",
+    "db:doctor": "tsx --conditions=source prisma/doctor.ts",
     "start:demo": "node dist/server.js --serve-web",
     "db:reset": "prisma migrate reset --force && prisma generate",
     "db:studio": "prisma studio",

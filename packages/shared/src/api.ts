@@ -39,6 +39,8 @@ export const healthSchema = z.object({
   status: z.enum(['ok', 'degraded']),
   database: z.enum(['up', 'down']),
   uptimeSeconds: z.number().nonnegative(),
+  /** Whether voice AI is configured on the server (never includes the key). */
+  ai: z.object({ configured: z.boolean(), model: z.string().nullable() }).optional(),
   timestamp: z.iso.datetime(),
 });
 export type Health = z.infer<typeof healthSchema>;

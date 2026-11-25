@@ -35,6 +35,8 @@ export type AppDeps = {
   webDistDir?: string;
   /** Reverse proxies to trust for the client IP (rate limits). 0 = none. */
   trustProxy?: number;
+  /** Shown by /health so setup can be checked without exposing the key. */
+  aiModel?: string | null;
   /** Overridable for tests; defaults to a `SELECT 1` against `db`. */
   checkDatabase?: () => Promise<boolean>;
 };
@@ -87,6 +89,7 @@ export function createApp({
   voicePerMinute = 20,
   webDistDir,
   trustProxy = 0,
+  aiModel = null,
 }: AppDeps): Express {
   const app = express();
   if (trustProxy > 0) app.set('trust proxy', trustProxy);
@@ -114,7 +117,13 @@ export function createApp({
   app.use(express.json({ limit: '100kb' }));
 
   const api = express.Router();
-  api.use('/health', healthRouter(checkDatabase ?? (() => isDatabaseUp(db))));
+  api.use(
+    '/health',
+    healthRouter(checkDatabase ?? (() => isDatabaseUp(db)), {
+      configured: extractor !== null,
+      model: extractor ? aiModel : null,
+    }),
+  );
   api.use('/auth', authRouter(db, auth));
 
   api.use(PROTECTED_PREFIXES, requireAuth(db, auth));

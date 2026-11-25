@@ -4,11 +4,10 @@
 // Uses DEMO_DATABASE_URL if set, otherwise DATABASE_URL. Applies migrations, refuses to touch a
 // database that holds any non-demo business, seeds the demo business, then verifies that
 // dashboard figures equal the stored records.
-import { execFileSync } from 'node:child_process';
-import { resolve } from 'node:path';
 import { loadRootEnvFile } from '../src/config/loadEnvFile.js';
 import { resetAllData } from '../src/lib/dbReset.js';
 import { createPrismaClient } from '../src/lib/prisma.js';
+import { runPrismaCli } from '../src/lib/prismaCli.js';
 import { DEMO, seedDemo } from '../src/seed/demoData.js';
 import { assertOnlyDemoData, verifyDemoFigures } from '../src/seed/demoSafety.js';
 
@@ -26,12 +25,7 @@ if (!process.argv.includes('--yes')) {
 }
 
 console.log(`Applying migrations to ${where}…`);
-execFileSync('pnpm', ['exec', 'prisma', 'migrate', 'deploy'], {
-  cwd: resolve(import.meta.dirname, '..'),
-  env: { ...process.env, DATABASE_URL: url },
-  stdio: 'inherit',
-  shell: process.platform === 'win32',
-});
+runPrismaCli(['migrate', 'deploy'], { databaseUrl: url });
 
 const db = createPrismaClient(url);
 try {

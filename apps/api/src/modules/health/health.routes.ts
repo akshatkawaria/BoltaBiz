@@ -1,7 +1,10 @@
 import type { Health } from '@boltabiz/shared';
 import { Router } from 'express';
 
-export function healthRouter(checkDatabase: () => Promise<boolean>): Router {
+export function healthRouter(
+  checkDatabase: () => Promise<boolean>,
+  ai: { configured: boolean; model: string | null } = { configured: false, model: null },
+): Router {
   const router = Router();
 
   router.get('/', async (_req, res) => {
@@ -10,6 +13,7 @@ export function healthRouter(checkDatabase: () => Promise<boolean>): Router {
       status: databaseUp ? 'ok' : 'degraded',
       database: databaseUp ? 'up' : 'down',
       uptimeSeconds: Math.round(process.uptime()),
+      ai,
       timestamp: new Date().toISOString(),
     };
     res.status(databaseUp ? 200 : 503).json({ data });

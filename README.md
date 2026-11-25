@@ -183,24 +183,25 @@ Hindi-first; the **English** button switches language and is remembered on that 
 
 ## Scripts (run from the repo root)
 
-| Command                 | What it does                                                            |
-| ----------------------- | ----------------------------------------------------------------------- |
-| `pnpm dev`              | Runs the API (watch mode) and the web app together                      |
-| `pnpm build`            | Builds `shared`, `api` and `web`                                        |
-| `pnpm check`            | Format check, lint, typecheck and tests (run before a PR)               |
-| `pnpm test`             | Runs all Vitest suites (integration tests need `db:up`)                 |
-| `pnpm lint`             | ESLint with type-aware rules                                            |
-| `pnpm format`           | Formats the repo with Prettier                                          |
-| `pnpm typecheck`        | `tsc --noEmit` in every workspace                                       |
-| `pnpm db:up`            | Starts PostgreSQL and waits until it is healthy                         |
-| `pnpm db:down`          | Stops PostgreSQL (data is kept in the `pgdata` volume)                  |
-| `pnpm db:migrate`       | Creates/applies migrations and regenerates the client                   |
-| `pnpm demo:reset --yes` | Re-creates the demo data (only in a demo-only database) and verifies it |
-| `pnpm demo:start`       | Production build, then app + API on http://localhost:4000               |
-| `pnpm db:seed`          | Same data as `demo:reset` without migrations/verification               |
-| `pnpm db:reset`         | Drops the local DB, re-applies migrations, re-seeds                     |
-| `pnpm db:generate`      | Regenerates the Prisma client                                           |
-| `pnpm db:studio`        | Opens Prisma Studio                                                     |
+| Command                 | What it does                                                                                |
+| ----------------------- | ------------------------------------------------------------------------------------------- |
+| `pnpm dev`              | Runs the API (watch mode) and the web app together                                          |
+| `pnpm build`            | Builds `shared`, `api` and `web`                                                            |
+| `pnpm check`            | Format check, lint, typecheck and tests (run before a PR)                                   |
+| `pnpm test`             | Runs all Vitest suites (integration tests need `db:up`)                                     |
+| `pnpm lint`             | ESLint with type-aware rules                                                                |
+| `pnpm format`           | Formats the repo with Prettier                                                              |
+| `pnpm typecheck`        | `tsc --noEmit` in every workspace                                                           |
+| `pnpm db:up`            | Starts PostgreSQL and waits until it is healthy                                             |
+| `pnpm db:down`          | Stops PostgreSQL (data is kept in the `pgdata` volume)                                      |
+| `pnpm db:migrate`       | Creates/applies migrations and regenerates the client                                       |
+| `pnpm demo:reset --yes` | Re-creates the demo data (only in a demo-only database) and verifies it                     |
+| `pnpm demo:start`       | Production build, then app + API on http://localhost:4000                                   |
+| `pnpm db:doctor`        | Diagnoses database/Gemini setup (`--check-ai` asks Google about the key); prints no secrets |
+| `pnpm db:seed`          | Same data as `demo:reset` without migrations/verification                                   |
+| `pnpm db:reset`         | Drops the local DB, re-applies migrations, re-seeds                                         |
+| `pnpm db:generate`      | Regenerates the Prisma client                                                               |
+| `pnpm db:studio`        | Opens Prisma Studio                                                                         |
 
 ## Data model and rules
 
@@ -387,6 +388,10 @@ lists purchases, sales, transfers and earlier adjustments.
 | GET    | `/dashboard/summary`   | `?date=YYYY-MM-DD` (India time): sales, purchases, payments, money in/out by mode, outstanding, stock by godown, recent transactions. Voided entries excluded. |
 
 ## Troubleshooting
+
+- **Anything database- or AI-related:** run `pnpm db:doctor` (add `--check-ai` to validate the
+  Gemini key). It names the exact cause and fix, and never prints secrets. Windows specifics are in
+  [docs/WINDOWS_SETUP.md](docs/WINDOWS_SETUP.md#troubleshooting).
 
 - **Port 5432 already in use:** set `POSTGRES_PORT=5433` in `.env` and change the port in
   `DATABASE_URL` to match.

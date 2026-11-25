@@ -52,6 +52,7 @@ const app = createApp({
   db,
   webDistDir,
   trustProxy: env.TRUST_PROXY,
+  aiModel: env.GEMINI_MODEL,
   extractor,
   voicePerMinute: env.VOICE_REQUESTS_PER_MINUTE,
   auth: {

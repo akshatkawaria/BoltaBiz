@@ -23,6 +23,7 @@
     "db:seed": "pnpm --filter @boltabiz/api db:seed",
     "db:reset": "pnpm --filter @boltabiz/api db:reset",
     "demo:reset": "pnpm --filter @boltabiz/api demo:reset",
+    "db:doctor": "pnpm --filter @boltabiz/api db:doctor",
     "demo:start": "pnpm build && pnpm --filter @boltabiz/api start:demo",
     "db:studio": "pnpm --filter @boltabiz/api db:studio"
   },

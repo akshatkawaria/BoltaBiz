@@ -8,14 +8,14 @@ app runs as one local process, and Wispr Flow provides dictation. Use **PowerShe
 
 ## 1. Install the tools (once)
 
-| Tool                                                              | Version                     | Notes                                                                       |
-| ----------------------------------------------------------------- | --------------------------- | --------------------------------------------------------------------------- |
-| [Git](https://git-scm.com/download/win)                           | any recent                  | Default options are fine.                                                   |
-| [Node.js](https://nodejs.org/)                                    | **22 LTS** (22.12 or newer) | Use the Windows installer.                                                  |
-| pnpm                                                              | 10                          | After Node: open PowerShell **as Administrator** and run `corepack enable`. |
-| [Docker Desktop](https://www.docker.com/products/docker-desktop/) | recent                      | Uses WSL 2. Start it and wait until it says "Engine running".               |
-| Chrome or Edge                                                    | recent                      | The app runs in the browser.                                                |
-| [Wispr Flow](https://wisprflow.ai)                                | Windows app                 | Sign in with your Wispr account.                                            |
+| Tool                                                              | Version                                       | Notes                                                                                                                                                   |
+| ----------------------------------------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Git](https://git-scm.com/download/win)                           | any recent                                    | Default options are fine.                                                                                                                               |
+| [Node.js](https://nodejs.org/)                                    | 22.12 or newer (tested on 22 LTS and 26.13.1) | Use the Windows installer.                                                                                                                              |
+| pnpm                                                              | 10.28.0                                       | `npm install -g pnpm@10.28.0`. Node 25+ has no Corepack; if `pnpm --version` fails or shows another version, see “pnpm starts the wrong version” below. |
+| [Docker Desktop](https://www.docker.com/products/docker-desktop/) | recent                                        | Uses WSL 2. Start it and wait until it says "Engine running".                                                                                           |
+| Chrome or Edge                                                    | recent                                        | The app runs in the browser.                                                                                                                            |
+| [Wispr Flow](https://wisprflow.ai)                                | Windows app                                   | Sign in with your Wispr account.                                                                                                                        |
 
 Check them:
 
@@ -56,6 +56,11 @@ Open `.env` in Notepad (`notepad .env`) and set:
 - `JWT_SECRET`: any random text of at least 32 characters.
 - `GEMINI_API_KEY`: your key from [Google AI Studio](https://aistudio.google.com/) → **Get API
   key**. Keep it only in `.env` (which Git ignores); never paste it into the app or a chat.
+- Keep `127.0.0.1` (not `localhost`) in `DATABASE_URL` and `TEST_DATABASE_URL`. On Windows,
+  `localhost` can resolve to `::1` and reach a different PostgreSQL. If your `.env` is older,
+  replace `@localhost:` with `@127.0.0.1:` in both lines.
+- `DATABASE_URL`'s user, password and port must match `POSTGRES_USER`, `POSTGRES_PASSWORD` and
+  `POSTGRES_PORT` in the same file (Docker uses those).
 - Leave `GEMINI_MODEL=gemini-3.5-flash` and `GEMINI_FALLBACK_MODELS=gemini-3.5-flash-lite` unless
   Google retires them (the app logs the model it uses at startup).
 
@@ -81,6 +86,16 @@ pnpm demo:reset --yes
 and verifies that the dashboard figures equal the stored records. It **refuses to run** if the
 database contains any other business, so it cannot wipe real data. Run it again before each
 rehearsal and right before the demo to start from the same state.
+
+Check the whole setup before starting (no secrets are printed):
+
+```powershell
+pnpm db:doctor --check-ai
+```
+
+It shows which `.env` was loaded, whether any Windows environment variable overrides it, which
+PostgreSQL actually answers on the configured address (the Docker one or one installed on
+Windows), and whether Google accepts the Gemini key. Every problem comes with the exact fix.
 
 ## 5. Run
 
@@ -122,11 +137,13 @@ Check the text, then press **समझें** or Ctrl+Enter. Nothing is saved u
 
 ## Troubleshooting
 
-| Symptom                        | Fix                                                                                                                                                                   |
-| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm db:up` fails             | Start Docker Desktop and wait for "Engine running". Port 5432 busy: set `POSTGRES_PORT=5433` in `.env` and change the port in `DATABASE_URL` and `TEST_DATABASE_URL`. |
-| `pnpm` not recognised          | Run `corepack enable` in an Administrator PowerShell, then open a new window.                                                                                         |
-| "AI सेवा व्यस्त है" / "AI busy"    | Gemini quota reached. Wait a minute, use a billed key, or use **AI के बिना एंट्री करें** (manual entry).                                                                   |
-| "AI सेवा अभी उपलब्ध नहीं है"       | Check `GEMINI_API_KEY` in `.env` and internet access; restart `pnpm demo:start`.                                                                                      |
-| `demo:reset` refuses           | The database has non-demo data. Set `DEMO_DATABASE_URL` to a separate database.                                                                                       |
-| Login screen shows no accounts | Run `pnpm demo:reset --yes`.                                                                                                                                          |
+| Symptom                                           | Fix                                                                                                                                                                                                                                                                                                        |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm db:up` fails                                | Start Docker Desktop and wait for "Engine running". Port 5432 busy: set `POSTGRES_PORT=5433` in `.env` and change the port in `DATABASE_URL` and `TEST_DATABASE_URL`.                                                                                                                                      |
+| `P1000: Authentication failed`                    | Run `pnpm db:doctor`. The user name in the error tells the cause: `DATABASE_URL_not_set` = no root `.env`; a user other than `boltabiz` = a `DATABASE_URL` set in Windows environment variables overrides `.env`; `boltabiz` = another PostgreSQL (usually one installed on Windows) answers on that port. |
+| pnpm starts the wrong version / “corepack” errors | Run `powershell -ExecutionPolicy Bypass -File scripts\windows\fix-pnpm-launcher.ps1` (dry run), then the same with `-Apply` in an Administrator PowerShell. It renames only stale Corepack shims in the Node.js folder (nothing deleted; `-Restore` undoes it). Open a new terminal.                       |
+| `pnpm` not recognised                             | `npm install -g pnpm@10.28.0`, then open a new terminal.                                                                                                                                                                                                                                                   |
+| "AI सेवा व्यस्त है" / "AI busy"                       | Gemini quota reached. Wait a minute, use a billed key, or use **AI के बिना एंट्री करें** (manual entry).                                                                                                                                                                                                        |
+| "AI सेवा अभी उपलब्ध नहीं है"                          | Check `GEMINI_API_KEY` in `.env` and internet access; restart `pnpm demo:start`.                                                                                                                                                                                                                           |
+| `demo:reset` refuses                              | The database has non-demo data. Set `DEMO_DATABASE_URL` to a separate database.                                                                                                                                                                                                                            |
+| Login screen shows no accounts                    | Run `pnpm demo:reset --yes`.                                                                                                                                                                                                                                                                               |
