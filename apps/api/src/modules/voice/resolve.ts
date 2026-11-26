@@ -10,7 +10,12 @@ import {
 } from '@boltabiz/shared';
 import type { z } from 'zod';
 import { dec, roundMoney, roundQty, type Dec } from '../../domain/decimal.js';
-import { matchByName, matchGodown, type MatchResult } from '../../domain/matching.js';
+import {
+  matchByName,
+  matchGodown,
+  matchPartyName,
+  type MatchResult,
+} from '../../domain/matching.js';
 import { buildPostingPlan, type PostingCatalog } from '../../domain/posting.js';
 import { buildItemUnitFactors } from '../../domain/units.js';
 import type { PartyType } from '../../generated/prisma/client.js';
@@ -167,12 +172,19 @@ class Resolver {
     }
     const m = match(mention);
     if (m.kind === 'unique') return all.find((t) => t.id === m.id) ?? null;
-    const options = (m.kind === 'ambiguous' ? all.filter((t) => m.ids.includes(t.id)) : all).map(
-      (t) => ({
-        id: t.id,
-        label: label(t),
-      }),
-    );
+    // Weak matches are never picked, but are listed first so the right one is easy to choose.
+    const rank = (t: T) => {
+      const i = m.kind === 'none' ? (m.suggestions ?? []).indexOf(t.id) : -1;
+      return i === -1 ? Number.MAX_SAFE_INTEGER : i;
+    };
+    const shown =
+      m.kind === 'ambiguous'
+        ? all.filter((t) => m.ids.includes(t.id))
+        : [...all].sort((a, b) => rank(a) - rank(b));
+    const options = shown.map((t) => ({
+      id: t.id,
+      label: label(t),
+    }));
     this.ask({
       field,
       reason: m.kind === 'ambiguous' ? 'AMBIGUOUS' : 'NOT_FOUND',
@@ -203,13 +215,13 @@ class Resolver {
     const pool =
       (type === 'PAYMENT_IN' || type === 'PAYMENT_OUT') &&
       mention &&
-      matchByName(mention, candidates(preferred)).kind === 'none'
+      matchPartyName(mention, candidates(preferred)).kind === 'none'
         ? this.s.parties
         : preferred;
     return this.pick(
       'party',
       mention,
-      (m) => matchByName(m, candidates(pool)),
+      (m) => matchPartyName(m, candidates(pool)),
       pool,
       (p) => p.name,
     );

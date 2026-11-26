@@ -1,3 +1,5 @@
+import { phoneticKey, skeleton, toLatin } from './transliterate.js';
+
 /**
  * Deterministic matching of spoken names ("Sharma ji", "godown 2", "kilo") to records.
  * No fuzzy guessing: a name either matches exactly, or all spoken words appear in a known
@@ -35,7 +37,10 @@ export function normalizeForMatch(value: string): string {
 export type Candidate = { id: string; names: readonly (string | null | undefined)[] };
 
 export type MatchResult =
-  { kind: 'unique'; id: string } | { kind: 'ambiguous'; ids: string[] } | { kind: 'none' };
+  | { kind: 'unique'; id: string }
+  | { kind: 'ambiguous'; ids: string[] }
+  /** `suggestions`: weak matches, best first, to list first when the user is asked. */
+  | { kind: 'none'; suggestions?: string[] };
 
 function score(mention: string, name: string): number {
   if (!mention || !name) return 0;
@@ -126,4 +131,159 @@ export function matchGodown(
     stripped,
     godowns.map((g) => ({ id: g.id, names: [g.name, g.nameHi, g.code] })),
   );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Party names: Hindi or English, with spelling variation.
+//
+// Parties are stored in English ("Ramesh Kirana") but are often dictated in Devanagari
+// ("रमेश किराना") or with a different spelling ("Rames Kiraana"). Both sides are romanised and
+// reduced to phonetic keys, then compared word by word. A party is chosen automatically only
+// on a confident, clear-cut match; otherwise the user is asked, exactly as before.
+// ---------------------------------------------------------------------------------------------
+
+/** Words around a name that are not part of it ("Gupta ji ne", "Sharma ji ko"). */
+const PARTY_FILLERS = new Set([
+  'ji',
+  'ne',
+  'ko',
+  'se',
+  'ka',
+  'ki',
+  'ke',
+  'wale',
+  'vale',
+  'wala',
+  'vala',
+  'sahab',
+  'saheb',
+  'bhai',
+  'bhaiya',
+  'seth',
+  'shri',
+  'sri',
+  'mr',
+]);
+
+/** A word must be at least this similar to a word of the name to count as present. */
+const WORD_MATCH = 0.75;
+/** Every spoken word must be at least this similar before a party is picked without asking. */
+const CONFIDENT = 0.85;
+/** How far ahead of the runner-up the best party must be to be picked without asking. */
+const MARGIN = 0.1;
+
+type Word = { keys: string[]; skel: string[] };
+
+const NAME_HONORIFICS = new Set([
+  'ji',
+  'bhai',
+  'bhaiya',
+  'sahab',
+  'saheb',
+  'seth',
+  'shri',
+  'sri',
+  'mr',
+]);
+
+/** Spoken text drops all fillers; stored names drop only honorifics ("sharma ji" alias). */
+function words(text: string, spoken: boolean): Word[] {
+  const skip = spoken ? PARTY_FILLERS : NAME_HONORIFICS;
+  return toLatin(text)
+    .toLowerCase()
+    .replace(/&/g, ' and ')
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean)
+    .map((w) => {
+      const keys = [...new Set([phoneticKey(w), phoneticKey(w, true)])].filter(Boolean);
+      return { keys, skel: keys.map(skeleton) };
+    })
+    .filter((w) => w.keys.length > 0 && !w.keys.some((k) => skip.has(k)));
+}
+
+function levenshtein(a: string, b: string): number {
+  const row = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    let diag = row[0]!;
+    row[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const up = row[j]!;
+      row[j] = Math.min(up + 1, row[j - 1]! + 1, diag + (a[i - 1] === b[j - 1] ? 0 : 1));
+      diag = up;
+    }
+  }
+  return row[b.length]!;
+}
+
+/** 1 = same word; ~0.92 = same consonants, different vowels (ट्रेडर्स / traders). */
+function wordSimilarity(a: Word, b: Word): number {
+  let best = 0;
+  for (const [i, ka] of a.keys.entries()) {
+    for (const [j, kb] of b.keys.entries()) {
+      if (ka === kb) return 1;
+      let s = 1 - levenshtein(ka, kb) / Math.max(ka.length, kb.length);
+      const sa = a.skel[i]!;
+      // Same consonants in the same order, spellings already close: a vowel-spelling difference.
+      if (s >= 0.65 && sa.length >= 2 && sa === b.skel[j] && ka[0] === kb[0]) s = Math.max(s, 0.92);
+      best = Math.max(best, s);
+    }
+  }
+  return best;
+}
+
+/**
+ * How well the spoken words fit one name. Every spoken word must be found in the name
+ * (as with exact matching); a match that also covers the whole name ranks above a partial one.
+ */
+function nameScore(spoken: Word[], name: Word[]): { score: number; confidence: number } {
+  if (spoken.length === 0 || name.length === 0) return { score: 0, confidence: 0 };
+  const used = new Set<number>();
+  let total = 0;
+  let weakest = 1;
+  for (const w of spoken) {
+    let best = 0;
+    let at = -1;
+    name.forEach((n, i) => {
+      if (used.has(i)) return;
+      const s = wordSimilarity(w, n);
+      if (s > best) [best, at] = [s, i];
+    });
+    if (best < WORD_MATCH) return { score: 0, confidence: 0 };
+    used.add(at);
+    total += best;
+    weakest = Math.min(weakest, best);
+  }
+  // Confidence is the weakest word: one sloppy word is never carried by a perfect one.
+  const confidence = weakest;
+  const whole = used.size === name.length ? 1 : 0;
+  return { score: 1 + whole + total / spoken.length, confidence };
+}
+
+/**
+ * Matches a spoken party name (Hindi, English or mixed) against the parties' names and
+ * aliases. Unique only when the best party is confident and clearly ahead of the rest;
+ * near-ties are ambiguous; weak matches are returned as suggestions, never picked.
+ */
+export function matchPartyName(mention: string, candidates: readonly Candidate[]): MatchResult {
+  const spoken = words(mention, true);
+  if (spoken.length === 0) return { kind: 'none' };
+  const ranked = candidates
+    .map((c) => {
+      let best = { score: 0, confidence: 0 };
+      for (const n of c.names) {
+        if (!n) continue;
+        const r = nameScore(spoken, words(n, false));
+        if (r.score > best.score) best = r;
+      }
+      return { id: c.id, ...best };
+    })
+    .filter((r) => r.score > 0)
+    .sort((a, b) => b.score - a.score);
+
+  const top = ranked[0];
+  if (!top) return { kind: 'none' };
+  const close = ranked.filter((r) => top.score - r.score < MARGIN);
+  if (close.length > 1) return { kind: 'ambiguous', ids: close.map((r) => r.id) };
+  if (top.confidence >= CONFIDENT) return { kind: 'unique', id: top.id };
+  return { kind: 'none', suggestions: ranked.map((r) => r.id) };
 }

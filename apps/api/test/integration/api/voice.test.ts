@@ -5,7 +5,9 @@ import { resetAllData } from '../../../src/lib/dbReset.js';
 import { AppError } from '../../../src/lib/errors.js';
 import type { TransactionExtractor } from '../../../src/modules/voice/extractor.js';
 import type { ExtractionHints } from '../../../src/modules/voice/prompt.js';
+import { createParty } from '../../../src/modules/catalog/catalog.service.js';
 import { DEMO, seedDemo, type DemoSeedResult } from '../../../src/seed/demoData.js';
+import { createFixtureBusiness } from '../fixtures.js';
 import { createTestDb } from '../testDb.js';
 import { buildApp, loginAs, newKey, type Agent } from './helpers.js';
 
@@ -16,7 +18,32 @@ const EX1 =
 const EX2 = 'Gupta Traders ko 10 bori chana bheja, total 25000 rupaye, 2000 cash mila.';
 const EX3 = 'Godown 1 se 20 bori chana Godown 2 mein transfer karo.';
 const COUNT = 'Godown 1 mein chana 68 bori aur cheeni 34 bori gin liya';
+// Dictated in Hindi: Wispr Flow writes Devanagari, the party is stored in English.
+const HINDI_SALE = 'रमेश किराना को गोदाम 1 से 5 बोरी चना 2500 रुपये बोरी के भाव से उधार दिया';
+const HINDI_UNKNOWN = 'अग्रवाल ब्रदर्स को गोदाम 1 से 5 बोरी चना 2500 रुपये बोरी के भाव से उधार दिया';
+const hindiSale = (party: string) => ({
+  intent: 'SALE',
+  party,
+  lines: [
+    {
+      item: 'चना',
+      quantity: '5',
+      unit: 'बोरी',
+      unitSize: null,
+      rate: '2500',
+      rateUnit: 'बोरी',
+      amount: null,
+      godown: 'गोदाम 1',
+      toGodown: null,
+    },
+  ],
+  totalAmount: null,
+  payment: { status: 'NONE', amount: null, mode: null },
+  unclear: [],
+});
 const RECORDED: Record<string, unknown> = {
+  [HINDI_SALE]: hindiSale('रमेश किराना'),
+  [HINDI_UNKNOWN]: hindiSale('अग्रवाल ब्रदर्स'),
   [EX1]: {
     intent: 'PURCHASE',
     party: 'Sharma ji',
@@ -329,5 +356,45 @@ describe('safety', () => {
     const agent = await loginAs(limited, DEMO.staff.phone);
     expect((await agent.post('/api/v1/voice/interpret').send({ text: EX3 })).status).toBe(200);
     expect((await agent.post('/api/v1/voice/interpret').send({ text: EX3 })).status).toBe(429);
+  });
+});
+
+describe('Hindi party names', () => {
+  it('matches a Devanagari name to the English party of this business only', async () => {
+    // Another business has a party with the same name; it must never be offered or used.
+    const other = await createFixtureBusiness(db, 'Other Traders');
+    const otherRamesh = await createParty(db, other.businessId, {
+      name: 'Ramesh Kirana',
+      type: 'CUSTOMER',
+    });
+    const partiesBefore = await db.party.count();
+    const txnsBefore = await db.transaction.count();
+    const before = await balance('ramesh');
+
+    const res = await interpret({ text: HINDI_SALE });
+    expect(res.status).toBe(200);
+    const d = res.body.data;
+    expect(d.status).toBe('READY'); // no party dialog
+    expect(d.preview.input.partyId).toBe(s.ids.parties.ramesh);
+    expect(d.preview.input.partyId).not.toBe(otherRamesh.id);
+    expect(d.preview.transaction.party).toMatchObject({ name: 'Ramesh Kirana' });
+
+    // Nothing is saved until the user confirms the preview.
+    expect(await db.transaction.count()).toBe(txnsBefore);
+    expect(await balance('ramesh')).toBe(before);
+    expect((await confirm(d.preview.confirm)).status).toBe(201);
+    expect(Number(await balance('ramesh'))).toBe(Number(before) + 12500);
+    expect(await db.party.count()).toBe(partiesBefore); // no party created
+  });
+
+  it('asks instead of guessing when the Hindi name matches no party', async () => {
+    const partiesBefore = await db.party.count();
+    const d = (await interpret({ text: HINDI_UNKNOWN })).body.data;
+    expect(d.status).toBe('NEEDS_CLARIFICATION');
+    expect(d.clarifications).toEqual([
+      expect.objectContaining({ field: 'party', reason: 'NOT_FOUND', mention: 'अग्रवाल ब्रदर्स' }),
+    ]);
+    expect(d.preview).toBeUndefined();
+    expect(await db.party.count()).toBe(partiesBefore);
   });
 });
