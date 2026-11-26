@@ -1,5 +1,13 @@
 import { z } from 'zod';
-import { amountSchema, idSchema, paymentModeSchema, quantitySchema } from './inputs.js';
+import {
+  amountSchema,
+  factorSchema,
+  idSchema,
+  nameSchema,
+  paymentModeSchema,
+  PARTY_TYPES,
+  quantitySchema,
+} from './inputs.js';
 
 const common = {
   occurredAt: z.coerce.date().optional(),
@@ -26,6 +34,12 @@ const tradeLineSchema = z.object({
   rate: amountSchema,
   /** Unit the rate is quoted in (₹ per bori, ₹ per kg). Defaults to `unitId`. */
   rateUnitId: idSchema.optional(),
+  /**
+   * Base units in ONE `unitId` for this line, when these bags differ from the product's usual
+   * size ("har bori 20 kg" while a bori of chana is normally 40 kg). Applies to the quantity
+   * and to a rate quoted per the same unit.
+   */
+  unitSize: factorSchema.optional(),
 });
 
 const paymentSchema = z.object({ amount: amountSchema, mode: paymentModeSchema });
@@ -75,6 +89,8 @@ export const stockTransferInputSchema = z.object({
           toGodownId: idSchema,
           quantity: quantitySchema,
           unitId: idSchema,
+          /** As for trade lines: base units in one `unitId` for these particular bags. */
+          unitSize: factorSchema.optional(),
         })
         .refine((line) => line.fromGodownId !== line.toGodownId, {
           message: 'Source and destination godown must differ',
@@ -130,3 +146,77 @@ export const voidTransactionInputSchema = z.object({
   reason: z.string().trim().min(3).max(300),
 });
 export type VoidTransactionInput = z.input<typeof voidTransactionInputSchema>;
+
+// ───────────── Multi-operation plans (one dictated command → several transactions) ─────────────
+
+/** Transaction types a plan may contain. Opening entries stay owner-only forms. */
+export const PLAN_TRANSACTION_TYPES = [
+  'PURCHASE',
+  'SALE',
+  'PAYMENT_IN',
+  'PAYMENT_OUT',
+  'STOCK_TRANSFER',
+] as const;
+
+/** Reference to a party that will be created when the plan is confirmed. */
+export const NEW_PARTY_REF_PREFIX = 'new:';
+const newPartyRef = z.string().regex(/^p\d{1,2}$/);
+
+export const planNewPartySchema = z.object({
+  ref: newPartyRef,
+  name: nameSchema,
+  type: z.enum(PARTY_TYPES),
+  /** Spoken forms (e.g. the Devanagari name), so later commands match it. */
+  aliases: z.array(z.string().trim().min(1).max(60)).max(10).default([]),
+});
+
+export const planInputSchema = z
+  .object({
+    newParties: z.array(planNewPartySchema).max(10).default([]),
+    /**
+     * In spoken order. A `partyId` of "new:<ref>" points at `newParties`. Each operation is a
+     * normal transaction input and is validated and posted exactly like one.
+     */
+    operations: z.array(postTransactionInputSchema).min(1).max(10),
+    occurredAt: z.coerce.date().optional(),
+  })
+  .superRefine((plan, ctx) => {
+    const refs = new Set(plan.newParties.map((p) => p.ref));
+    if (refs.size !== plan.newParties.length)
+      ctx.addIssue({ code: 'custom', message: 'Duplicate new party', path: ['newParties'] });
+    const names = new Set(plan.newParties.map((p) => p.name.toLowerCase()));
+    if (names.size !== plan.newParties.length)
+      ctx.addIssue({ code: 'custom', message: 'Same new party twice', path: ['newParties'] });
+    plan.operations.forEach((op, i) => {
+      if (!(PLAN_TRANSACTION_TYPES as readonly string[]).includes(op.type))
+        ctx.addIssue({
+          code: 'custom',
+          message: `${op.type} cannot be part of a plan`,
+          path: ['operations', i, 'type'],
+        });
+      if ('idempotencyKey' in op && op.idempotencyKey)
+        ctx.addIssue({
+          code: 'custom',
+          message: 'Send one Idempotency-Key for the whole plan',
+          path: ['operations', i, 'idempotencyKey'],
+        });
+      const partyId = 'partyId' in op ? op.partyId : undefined;
+      if (partyId?.startsWith(NEW_PARTY_REF_PREFIX)) {
+        const ref = partyId.slice(NEW_PARTY_REF_PREFIX.length);
+        if (!refs.has(ref))
+          ctx.addIssue({
+            code: 'custom',
+            message: 'Unknown new party',
+            path: ['operations', i, 'partyId'],
+          });
+      }
+    });
+  });
+
+export type PlanInput = z.input<typeof planInputSchema>;
+export type ParsedPlanInput = z.output<typeof planInputSchema>;
+
+export const confirmPlanSchema = z.object({
+  previewToken: z.string().min(20).max(2000),
+  plan: planInputSchema,
+});

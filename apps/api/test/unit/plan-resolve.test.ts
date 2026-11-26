@@ -1,0 +1,441 @@
+import { aiPlanSchema, type AiPlan } from '@boltabiz/shared';
+import { describe, expect, it } from 'vitest';
+import { dec } from '../../src/domain/decimal.js';
+import { buildPostingPlan, type PostingCatalog } from '../../src/domain/posting.js';
+import { grossProfit, purchaseCost } from '../../src/domain/profit.js';
+import { buildItemUnitFactors } from '../../src/domain/units.js';
+import { resolvePlan, type CatalogSnapshot } from '../../src/modules/voice/resolve.js';
+
+// Chana: 1 bori = 40 kg, 1 katta = 30 kg, 1 quintal = 100 kg (base unit kg).
+const snapshot: CatalogSnapshot = {
+  units: [
+    { id: 'kg', code: 'kg', name: 'Kilogram', nameHi: 'किलो', aliases: ['kilo'] },
+    { id: 'qtl', code: 'quintal', name: 'Quintal', nameHi: 'क्विंटल', aliases: [] },
+    { id: 'bori', code: 'bori', name: 'Bori', nameHi: 'बोरी', aliases: ['bora'] },
+    { id: 'katta', code: 'katta', name: 'Katta', nameHi: 'कट्टा', aliases: [] },
+  ],
+  items: [
+    {
+      id: 'chana',
+      name: 'Chana',
+      nameHi: 'चना',
+      aliases: [],
+      isActive: true,
+      baseUnitId: 'kg',
+      units: [
+        { unitId: 'kg', factor: '1' },
+        { unitId: 'bori', factor: '40' },
+        { unitId: 'katta', factor: '30' },
+        { unitId: 'qtl', factor: '100' },
+      ],
+    },
+  ],
+  godowns: [
+    { id: 'g1', code: 'G1', name: 'Mandi Road Godown', nameHi: null, isActive: true },
+    { id: 'g2', code: 'G2', name: 'Station Road Godown', nameHi: null, isActive: true },
+  ],
+  parties: [
+    { id: 'rameshKirana', name: 'Ramesh Kirana', type: 'CUSTOMER', aliases: ['ramesh'] },
+    { id: 'omDalMill', name: 'Om Dal Mill', type: 'SUPPLIER', aliases: [] },
+    { id: 'sharma', name: 'Sharma Kirana Store', type: 'CUSTOMER', aliases: [] },
+    { id: 'bansal', name: 'Bansal Traders', type: 'BOTH', aliases: [] },
+  ],
+};
+
+const line = (over: object) => ({
+  item: 'chana',
+  quantity: null,
+  unit: 'bori',
+  unitSize: null,
+  rate: null,
+  rateUnit: null,
+  amount: null,
+  godown: null,
+  toGodown: null,
+  allocations: null,
+  ...over,
+});
+const op = (over: object) => ({
+  intent: 'SALE',
+  party: null,
+  lines: [],
+  totalAmount: null,
+  payment: { status: 'NONE', amount: null, mode: null },
+  ...over,
+});
+const plan = (operations: object[], question = 'NONE'): AiPlan =>
+  aiPlanSchema.parse({ operations, question, unclear: [] });
+const asks = (r: ReturnType<typeof resolvePlan>) =>
+  r.clarifications.map((c) => `${c.operationIndex}:${c.field}:${c.reason}`);
+const draftOf = (r: ReturnType<typeof resolvePlan>, i: number) => {
+  const o = r.operations[i]!;
+  return o.kind === 'TRANSACTION' ? o.draft : null;
+};
+
+const purchase = (over: object = {}) =>
+  op({
+    intent: 'PURCHASE',
+    party: 'Om Dal Mill',
+    lines: [line({ quantity: '5', rate: '71', rateUnit: 'bori', godown: 'Godown 1' })],
+    ...over,
+  });
+
+describe('rates and units', () => {
+  it('J: ₹71 per bori on 20 kg bags is 5 × ₹71 = ₹355, stock 100 kg', () => {
+    const r = resolvePlan(
+      plan([
+        purchase({
+          lines: [
+            line({
+              quantity: '5',
+              unitSize: { quantity: '20', unit: 'kg' },
+              rate: '71',
+              rateUnit: 'bori',
+              godown: 'Godown 1',
+            }),
+          ],
+        }),
+      ]),
+      snapshot,
+    );
+    expect(asks(r)).toEqual([]);
+    const lines = draftOf(r, 0)!.lines;
+    expect(lines).toEqual([
+      {
+        itemId: 'chana',
+        godownId: 'g1',
+        quantity: '5',
+        unitId: 'bori',
+        unitSize: '20',
+        rate: '71',
+        rateUnitId: 'bori',
+      },
+    ]);
+    // The posting engine agrees: ₹355 and 100 kg (not ₹177.50 from the usual 40 kg bori).
+    const catalog: PostingCatalog = {
+      items: new Map(
+        snapshot.items.map((i) => [i.id, { ...buildItemUnitFactors(i), isActive: true }]),
+      ),
+      godownIds: new Set(['g1', 'g2']),
+      parties: new Map([['omDalMill', { id: 'omDalMill', name: 'Om Dal Mill', type: 'SUPPLIER' }]]),
+    };
+    const posting = buildPostingPlan(
+      { type: 'PURCHASE', partyId: 'omDalMill', lines: lines as never },
+      catalog,
+    );
+    expect(posting.totalAmount.toFixed(2)).toBe('355.00');
+    expect(posting.lines[0]!.quantityBase.toFixed(3)).toBe('100.000');
+  });
+
+  it('K: a rate per kg is charged on the kilograms', () => {
+    const r = resolvePlan(
+      plan([
+        purchase({ lines: [line({ quantity: '5', rate: '62', rateUnit: 'kilo', godown: 'G1' })] }),
+      ]),
+      snapshot,
+    );
+    expect(draftOf(r, 0)!.lines).toEqual([
+      expect.objectContaining({ quantity: '5', unitId: 'bori', rate: '62', rateUnitId: 'kg' }),
+    ]);
+  });
+
+  it('L: asks when the price unit of a bag quantity is not said, then uses the answer', () => {
+    const x = plan([purchase({ lines: [line({ quantity: '5', rate: '71', godown: 'G1' })] })]);
+    const r = resolvePlan(x, snapshot);
+    expect(asks(r)).toEqual(['0:rate:AMBIGUOUS']);
+    expect(r.clarifications[0]!.options[0]).toEqual({ id: 'bori', label: 'bori' }); // spoken unit first
+    const answered = resolvePlan(x, snapshot, {
+      operations: [{ lines: [{ rateUnitId: 'bori' }] }],
+    });
+    expect(asks(answered)).toEqual([]);
+    expect(draftOf(answered, 0)!.lines).toEqual([
+      expect.objectContaining({ rate: '71', rateUnitId: 'bori' }),
+    ]);
+  });
+
+  it('a price for kilograms spoken in kg needs no question', () => {
+    const r = resolvePlan(
+      plan([
+        purchase({ lines: [line({ quantity: '50', unit: 'kilo', rate: '62', godown: 'G1' })] }),
+      ]),
+      snapshot,
+    );
+    expect(asks(r)).toEqual([]);
+  });
+});
+
+describe('godown allocations', () => {
+  const split = (allocations: object[], quantity = '5') =>
+    plan([
+      purchase({
+        lines: [line({ quantity, rate: '71', rateUnit: 'bori', godown: null, allocations })],
+      }),
+    ]);
+
+  it('C: one purchase split 3 bori to G2 and 2 bori to G1 becomes two lines', () => {
+    const r = resolvePlan(
+      split([
+        { quantity: '3', godown: 'Godown 2' },
+        { quantity: '2', godown: 'Godown 1' },
+      ]),
+      snapshot,
+    );
+    expect(asks(r)).toEqual([]);
+    expect(
+      (draftOf(r, 0)!.lines as { godownId: string; quantity: string }[]).map((l) => [
+        l.godownId,
+        l.quantity,
+      ]),
+    ).toEqual([
+      ['g2', '3'],
+      ['g1', '2'],
+    ]);
+  });
+
+  it('N: a split that does not add up to the quantity is questioned, not posted', () => {
+    const r = resolvePlan(
+      split([
+        { quantity: '3', godown: 'Godown 2' },
+        { quantity: '3', godown: 'Godown 1' },
+      ]),
+      snapshot,
+    );
+    expect(asks(r)).toEqual(['0:allocation:MISMATCH']);
+    expect(r.clarifications[0]!.params).toEqual({ allocated: '6', quantity: '5' });
+  });
+
+  it('asks per allocation when its godown is unknown', () => {
+    const r = resolvePlan(
+      split([
+        { quantity: '3', godown: 'Godown 7' },
+        { quantity: '2', godown: 'Godown 1' },
+      ]),
+      snapshot,
+    );
+    expect(r.clarifications.map((c) => [c.field, c.reason, c.allocationIndex])).toEqual([
+      ['godown', 'NOT_FOUND', 0],
+    ]);
+  });
+});
+
+describe('several operations in one command', () => {
+  const exact = () =>
+    plan(
+      [
+        op({
+          intent: 'PURCHASE',
+          party: 'रमेश',
+          lines: [
+            line({
+              item: 'चने',
+              quantity: '5',
+              unit: 'बोरी',
+              unitSize: { quantity: '20', unit: 'kg' },
+              rate: '71',
+              rateUnit: 'बोरी',
+              allocations: [
+                { quantity: '3', godown: 'Godown 2' },
+                { quantity: '2', godown: 'Godown 1' },
+              ],
+            }),
+          ],
+          payment: { status: 'NOT_MENTIONED', amount: null, mode: null },
+        }),
+        op({ party: 'अद्विक', lines: [line({ quantity: '1', rate: '85', godown: 'Godown 2' })] }),
+        op({ party: 'Akshat', lines: [line({ quantity: '2', rate: '95', godown: 'Godown 1' })] }),
+      ],
+      'PROFIT',
+    );
+
+  it('D/E/F: purchase from a new supplier and sales to new customers, all resolved', () => {
+    const r = resolvePlan(exact(), snapshot);
+    // "रमेश" only matches Ramesh Kirana, a CUSTOMER: for a purchase that is asked, not used.
+    expect(asks(r)).toEqual(['0:party:OTHER_ROLE']);
+    expect(r.clarifications[0]!.options[0]!.id).toBe('__new_party__');
+    expect(r.clarifications[0]!.options.map((o) => o.id)).not.toContain('rameshKirana');
+
+    // The user chooses "add Ramesh as a new supplier".
+    const ok = resolvePlan(exact(), snapshot, { operations: [{ newParty: true }] });
+    expect(asks(ok)).toEqual([]);
+    expect(ok.question).toBe('PROFIT');
+    expect(ok.newParties).toEqual([
+      { ref: 'p1', name: 'Ramesh', type: 'SUPPLIER', aliases: ['रमेश'] },
+      { ref: 'p2', name: 'Advik', type: 'CUSTOMER', aliases: ['अद्विक'] },
+      { ref: 'p3', name: 'Akshat', type: 'CUSTOMER', aliases: [] },
+    ]);
+    expect([0, 1, 2].map((i) => draftOf(ok, i)!.partyId)).toEqual(['new:p1', 'new:p2', 'new:p3']);
+    // Sales reuse the purchase's 20 kg bag and per-bori price.
+    expect(draftOf(ok, 1)!.lines).toEqual([
+      {
+        itemId: 'chana',
+        godownId: 'g2',
+        quantity: '1',
+        unitId: 'bori',
+        unitSize: '20',
+        rate: '85',
+        rateUnitId: 'bori',
+      },
+    ]);
+    expect(draftOf(ok, 2)!.lines).toEqual([
+      {
+        itemId: 'chana',
+        godownId: 'g1',
+        quantity: '2',
+        unitId: 'bori',
+        unitSize: '20',
+        rate: '95',
+        rateUnitId: 'bori',
+      },
+    ]);
+    expect(ok.warnings.map((w) => `${w.operationIndex}:${w.code}`)).toEqual(
+      expect.arrayContaining(['1:UNIT_SIZE_REUSED', '1:RATE_UNIT_FROM_COMMAND', '0:NEW_PARTY']),
+    );
+  });
+
+  it('lets the user rename a proposed party before it is created', () => {
+    const r = resolvePlan(exact(), snapshot, {
+      operations: [{ newParty: true, newPartyName: 'Ramesh Kisan' }],
+    });
+    expect(r.newParties[0]).toMatchObject({ name: 'Ramesh Kisan', type: 'SUPPLIER' });
+  });
+
+  it('G: existing parties are still matched (Hindi or English), never duplicated', () => {
+    const r = resolvePlan(
+      plan([
+        purchase({ party: 'ओम दाल मिल' }),
+        op({
+          party: 'शर्मा किराना स्टोर',
+          lines: [line({ quantity: '1', rate: '85', godown: 'G1' })],
+        }),
+      ]),
+      snapshot,
+    );
+    expect(asks(r)).toEqual([]);
+    expect(r.newParties).toEqual([]);
+    expect([draftOf(r, 0)!.partyId, draftOf(r, 1)!.partyId]).toEqual(['omDalMill', 'sharma']);
+  });
+
+  it('a party named twice in one command is one new party, BOTH if it buys and sells', () => {
+    const r = resolvePlan(
+      plan([
+        purchase({ party: 'Advik' }),
+        op({ party: 'अद्विक', lines: [line({ quantity: '1', rate: '85', godown: 'G1' })] }),
+      ]),
+      snapshot,
+    );
+    expect(r.newParties).toEqual([{ ref: 'p1', name: 'Advik', type: 'BOTH', aliases: ['अद्विक'] }]);
+    expect([draftOf(r, 0)!.partyId, draftOf(r, 1)!.partyId]).toEqual(['new:p1', 'new:p1']);
+  });
+
+  it('I: a misspelling still matches; a merely similar name is asked about, never chosen', () => {
+    const sale = (party: string) =>
+      resolvePlan(
+        plan([
+          op({
+            party,
+            lines: [line({ quantity: '1', rate: '85', rateUnit: 'bori', godown: 'G1' })],
+          }),
+        ]),
+        snapshot,
+      );
+    // Spelling slips in every word, same consonants: confident.
+    expect(draftOf(sale('Sharma Kirna Stor'), 0)!.partyId).toBe('sharma');
+    // "Sharka" is one letter from "Sharma" but a different sound: suggested, not picked.
+    const similar = sale('Sharka Kirana Store');
+    expect(asks(similar)).toEqual(['0:party:NOT_FOUND']);
+    expect(similar.clarifications[0]!.options.slice(0, 2).map((o) => o.id)).toEqual([
+      '__new_party__',
+      'sharma',
+    ]);
+    expect(similar.newParties).toEqual([]);
+  });
+
+  it('Section 10: separate Hinglish commands with katta', () => {
+    const buy = resolvePlan(
+      plan([
+        purchase({
+          party: 'Ramesh',
+          lines: [
+            line({
+              quantity: '5',
+              unit: 'katta',
+              allocations: [
+                { quantity: '3', godown: 'G2' },
+                { quantity: '2', godown: 'G1' },
+              ],
+            }),
+          ],
+        }),
+      ]),
+      snapshot,
+      { operations: [{ newParty: true }] },
+    );
+    // No price was said: asked, never invented.
+    expect(asks(buy)).toEqual(['0:rate:MISSING']);
+    const sell = resolvePlan(
+      plan([
+        op({
+          party: 'Advik',
+          lines: [
+            line({
+              quantity: '1',
+              unit: 'katta',
+              godown: 'Godown 2',
+              rate: '85',
+              rateUnit: 'katta',
+            }),
+          ],
+        }),
+      ]),
+      snapshot,
+    );
+    expect(asks(sell)).toEqual([]);
+    expect(sell.newParties[0]).toMatchObject({ name: 'Advik', type: 'CUSTOMER' });
+    const question = resolvePlan(plan([], 'PROFIT'), snapshot);
+    expect(question.operations).toEqual([]);
+    expect(question.question).toBe('PROFIT');
+  });
+
+  it('S: a single ordinary command resolves exactly as before', () => {
+    const r = resolvePlan(
+      aiPlanSchema.parse({ operations: [purchase()], question: 'NONE', unclear: [] }),
+      snapshot,
+    );
+    expect(asks(r)).toEqual([]);
+    expect(r.newParties).toEqual([]);
+    expect(draftOf(r, 0)).toMatchObject({ type: 'PURCHASE', partyId: 'omDalMill' });
+  });
+});
+
+describe('R: gross profit', () => {
+  const cost = purchaseCost(
+    [
+      { quantityBase: dec('60'), amount: dec('213') },
+      { quantityBase: dec('40'), amount: dec('142') },
+    ],
+    'step 1',
+  )!;
+
+  it('costs sold goods at the latest purchase cost per kg', () => {
+    expect(cost.costPerBase.toString()).toBe('3.55');
+    const p = grossProfit([
+      { itemId: 'chana', quantityBase: dec('20'), amount: dec('85'), cost },
+      { itemId: 'chana', quantityBase: dec('40'), amount: dec('190'), cost },
+    ]);
+    expect(p.revenue.toFixed(2)).toBe('275.00');
+    expect(p.costOfGoodsSold.toFixed(2)).toBe('213.00');
+    expect(p.grossProfit?.toFixed(2)).toBe('62.00');
+    expect(p.complete).toBe(true);
+  });
+
+  it('reports missing cost instead of guessing a profit', () => {
+    const p = grossProfit([
+      { itemId: 'chana', quantityBase: dec('20'), amount: dec('85'), cost },
+      { itemId: 'cheeni', quantityBase: dec('50'), amount: dec('2000'), cost: null },
+    ]);
+    expect(p.grossProfit).toBeNull();
+    expect(p.complete).toBe(false);
+    expect(p.missingCostItemIds).toEqual(['cheeni']);
+    expect(p.profitOnCostedSales.toFixed(2)).toBe('14.00'); // 85 − 20 × 3.55
+  });
+});

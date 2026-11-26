@@ -130,9 +130,27 @@ export function aggregateStockDeltas(movements: readonly PlannedMovement[]): Sto
 
 type TradeLineInput = Extract<ParsedTransactionInput, { type: 'SALE' }>['lines'][number];
 
+/**
+ * The item's conversions with this line's own bag size, if one was stated: 5 bori of 20 kg
+ * are 100 kg even when a bori of this product is usually 40 kg. The base unit cannot be resized.
+ */
+export function lineFactors(
+  item: ItemUnitFactors,
+  unitId: string,
+  unitSize: string | undefined,
+): ItemUnitFactors {
+  if (unitSize === undefined) return item;
+  const size = dec(unitSize);
+  if (unitId === item.baseUnitId) {
+    if (!size.eq(1)) fail(`The base unit of "${item.itemName}" cannot have another size`);
+    return item;
+  }
+  return { ...item, factors: new Map([...item.factors, [unitId, size]]) };
+}
+
 function planTradeLines(catalog: PostingCatalog, lines: readonly TradeLineInput[]): PlannedLine[] {
   return lines.map((line, index) => {
-    const item = requireItem(catalog, line.itemId);
+    const item = lineFactors(requireItem(catalog, line.itemId), line.unitId, line.unitSize);
     requireGodown(catalog, line.godownId);
     const quantity = dec(line.quantity);
     const rate = dec(line.rate);
@@ -253,7 +271,7 @@ export function buildPostingPlan(
 
     case 'STOCK_TRANSFER': {
       const lines: PlannedLine[] = input.lines.map((line, index) => {
-        const item = requireItem(catalog, line.itemId);
+        const item = lineFactors(requireItem(catalog, line.itemId), line.unitId, line.unitSize);
         requireGodown(catalog, line.fromGodownId);
         requireGodown(catalog, line.toGodownId);
         const quantity = dec(line.quantity);

@@ -29,9 +29,12 @@ export function DraftEditor({
   busy,
   onPreview,
   onCancel,
+  extraParties = [],
 }: {
   initial: PostTransactionInput;
   busy: boolean;
+  /** Parties proposed in this plan but not created yet ("new:p1"). */
+  extraParties?: { id: string; name: string }[];
   onPreview: (draft: PostTransactionInput) => void;
   onCancel: () => void;
 }) {
@@ -67,6 +70,12 @@ export function DraftEditor({
     const out: Record<string, unknown> = { ...draft };
     if (isTrade && (!payment?.amount || !payment.mode)) delete out.payment;
     if (!out.partyId) delete out.partyId;
+    if (Array.isArray(out.lines))
+      out.lines = (out.lines as Line[]).map((l) => {
+        if (l.unitSize?.trim()) return l;
+        const { unitSize: _unused, ...rest } = l;
+        return rest;
+      });
     onPreview(out as PostTransactionInput);
   };
 
@@ -94,6 +103,11 @@ export function DraftEditor({
               <option value="">
                 {draft.type === 'SALE' ? t('preview.walkIn') : t('common.choose')}
               </option>
+              {extraParties.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name} ({t('plan.newBadge')})
+                </option>
+              ))}
               {c.parties
                 .filter((p) => roles.includes(p.type))
                 .map((p) => (
@@ -174,6 +188,16 @@ export function DraftEditor({
                 ))}
               </select>
             </Field>
+            {line.unitSize !== undefined && (
+              <Field label={t('preview.unitSize')}>
+                <input
+                  className={inputCls}
+                  inputMode="decimal"
+                  value={line.unitSize ?? ''}
+                  onChange={(e) => setLine(i, 'unitSize', e.target.value)}
+                />
+              </Field>
+            )}
             {isTrade && (
               <>
                 <Field label={t('preview.rate')}>

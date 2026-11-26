@@ -17,6 +17,7 @@ import { healthRouter } from './modules/health/health.routes.js';
 import { inventoryRouter } from './modules/inventory/inventory.routes.js';
 import { ledgerRouter } from './modules/ledger/ledger.routes.js';
 import type { TransactionExtractor } from './modules/voice/extractor.js';
+import { plansRouter } from './modules/plans/plans.routes.js';
 import { voiceRouter } from './modules/voice/voice.routes.js';
 import {
   transactionsRouter,
@@ -55,6 +56,7 @@ const PROTECTED_PREFIXES = [
   '/purchases',
   '/payments',
   '/transfers',
+  '/plans',
   '/inventory',
   '/dashboard',
   '/voice',
@@ -137,6 +139,7 @@ export function createApp({
     transactionWorkflowRouter(db, auth.jwtSecret, ['PAYMENT_IN', 'PAYMENT_OUT']),
   );
   api.use('/transfers', transactionWorkflowRouter(db, auth.jwtSecret, ['STOCK_TRANSFER']));
+  api.use('/plans', plansRouter(db, auth.jwtSecret));
   api.use('/inventory', inventoryRouter(db));
   api.use('/dashboard', dashboardRouter(db));
   api.use('/audits', auditsRouter(db));

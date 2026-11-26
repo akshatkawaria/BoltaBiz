@@ -1,4 +1,4 @@
-import type { VoiceAnswers } from '@boltabiz/shared';
+import type { VoicePlanAnswers } from '@boltabiz/shared';
 import { useState, type FormEvent, type KeyboardEvent } from 'react';
 import { post } from '../../api/http';
 import type { AuditView, VoiceResult } from '../../api/types';
@@ -25,7 +25,7 @@ export function VoiceCount({
   const { t } = useI18n();
   const [text, setText] = useState('');
   const [result, setResult] = useState<VoiceResult | null>(null);
-  const [answers, setAnswers] = useState<VoiceAnswers>({});
+  const [answers, setAnswers] = useState<VoicePlanAnswers>({ operations: [] });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const context = { godownId: audit.godown.id };
@@ -45,7 +45,7 @@ export function VoiceCount({
   const submit = (e?: FormEvent) => {
     e?.preventDefault();
     if (text.trim().length >= 2 && !busy) {
-      setAnswers({});
+      setAnswers({ operations: [] });
       void interpret({ text: text.trim() });
     }
   };

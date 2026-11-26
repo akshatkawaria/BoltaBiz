@@ -387,14 +387,16 @@ describe('Hindi party names', () => {
     expect(await db.party.count()).toBe(partiesBefore); // no party created
   });
 
-  it('asks instead of guessing when the Hindi name matches no party', async () => {
+  it('proposes an unknown Hindi name as a new party, created only on confirm', async () => {
     const partiesBefore = await db.party.count();
     const d = (await interpret({ text: HINDI_UNKNOWN })).body.data;
-    expect(d.status).toBe('NEEDS_CLARIFICATION');
-    expect(d.clarifications).toEqual([
-      expect.objectContaining({ field: 'party', reason: 'NOT_FOUND', mention: 'अग्रवाल ब्रदर्स' }),
-    ]);
+    // Not matched to anyone else; shown as a new customer in the plan preview.
+    expect(d.status).toBe('READY');
     expect(d.preview).toBeUndefined();
-    expect(await db.party.count()).toBe(partiesBefore);
+    expect(d.plan.newParties).toEqual([
+      { ref: 'p1', name: 'Agraval Brothers', type: 'CUSTOMER', aliases: ['अग्रवाल ब्रदर्स'] },
+    ]);
+    expect(d.plan.operations[0].party).toMatchObject({ isNew: true, name: 'Agraval Brothers' });
+    expect(await db.party.count()).toBe(partiesBefore); // nothing created by a preview
   });
 });

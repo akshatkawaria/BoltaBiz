@@ -1,7 +1,7 @@
-import type { PostTransactionInput, VoiceAnswers } from '@boltabiz/shared';
+import type { PostTransactionInput, VoicePlanAnswers } from '@boltabiz/shared';
 import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { post } from '../../api/http';
-import type { VoiceResult } from '../../api/types';
+import type { PlanPosted, VoiceResult } from '../../api/types';
 import { hrefFor } from '../../app/routes';
 import { Icon } from '../../components/icons';
 import {
@@ -18,6 +18,7 @@ import { formatMoney } from '../../lib/format';
 import { useI18n } from '../../lib/i18n/useI18n';
 import { ClarificationForm } from './ClarificationForm';
 import { DraftEditor } from './DraftEditor';
+import { PlanPreviewPanel, ProfitBlock } from './PlanPreview';
 import { PreviewPanel, type Posted } from './PreviewPanel';
 import { StockCountCard } from './StockCountCard';
 import { WisprGuide } from './WisprGuide';
@@ -35,8 +36,9 @@ const EXAMPLES = [
 
 type Phase =
   | { kind: 'idle' }
-  | { kind: 'result'; result: VoiceResult; answers: VoiceAnswers }
+  | { kind: 'result'; result: VoiceResult; answers: VoicePlanAnswers }
   | { kind: 'posted'; posted: Posted }
+  | { kind: 'planPosted'; posted: PlanPosted }
   | { kind: 'manual'; draft: PostTransactionInput }
   | { kind: 'manualPreview'; preview: Preview };
 
@@ -71,12 +73,16 @@ export function VoicePage() {
   const [error, setError] = useState<unknown>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
-  async function interpret(body: { text: string; extraction?: unknown; answers?: VoiceAnswers }) {
+  async function interpret(body: {
+    text: string;
+    extraction?: unknown;
+    answers?: VoicePlanAnswers;
+  }) {
     setBusy(true);
     setError(null);
     try {
       const result = (await post<VoiceResult>('/voice/interpret', body)).data;
-      setPhase({ kind: 'result', result, answers: body.answers ?? {} });
+      setPhase({ kind: 'result', result, answers: body.answers ?? { operations: [] } });
     } catch (e) {
       setError(e);
     } finally {
@@ -149,7 +155,8 @@ export function VoicePage() {
             onChange={(e) => {
               setText(e.target.value);
               // New words mean a new command: never leave an old preview confirmable under it.
-              if (phase.kind === 'result' || phase.kind === 'posted') setPhase({ kind: 'idle' });
+              if (phase.kind === 'result' || phase.kind === 'posted' || phase.kind === 'planPosted')
+                setPhase({ kind: 'idle' });
             }}
             onKeyDown={onKeyDown}
             placeholder={t('voice.placeholder')}
@@ -237,7 +244,8 @@ export function VoicePage() {
             <ClarificationForm
               key={JSON.stringify(result.clarifications)}
               clarifications={result.clarifications}
-              previous={phase.kind === 'result' ? phase.answers : {}}
+              previous={phase.kind === 'result' ? phase.answers : { operations: [] }}
+              steps={result.operationCount}
               busy={busy}
               onSubmit={(answers) =>
                 void interpret({ text: result.text, extraction: result.extraction, answers })
@@ -253,6 +261,37 @@ export function VoicePage() {
               onPosted={onPosted}
               onCancel={reset}
             />
+          )}
+
+          {result.status === 'READY' && result.plan && (
+            <PlanPreviewPanel
+              key={result.plan.confirm?.previewToken ?? JSON.stringify(result.plan.input)}
+              initial={result.plan}
+              resolverWarnings={result.warnings}
+              showProfit={result.question === 'PROFIT'}
+              onPosted={(posted) => {
+                setText('');
+                setPhase({ kind: 'planPosted', posted });
+              }}
+              onCancel={reset}
+            />
+          )}
+
+          {result.status === 'ANSWER' && result.answer && (
+            <Card
+              title={t('plan.profitToday', { day: result.answer.report.period?.day ?? '' })}
+              icon="rupee"
+            >
+              {result.answer.report.lines.length === 0 ? (
+                <p className="text-sm text-stone-600">{t('plan.noSales')}</p>
+              ) : (
+                <ProfitBlock
+                  figures={result.answer.report}
+                  revenue={result.answer.report.revenue}
+                  purchases={result.answer.report.purchases}
+                />
+              )}
+            </Card>
           )}
 
           {result.status === 'STOCK_COUNT' && result.stockCount && (
@@ -303,6 +342,57 @@ export function VoicePage() {
                 {t(`type.${type}`)}
               </Button>
             ))}
+          </div>
+        </Card>
+      )}
+
+      {phase.kind === 'planPosted' && (
+        <Card className="border-brand-100 bg-brand-50/40">
+          <div role="status" className="flex flex-col gap-3">
+            <div className="flex items-center gap-3">
+              <IconChip name="checkCircle" tone="green" size="lg" />
+              <div>
+                <div className="text-brand-800 text-lg font-bold">
+                  {t('plan.posted', { n: phase.posted.transactions.length })}
+                </div>
+                {phase.posted.replayed && (
+                  <div className="text-sm text-stone-600">{t('preview.replayed')}</div>
+                )}
+              </div>
+            </div>
+            <ul className="flex flex-col gap-1.5 text-sm text-stone-700">
+              {phase.posted.transactions.map((tx) => (
+                <li key={tx.id} className="flex flex-wrap items-center gap-2">
+                  <Badge tone={TXN_STYLE[tx.type].tone}>{t(`type.${tx.type}`)}</Badge>
+                  <span className="text-xs text-stone-500">
+                    {t('history.voucher', { no: tx.voucherNo })}
+                  </span>
+                  {tx.party?.name}
+                  {tx.totalAmount !== '0.00' && (
+                    <span className="font-semibold">{formatMoney(tx.totalAmount)}</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {phase.posted.profit.lines.length > 0 && (
+              <ProfitBlock
+                figures={phase.posted.profit}
+                revenue={phase.posted.profit.revenue}
+                purchases={phase.posted.profit.purchases}
+              />
+            )}
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={reset}>
+                <Icon name="mic" size={16} />
+                {t('voice.newCommand')}
+              </Button>
+              <a
+                href={hrefFor('history')}
+                className="text-brand-700 inline-flex items-center px-2 text-sm font-medium underline"
+              >
+                {t('nav.history')}
+              </a>
+            </div>
           </div>
         </Card>
       )}

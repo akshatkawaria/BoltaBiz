@@ -1,19 +1,27 @@
 import {
+  NEW_PARTY_OPTION,
+  NEW_PARTY_REF_PREFIX,
   postTransactionInputSchema,
+  toAiPlan,
   type AiExtraction,
   type AiLine,
+  type AiOperation,
+  type AiPlan,
   type ClarificationField,
   type ClarificationReason,
   type PaymentModeInput,
   type PostTransactionInput,
   type voiceAnswersSchema,
+  type voicePlanAnswersSchema,
 } from '@boltabiz/shared';
 import type { z } from 'zod';
-import { dec, roundMoney, roundQty, type Dec } from '../../domain/decimal.js';
+import { dec, roundMoney, roundQty, sum, type Dec } from '../../domain/decimal.js';
 import {
   matchByName,
   matchGodown,
   matchPartyName,
+  partyNameFromMention,
+  type Candidate,
   type MatchResult,
 } from '../../domain/matching.js';
 import { buildPostingPlan, type PostingCatalog } from '../../domain/posting.js';
@@ -41,38 +49,51 @@ export type Option = { id: string; label: string };
 export type Clarification = {
   field: ClarificationField;
   reason: ClarificationReason;
+  /** Which operation of a multi-step command this is about (0-based). */
+  operationIndex?: number;
   lineIndex?: number;
+  /** Which godown split of the line ("3 bori G2 mein") this is about. */
+  allocationIndex?: number;
   /** What the user said, if anything. */
   mention?: string | null;
   /** English explanation for API users; the UI shows its own localized text. */
   message: string;
   options: Option[];
+  /** Values for a localized message in the UI. */
+  params?: Record<string, string>;
 };
 
 export type ResolutionWarning = {
   code:
     | 'PAYMENT_NOT_MENTIONED'
     | 'RATE_UNIT_ASSUMED'
+    | 'RATE_UNIT_FROM_COMMAND'
     | 'RATE_FROM_TOTAL'
     | 'UNIT_SIZE_APPLIED'
+    | 'UNIT_SIZE_REUSED'
+    | 'NEW_PARTY'
     | 'TOTAL_MISMATCH';
   message: string;
+  operationIndex?: number;
   lineIndex?: number;
   /** Values for a localized message in the UI. */
   params?: Record<string, string>;
 };
 
 export type Answers = z.output<typeof voiceAnswersSchema>;
+export type PlanAnswers = z.output<typeof voicePlanAnswersSchema>;
 
 /** Defaults from the screen in use, e.g. the godown being audited. Only fills gaps. */
 export type ResolveContext = { godownId?: string | undefined };
+
+type TransactionKind = 'PURCHASE' | 'SALE' | 'PAYMENT_IN' | 'PAYMENT_OUT' | 'STOCK_TRANSFER';
 
 export type Resolution =
   | { kind: 'UNSUPPORTED'; message: string }
   | {
       kind: 'TRANSACTION';
-      type: 'PURCHASE' | 'SALE' | 'PAYMENT_IN' | 'PAYMENT_OUT' | 'STOCK_TRANSFER';
-      /** Complete only when `clarifications` is empty. */
+      type: TransactionKind;
+      /** Complete only when `clarifications` is empty. `partyId` may be "new:<ref>". */
       draft: Record<string, unknown>;
       clarifications: Clarification[];
       warnings: ResolutionWarning[];
@@ -83,11 +104,29 @@ export type Resolution =
       clarifications: Clarification[];
     };
 
+/** A party to be created when the user confirms. Never written before that. */
+export type NewPartyDraft = { ref: string; name: string; type: PartyType; aliases: string[] };
+
+export type PlanResolution = {
+  operations: (Resolution & { index: number; intent: AiOperation['intent'] })[];
+  newParties: NewPartyDraft[];
+  question: AiPlan['question'];
+  /** All operations' questions, each tagged with its operationIndex. */
+  clarifications: Clarification[];
+  warnings: ResolutionWarning[];
+};
+
 const ROLE: Record<string, PartyType[]> = {
   SALE: ['CUSTOMER', 'BOTH'],
   PURCHASE: ['SUPPLIER', 'BOTH'],
   PAYMENT_IN: ['CUSTOMER', 'BOTH'],
   PAYMENT_OUT: ['SUPPLIER', 'BOTH'],
+};
+const NEW_ROLE: Record<string, PartyType> = {
+  SALE: 'CUSTOMER',
+  PAYMENT_IN: 'CUSTOMER',
+  PURCHASE: 'SUPPLIER',
+  PAYMENT_OUT: 'SUPPLIER',
 };
 
 const MODE_OPTIONS: Option[] = [
@@ -96,25 +135,61 @@ const MODE_OPTIONS: Option[] = [
   { id: 'BANK', label: 'Bank' },
 ];
 
-/** Resolves AI mentions to this business's records, asking instead of guessing. */
+/**
+ * State shared by the operations of one command: parties proposed earlier in it, bag sizes
+ * and price units stated for a product ("har bori 20 kg", "bori ka price 71") so later
+ * operations about the same goods use them too.
+ */
+export class PlanState {
+  readonly newParties: NewPartyDraft[] = [];
+  /** itemId:unitId → base units in one such bag, as stated in this command. */
+  readonly bagSizes = new Map<string, Dec>();
+  /** itemId → the price unit explicitly stated for it in this command. */
+  readonly rateUnits = new Map<string, string>();
+
+  /** Adds (or reuses) a proposed party; a name used as both customer and supplier is BOTH. */
+  proposeParty(name: string, type: PartyType, alias: string | null): NewPartyDraft {
+    const existing = this.newParties.find((p) => p.name.toLowerCase() === name.toLowerCase());
+    if (existing) {
+      if (existing.type !== type) existing.type = 'BOTH';
+      if (alias && !existing.aliases.includes(alias)) existing.aliases.push(alias);
+      return existing;
+    }
+    const draft: NewPartyDraft = {
+      ref: `p${this.newParties.length + 1}`,
+      name,
+      type,
+      aliases: alias ? [alias] : [],
+    };
+    this.newParties.push(draft);
+    return draft;
+  }
+}
+
+/** Resolves a single-operation extraction (the original format). */
 export function resolveExtraction(
   extraction: AiExtraction,
   snapshot: CatalogSnapshot,
   answers: Answers = {},
   context: ResolveContext = {},
+  plan: PlanState = new PlanState(),
 ): Resolution {
-  const r = new Resolver(snapshot, answers, context);
-  switch (extraction.intent) {
+  const r = new Resolver(snapshot, answers, context, plan, 0);
+  return resolveOperation(r, extraction);
+}
+
+function resolveOperation(r: Resolver, x: AiOperation): Resolution {
+  switch (x.intent) {
     case 'SALE':
     case 'PURCHASE':
-      return r.trade(extraction.intent, extraction);
+      return r.trade(x.intent, x);
     case 'PAYMENT_IN':
     case 'PAYMENT_OUT':
-      return r.payment(extraction.intent, extraction);
+      return r.payment(x.intent, x);
     case 'STOCK_TRANSFER':
-      return r.transfer(extraction);
+      return r.transfer(x);
     case 'STOCK_COUNT':
-      return r.count(extraction);
+      return r.count(x);
     default:
       return {
         kind: 'UNSUPPORTED',
@@ -123,6 +198,58 @@ export function resolveExtraction(
       };
   }
 }
+
+/** Normalizes answers in either format to one entry per operation. */
+export function answersByOperation(answers: PlanAnswers | Answers | undefined): Answers[] {
+  if (!answers) return [];
+  return 'operations' in answers ? answers.operations : [answers];
+}
+
+/**
+ * Resolves every operation of a dictated command, in order. Later operations see what earlier
+ * ones established (new parties, bag sizes, price units). Nothing is written.
+ */
+export function resolvePlan(
+  aiPlan: AiPlan | AiExtraction,
+  snapshot: CatalogSnapshot,
+  answers?: PlanAnswers | Answers,
+  context: ResolveContext = {},
+): PlanResolution {
+  const plan = toAiPlan(aiPlan);
+  const byOp = answersByOperation(answers);
+  const state = new PlanState();
+  const operations = plan.operations.map((op, index) => {
+    const r = new Resolver(snapshot, byOp[index] ?? {}, context, state, index);
+    return { ...resolveOperation(r, op), index, intent: op.intent };
+  });
+  const clarifications = operations.flatMap((o) =>
+    'clarifications' in o ? o.clarifications.map((c) => ({ ...c, operationIndex: o.index })) : [],
+  );
+  const warnings = operations.flatMap((o) =>
+    o.kind === 'TRANSACTION' ? o.warnings.map((w) => ({ ...w, operationIndex: o.index })) : [],
+  );
+  // Only parties still referenced by an operation are proposed.
+  const used = new Set(
+    operations.flatMap((o) =>
+      o.kind === 'TRANSACTION' && typeof o.draft.partyId === 'string' ? [o.draft.partyId] : [],
+    ),
+  );
+  return {
+    operations,
+    newParties: state.newParties.filter((p) => used.has(`${NEW_PARTY_REF_PREFIX}${p.ref}`)),
+    question: plan.question,
+    clarifications,
+    warnings,
+  };
+}
+
+type Item = CatalogSnapshot['items'][number];
+type QuantityAndUnit = {
+  quantity: Dec;
+  unitId: string;
+  /** Base units per one `unitId` for these goods, when not the configured size. */
+  unitSize: Dec | null;
+};
 
 class Resolver {
   readonly clarifications: Clarification[] = [];
@@ -134,7 +261,9 @@ class Resolver {
   constructor(
     private readonly s: CatalogSnapshot,
     private readonly answers: Answers,
-    private readonly context: ResolveContext = {},
+    private readonly context: ResolveContext,
+    private readonly plan: PlanState,
+    private readonly operationIndex: number,
   ) {
     this.items = s.items.filter((i) => i.isActive);
     this.units = s.units;
@@ -149,6 +278,10 @@ class Resolver {
     return this.answers.lines?.[i] ?? {};
   }
 
+  private unitCode(unitId: string) {
+    return this.units.find((u) => u.id === unitId)?.code ?? '';
+  }
+
   // ───────────── entity resolution ─────────────
 
   private pick<T extends { id: string }>(
@@ -158,12 +291,14 @@ class Resolver {
     all: T[],
     label: (t: T) => string,
     lineIndex?: number,
+    allocationIndex?: number,
   ): T | null {
     if (!mention) {
       this.ask({
         field,
         reason: 'MISSING',
         lineIndex,
+        allocationIndex,
         mention,
         message: `Which ${field}?`,
         options: all.map((t) => ({ id: t.id, label: label(t) })),
@@ -181,20 +316,17 @@ class Resolver {
       m.kind === 'ambiguous'
         ? all.filter((t) => m.ids.includes(t.id))
         : [...all].sort((a, b) => rank(a) - rank(b));
-    const options = shown.map((t) => ({
-      id: t.id,
-      label: label(t),
-    }));
     this.ask({
       field,
       reason: m.kind === 'ambiguous' ? 'AMBIGUOUS' : 'NOT_FOUND',
       lineIndex,
+      allocationIndex,
       mention,
       message:
         m.kind === 'ambiguous'
           ? `"${mention}" matches more than one ${field}`
           : `No ${field} called "${mention}"`,
-      options,
+      options: shown.map((t) => ({ id: t.id, label: label(t) })),
     });
     return null;
   }
@@ -203,46 +335,156 @@ class Resolver {
     return id ? (list.find((t) => t.id === id) ?? null) : null;
   }
 
-  party(type: string, mention: string | null, required: boolean) {
+  /**
+   * The party for this operation: an existing one when the name matches confidently, a new one
+   * (created only on confirmation) when the name matches nobody, and a question otherwise.
+   * Returns the id to post with: an existing id, or "new:<ref>".
+   */
+  party(type: string, mention: string | null, required: boolean): { id: string } | null {
     const answered = this.byId(this.s.parties, this.answers.partyId);
     if (answered) return answered;
-    if (!mention && !required) return null;
     const roles = ROLE[type] ?? [];
+    const newRole = NEW_ROLE[type] ?? 'CUSTOMER';
+    if (this.answers.newParty && mention) {
+      const proposed = partyNameFromMention(mention);
+      return this.newParty(this.answers.newPartyName ?? proposed.name, newRole, proposed.alias);
+    }
+    if (!mention && !required) return null;
+
     const preferred = this.s.parties.filter((p) => roles.includes(p.type));
-    const candidates = (list: typeof preferred) =>
+    const others = this.s.parties.filter((p) => !roles.includes(p.type));
+    const candidates = (list: typeof preferred): Candidate[] =>
       list.map((p) => ({ id: p.id, names: [p.name, ...p.aliases] }));
-    // Payments may come from any party; prefer the usual role, then fall back to everyone.
-    const pool =
-      (type === 'PAYMENT_IN' || type === 'PAYMENT_OUT') &&
-      mention &&
-      matchPartyName(mention, candidates(preferred)).kind === 'none'
-        ? this.s.parties
-        : preferred;
-    return this.pick(
-      'party',
+    const label = (p: (typeof preferred)[number]) => p.name;
+
+    if (!mention) {
+      this.ask({
+        field: 'party',
+        reason: 'MISSING',
+        mention,
+        message: 'Which party?',
+        options: preferred.map((p) => ({ id: p.id, label: label(p) })),
+      });
+      return null;
+    }
+
+    const proposed = partyNameFromMention(mention);
+    const newOption: Option = { id: NEW_PARTY_OPTION, label: proposed.name };
+    const isPayment = type === 'PAYMENT_IN' || type === 'PAYMENT_OUT';
+
+    const m = matchPartyName(mention, candidates(preferred));
+    if (m.kind === 'unique') return preferred.find((p) => p.id === m.id)!;
+    if (m.kind === 'ambiguous') {
+      this.ask({
+        field: 'party',
+        reason: 'AMBIGUOUS',
+        mention,
+        message: `"${mention}" matches more than one party`,
+        options: [
+          ...preferred
+            .filter((p) => m.ids.includes(p.id))
+            .map((p) => ({ id: p.id, label: label(p) })),
+          newOption,
+        ],
+        params: { name: proposed.name },
+      });
+      return null;
+    }
+
+    // Someone proposed earlier in this same command ("Advik ko becha … Advik ne paise diye").
+    const earlier = matchPartyName(
       mention,
-      (m) => matchPartyName(m, candidates(pool)),
-      pool,
-      (p) => p.name,
+      this.plan.newParties.map((p) => ({ id: p.ref, names: [p.name, ...p.aliases] })),
     );
+    if (earlier.kind === 'unique') {
+      const draft = this.plan.newParties.find((p) => p.ref === earlier.id)!;
+      return this.newParty(draft.name, newRole, proposed.alias);
+    }
+
+    // Payments may come from any party: a confident match with another role is fine.
+    const other = matchPartyName(mention, candidates(others));
+    if (isPayment && other.kind === 'unique') return others.find((p) => p.id === other.id)!;
+    if (isPayment && other.kind === 'ambiguous') {
+      this.ask({
+        field: 'party',
+        reason: 'AMBIGUOUS',
+        mention,
+        message: `"${mention}" matches more than one party`,
+        options: [
+          ...others
+            .filter((p) => other.ids.includes(p.id))
+            .map((p) => ({ id: p.id, label: label(p) })),
+          newOption,
+        ],
+        params: { name: proposed.name },
+      });
+      return null;
+    }
+
+    const suggested = m.suggestions ?? [];
+    if (suggested.length > 0 || other.kind !== 'none') {
+      const otherNames = this.s.parties
+        .filter((p) =>
+          other.kind === 'unique'
+            ? p.id === other.id
+            : other.kind === 'ambiguous'
+              ? other.ids.includes(p.id)
+              : false,
+        )
+        .map((p) => p.name);
+      const rank = (id: string) => {
+        const i = suggested.indexOf(id);
+        return i === -1 ? Number.MAX_SAFE_INTEGER : i;
+      };
+      this.ask({
+        field: 'party',
+        reason: suggested.length > 0 ? 'NOT_FOUND' : 'OTHER_ROLE',
+        mention,
+        message:
+          suggested.length > 0
+            ? `No party called "${mention}"; similar names exist`
+            : `"${mention}" is set up with another role (${otherNames.join(', ')})`,
+        options: [
+          newOption,
+          ...[...preferred]
+            .sort((a, b) => rank(a.id) - rank(b.id))
+            .map((p) => ({ id: p.id, label: label(p) })),
+        ],
+        params: { name: proposed.name, other: otherNames.join(', ') },
+      });
+      return null;
+    }
+
+    // Nobody by that name: propose a new party. It is shown in the preview and only
+    // created when the user confirms.
+    return this.newParty(proposed.name, newRole, proposed.alias);
+  }
+
+  private newParty(name: string, type: PartyType, alias: string | null): { id: string } {
+    const draft = this.plan.proposeParty(name, type, alias);
+    this.warnings.push({
+      code: 'NEW_PARTY',
+      params: { name: draft.name, type },
+      message: `"${draft.name}" is not in your parties; it will be added as a new ${type.toLowerCase()} when you confirm`,
+    });
+    return { id: `${NEW_PARTY_REF_PREFIX}${draft.ref}` };
   }
 
   item(line: AiLine, i: number) {
-    return (
-      this.byId(this.items, this.lineAnswer(i).itemId) ??
-      this.pick(
-        'item',
-        line.item,
-        (m) =>
-          matchByName(
-            m,
-            this.items.map((it) => ({ id: it.id, names: [it.name, it.nameHi, ...it.aliases] })),
-          ),
-        this.items,
-        (it) => it.name,
-        i,
-      )
-    );
+    const answered = this.byId(this.items, this.lineAnswer(i).itemId);
+    if (answered) return answered;
+    const candidates = this.items.map((it) => ({
+      id: it.id,
+      names: [it.name, it.nameHi, ...it.aliases],
+    }));
+    // Hindi inflects nouns: "chane ki kharidi" / "चने" is चना / chana.
+    const matchItem = (m: string): MatchResult => {
+      const direct = matchByName(m, candidates);
+      if (direct.kind !== 'none') return direct;
+      const base = m.replace(/e(?=\s|$)/g, 'a').replace(/े(?=\s|$)/g, 'ा');
+      return base === m ? direct : matchByName(base, candidates);
+    };
+    return this.pick('item', line.item, matchItem, this.items, (it) => it.name, i);
   }
 
   godown(
@@ -250,6 +492,7 @@ class Resolver {
     field: 'godown' | 'toGodown',
     answered: string | undefined,
     i: number,
+    allocationIndex?: number,
   ) {
     return (
       this.byId(this.godowns, answered) ??
@@ -260,6 +503,7 @@ class Resolver {
         this.godowns,
         (g) => `${g.code} · ${g.name}`,
         i,
+        allocationIndex,
       )
     );
   }
@@ -272,26 +516,31 @@ class Resolver {
     return m.kind === 'unique' ? this.units.find((u) => u.id === m.id)! : null;
   }
 
-  private itemUnitOptions(item: CatalogSnapshot['items'][number]): Option[] {
-    return item.units.map((iu) => {
-      const unit = this.units.find((u) => u.id === iu.unitId);
-      return { id: iu.unitId, label: unit ? unit.code : iu.unitId };
-    });
+  private itemUnitOptions(item: Item, first?: string): Option[] {
+    const options = item.units.map((iu) => ({ id: iu.unitId, label: this.unitCode(iu.unitId) }));
+    if (first && !options.some((o) => o.id === first))
+      options.unshift({ id: first, label: this.unitCode(first) });
+    return options.sort((a, b) => (a.id === first ? -1 : b.id === first ? 1 : 0));
   }
 
-  private factor(item: CatalogSnapshot['items'][number], unitId: string): Dec | null {
+  private factor(item: Item, unitId: string): Dec | null {
     const f = item.units.find((u) => u.unitId === unitId)?.factor;
     return f ? dec(f) : null;
   }
 
   /**
-   * Resolves the line's unit for this item. When the speaker states the bag size
-   * ("har bori 50 kilo") and it differs from the configured size, the quantity is converted to
-   * the base unit so stock is exact, and a warning explains it.
+   * The line's quantity and unit, exactly as spoken. When the speaker states a bag size
+   * ("har bori 20 kg") that differs from the product's usual one, the line keeps its bori and
+   * carries that size, so stock (5 × 20 kg) and a price per bori (5 × ₹71) are both right.
+   * A size stated earlier in the same command applies to later lines about the same bags.
    */
-  quantityAndUnit(item: CatalogSnapshot['items'][number], line: AiLine, i: number) {
+  quantityAndUnit(item: Item, line: AiLine, i: number): QuantityAndUnit | null {
     const ans = this.lineAnswer(i);
-    const quantityText = ans.quantity ?? line.quantity;
+    const allocated = line.allocations?.length
+      ? sum(line.allocations.flatMap((a) => (a.quantity ? [dec(a.quantity)] : [])))
+      : null;
+    const quantityText =
+      ans.quantity ?? line.quantity ?? (allocated?.gt(0) ? allocated.toString() : null);
     if (!quantityText)
       this.ask({ field: 'quantity', reason: 'MISSING', lineIndex: i, message: 'How much?' });
 
@@ -322,50 +571,58 @@ class Resolver {
       unitId = unit.id;
     }
     if (!quantityText) return null;
-    const spokenUnitId = unitId;
     const quantity = dec(quantityText);
+    const unitCode = this.unitCode(unitId);
+    const bagKey = `${item.id}:${unitId}`;
+    const configured = unitId === item.baseUnitId ? dec(1) : this.factor(item, unitId);
 
-    // Stated bag size takes precedence over the configured one.
+    let size: Dec | null = null;
+    let stated = false;
     if (!ans.unitId && line.unitSize?.quantity && line.unitSize.unit) {
       const sizeUnit = this.unitByMention(line.unitSize.unit);
-      const sizeFactor = sizeUnit ? this.factor(item, sizeUnit.id) : null;
+      const sizeFactor = sizeUnit
+        ? sizeUnit.id === item.baseUnitId
+          ? dec(1)
+          : this.factor(item, sizeUnit.id)
+        : null;
       if (sizeFactor) {
-        const statedFactor = dec(line.unitSize.quantity).times(sizeFactor);
-        const configured = this.factor(item, unitId);
-        if (!configured || !configured.eq(statedFactor)) {
-          const base = quantity.times(statedFactor);
-          if (!roundQty(base).eq(base)) {
-            this.ask({
-              field: 'quantity',
-              reason: 'NOT_EXACT',
-              lineIndex: i,
-              message: 'Quantity cannot be converted exactly',
-            });
-            return null;
-          }
-          const unitCode = this.units.find((u) => u.id === spokenUnitId)?.code ?? '';
-          this.warnings.push({
-            code: 'UNIT_SIZE_APPLIED',
-            lineIndex: i,
-            params: {
-              quantity: quantityText,
-              unit: unitCode,
-              size: statedFactor.toString(),
-              base: base.toString(),
-              usual: configured?.toString() ?? '',
-            },
-            message: `${quantityText} ${unitCode} × ${statedFactor.toString()} = ${base.toString()} (base unit)${
-              configured
-                ? `; the usual ${unitCode} for ${item.name} is ${configured.toString()}`
-                : ''
-            }`,
-          });
-          return { quantity: base, unitId: item.baseUnitId, spokenUnitId, statedFactor };
-        }
+        size = dec(line.unitSize.quantity).times(sizeFactor);
+        stated = true;
       }
     }
+    if (!size && !ans.unitId) size = this.plan.bagSizes.get(bagKey) ?? null;
+    if (size && unitId === item.baseUnitId) size = null;
 
-    if (!this.factor(item, unitId)) {
+    if (size && !(configured && configured.eq(size))) {
+      const base = quantity.times(size);
+      if (!roundQty(base).eq(base) || !roundQty(size).eq(size)) {
+        this.ask({
+          field: 'quantity',
+          reason: 'NOT_EXACT',
+          lineIndex: i,
+          message: 'Quantity cannot be converted exactly',
+        });
+        return null;
+      }
+      if (stated) this.plan.bagSizes.set(bagKey, size);
+      this.warnings.push({
+        code: stated ? 'UNIT_SIZE_APPLIED' : 'UNIT_SIZE_REUSED',
+        lineIndex: i,
+        params: {
+          quantity: quantityText,
+          unit: unitCode,
+          size: size.toString(),
+          base: base.toString(),
+          usual: configured?.toString() ?? '',
+        },
+        message: `${quantityText} ${unitCode} × ${size.toString()} = ${base.toString()} (base unit)${
+          configured ? `; the usual ${unitCode} for ${item.name} is ${configured.toString()}` : ''
+        }`,
+      });
+      return { quantity, unitId, unitSize: size };
+    }
+
+    if (!configured) {
       this.ask({
         field: 'unit',
         reason: 'NOT_CONFIGURED',
@@ -376,15 +633,19 @@ class Resolver {
       });
       return null;
     }
-    return { quantity, unitId, spokenUnitId, statedFactor: null as Dec | null };
+    return { quantity, unitId, unitSize: null };
   }
 
-  /** Rate as spoken, or derived exactly from a stated amount; never invented. */
+  /**
+   * Rate as spoken, or derived exactly from a stated amount; never invented. The price unit
+   * must be known: said with the price, said for this product earlier in the command, or the
+   * base unit (kg) the quantity was spoken in. Otherwise the user is asked.
+   */
   rate(
-    item: CatalogSnapshot['items'][number],
+    item: Item,
     line: AiLine,
     i: number,
-    qu: { quantity: Dec; unitId: string; spokenUnitId: string; statedFactor: Dec | null },
+    qu: QuantityAndUnit,
     statedAmount: string | null,
   ): { rate: string; rateUnitId: string } | null {
     const ans = this.lineAnswer(i);
@@ -393,42 +654,61 @@ class Resolver {
       let rateUnitId = ans.rateUnitId ?? null;
       if (!rateUnitId && line.rateUnit) {
         const u = this.unitByMention(line.rateUnit);
-        if (!u || !this.factor(item, u.id)) {
+        const usable =
+          u && (u.id === item.baseUnitId || u.id === qu.unitId || this.factor(item, u.id) !== null);
+        if (!u || !usable) {
           this.ask({
             field: 'rate',
             reason: 'NOT_CONFIGURED',
             lineIndex: i,
             mention: line.rateUnit,
             message: `Price unit "${line.rateUnit}" is not set up for ${item.name}`,
-            options: this.itemUnitOptions(item),
+            options: this.itemUnitOptions(item, qu.unitId),
           });
           return null;
         }
         rateUnitId = u.id;
+        this.plan.rateUnits.set(item.id, u.id);
       }
       if (!rateUnitId) {
-        // Price unit not said: it is per the unit spoken with the quantity.
-        if (qu.statedFactor) {
-          // Bag size differs from the configured one: price per actual bag → per base unit.
-          const perBase = dec(rateText).div(qu.statedFactor);
-          if (!roundMoney(perBase).eq(perBase)) {
-            this.ask({
-              field: 'rate',
-              reason: 'NOT_EXACT',
-              lineIndex: i,
-              message: 'Say the price per kg or per quintal',
-            });
-            return null;
-          }
-          return { rate: perBase.toString(), rateUnitId: item.baseUnitId };
+        const fromCommand = this.plan.rateUnits.get(item.id);
+        if (qu.unitId === item.baseUnitId) {
+          rateUnitId = qu.unitId;
+        } else if (fromCommand) {
+          rateUnitId = fromCommand;
+          this.warnings.push({
+            code: 'RATE_UNIT_FROM_COMMAND',
+            lineIndex: i,
+            params: { unit: this.unitCode(fromCommand) },
+            message: `Price taken as per ${this.unitCode(fromCommand)}, as said earlier for ${item.name}`,
+          });
+        } else {
+          this.ask({
+            field: 'rate',
+            reason: 'AMBIGUOUS',
+            lineIndex: i,
+            mention: rateText,
+            message: `Is ₹${rateText} per ${this.unitCode(qu.unitId)} or per another unit?`,
+            options: this.itemUnitOptions(item, qu.unitId),
+            params: { rate: rateText },
+          });
+          return null;
         }
-        rateUnitId = qu.spokenUnitId;
-        this.warnings.push({
-          code: 'RATE_UNIT_ASSUMED',
+      }
+      // A price per bag of a resized bag is only meaningful for that same bag.
+      if (
+        rateUnitId !== qu.unitId &&
+        rateUnitId !== item.baseUnitId &&
+        !this.factor(item, rateUnitId)
+      ) {
+        this.ask({
+          field: 'rate',
+          reason: 'NOT_CONFIGURED',
           lineIndex: i,
-          params: { unit: this.units.find((u) => u.id === rateUnitId)?.code ?? '' },
-          message: `Price taken as per ${this.units.find((u) => u.id === rateUnitId)?.code ?? 'unit'}`,
+          message: `Price unit is not set up for ${item.name}`,
+          options: this.itemUnitOptions(item, qu.unitId),
         });
+        return null;
       }
       return { rate: rateText, rateUnitId };
     }
@@ -437,7 +717,7 @@ class Resolver {
       const amount = dec(statedAmount);
       const perUnit = amount.div(qu.quantity);
       if (roundMoney(perUnit).eq(perUnit)) {
-        const unitCode = this.units.find((u) => u.id === qu.unitId)?.code ?? '';
+        const unitCode = this.unitCode(qu.unitId);
         this.warnings.push({
           code: 'RATE_FROM_TOTAL',
           lineIndex: i,
@@ -460,6 +740,50 @@ class Resolver {
 
   private fallbackGodown(lines: AiLine[]) {
     return lines.find((l) => l.godown)?.godown ?? null;
+  }
+
+  /**
+   * Where a line's goods go (purchase) or come from (sale): one godown, or a split across
+   * godowns that must add up to the line's quantity.
+   */
+  private destinations(
+    line: AiLine,
+    i: number,
+    fallback: string | null,
+    quantity: Dec | null,
+  ): { godownId: string; quantity: Dec | null }[] | null {
+    const ans = this.lineAnswer(i);
+    const splits = line.allocations ?? [];
+    if (splits.length === 0) {
+      const godown = this.godown(line.godown ?? fallback, 'godown', ans.godownId, i);
+      return godown ? [{ godownId: godown.id, quantity: null }] : null;
+    }
+    const resolved = splits.map((a, j) =>
+      this.godown(a.godown, 'godown', ans.allocations?.[j]?.godownId, i, j),
+    );
+    const parts = splits.map((a) => (a.quantity ? dec(a.quantity) : null));
+    if (parts.some((p) => !p || p.lte(0))) {
+      this.ask({
+        field: 'allocation',
+        reason: 'MISSING',
+        lineIndex: i,
+        message: 'How much went to each godown?',
+      });
+      return null;
+    }
+    const allocated = sum(parts as Dec[]);
+    if (quantity && !allocated.eq(quantity)) {
+      this.ask({
+        field: 'allocation',
+        reason: 'MISMATCH',
+        lineIndex: i,
+        message: `The godown split adds up to ${allocated.toString()}, not ${quantity.toString()}`,
+        params: { allocated: allocated.toString(), quantity: quantity.toString() },
+      });
+      return null;
+    }
+    if (resolved.some((g) => !g)) return null;
+    return resolved.map((g, j) => ({ godownId: g!.id, quantity: parts[j]! }));
   }
 
   /**
@@ -503,7 +827,7 @@ class Resolver {
 
   // ───────────── intents ─────────────
 
-  trade(type: 'SALE' | 'PURCHASE', x: AiExtraction): Resolution {
+  trade(type: 'SALE' | 'PURCHASE', x: AiOperation): Resolution {
     if (x.lines.length === 0) {
       this.ask({
         field: 'item',
@@ -513,22 +837,27 @@ class Resolver {
       });
     }
     const fallback = this.fallbackGodown(x.lines);
-    const lines = x.lines.map((line, i) => {
+    const lines = x.lines.flatMap((line, i) => {
       const item = this.item(line, i);
-      const godown = this.godown(line.godown ?? fallback, 'godown', this.lineAnswer(i).godownId, i);
-      if (!item) return null;
+      const quantityHint = this.lineAnswer(i).quantity ?? line.quantity;
+      if (!item) {
+        this.destinations(line, i, fallback, quantityHint ? dec(quantityHint) : null);
+        return [null];
+      }
       const qu = this.quantityAndUnit(item, line, i);
-      if (!qu) return null;
+      const where = this.destinations(line, i, fallback, qu?.quantity ?? null);
+      if (!qu) return [null];
       const statedAmount = line.amount ?? (x.lines.length === 1 ? x.totalAmount : null);
       const rate = this.rate(item, line, i, qu, statedAmount);
-      if (!rate || !godown) return null;
-      return {
+      if (!rate || !where) return [null];
+      return where.map((w) => ({
         itemId: item.id,
-        godownId: godown.id,
-        quantity: qu.quantity.toString(),
+        godownId: w.godownId,
+        quantity: (w.quantity ?? qu.quantity).toString(),
         unitId: qu.unitId,
+        ...(qu.unitSize && { unitSize: qu.unitSize.toString() }),
         ...rate,
-      };
+      }));
     });
 
     const status = x.payment.status;
@@ -569,7 +898,7 @@ class Resolver {
     };
   }
 
-  payment(type: 'PAYMENT_IN' | 'PAYMENT_OUT', x: AiExtraction): Resolution {
+  payment(type: 'PAYMENT_IN' | 'PAYMENT_OUT', x: AiOperation): Resolution {
     const party = this.party(type, x.party, true);
     const amount = this.answers.paymentAmount ?? x.payment.amount ?? x.totalAmount;
     if (!amount) this.ask({ field: 'paymentAmount', reason: 'MISSING', message: 'How much?' });
@@ -589,7 +918,7 @@ class Resolver {
     };
   }
 
-  transfer(x: AiExtraction): Resolution {
+  transfer(x: AiOperation): Resolution {
     const fromFallback = this.fallbackGodown(x.lines);
     const toFallback = x.lines.find((l) => l.toGodown)?.toGodown ?? null;
     const lines = x.lines.map((line, i) => {
@@ -627,6 +956,7 @@ class Resolver {
         toGodownId: to.id,
         quantity: qu.quantity.toString(),
         unitId: qu.unitId,
+        ...(qu.unitSize && { unitSize: qu.unitSize.toString() }),
       };
     });
     if (x.lines.length === 0)
@@ -640,7 +970,7 @@ class Resolver {
     };
   }
 
-  count(x: AiExtraction): Resolution {
+  count(x: AiOperation): Resolution {
     const fallback = this.fallbackGodown(x.lines);
     const lines = x.lines.flatMap((line, i) => {
       const item = this.item(line, i);
@@ -651,12 +981,14 @@ class Resolver {
       if (!item) return [];
       const qu = this.quantityAndUnit(item, line, i);
       if (!qu || !godown) return [];
+      // Counts are compared in base units; a stated bag size is applied here.
+      const quantity = qu.unitSize ? qu.quantity.times(qu.unitSize) : qu.quantity;
       return [
         {
           itemId: item.id,
           godownId: godown.id,
-          unitId: qu.unitId,
-          quantity: qu.quantity.toString(),
+          unitId: qu.unitSize ? item.baseUnitId : qu.unitId,
+          quantity: quantity.toString(),
         },
       ];
     });

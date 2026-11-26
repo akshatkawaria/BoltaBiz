@@ -287,3 +287,23 @@ export function matchPartyName(mention: string, candidates: readonly Candidate[]
   if (top.confidence >= CONFIDENT) return { kind: 'unique', id: top.id };
   return { kind: 'none', suggestions: ranked.map((r) => r.id) };
 }
+
+/**
+ * A display name for a party that is not on file yet, from how it was spoken:
+ * "रमेश" → "Ramesh" (keeping "रमेश" as an alias), "Advik ji ko" → "Advik".
+ */
+export function partyNameFromMention(mention: string): { name: string; alias: string | null } {
+  const spoken = mention.normalize('NFC').trim();
+  const kept = spoken.split(/\s+/).filter((w) => words(w, true).length > 0); // drop "ji", "ko", "se", …
+  const latin = toLatin(kept.join(' '))
+    // Romanised Hindi doubles long vowels (kiraanaa); names are written with single ones.
+    .replace(/aa/g, 'a')
+    .replace(/ii/g, 'i')
+    .replace(/uu/g, 'u')
+    .split(/[^A-Za-z0-9]+/)
+    .filter(Boolean)
+    .map((w) => w[0]!.toUpperCase() + w.slice(1).toLowerCase())
+    .join(' ');
+  const devanagari = /[\u0900-\u097F]/.test(kept.join(' ')) ? kept.join(' ').toLowerCase() : null;
+  return { name: (latin || spoken).slice(0, 120), alias: devanagari };
+}

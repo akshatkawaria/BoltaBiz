@@ -78,10 +78,12 @@ const line = (over: Partial<AiLine> = {}): AiLine => ({
   unit: 'bori',
   unitSize: null,
   rate: null,
-  rateUnit: null,
+  // Rates in these tests are per bori, said explicitly (an unsaid price unit is asked about).
+  rateUnit: 'bori',
   amount: null,
   godown: 'Godown 1',
   toGodown: null,
+  allocations: null,
   ...over,
 });
 const extraction = (over: Partial<AiExtraction>): AiExtraction =>
@@ -149,12 +151,15 @@ describe('resolver: never invents', () => {
     expect(fields(r)).toEqual(['quantity:MISSING', 'unit:MISSING']);
   });
 
-  it('flags unknown and ambiguous parties with options', () => {
+  it('proposes an unknown party as new (never picks another), and asks when ambiguous', () => {
     const unknown = resolveExtraction(
       extraction({ party: 'Agarwal ji', lines: [line({ rate: '2500' })] }),
       snapshot,
     );
-    expect(fields(unknown)).toEqual(['party:NOT_FOUND']);
+    // Nobody is called Agarwal: a new customer is proposed for the preview, not chosen
+    // from the existing parties and not created until the user confirms.
+    expect(fields(unknown)).toEqual([]);
+    expect(unknown.kind === 'TRANSACTION' && unknown.draft.partyId).toBe('new:p1');
     const ambiguous = resolveExtraction(
       extraction({ party: 'Verma', lines: [line({ rate: '2500' })] }),
       snapshot,
@@ -162,7 +167,7 @@ describe('resolver: never invents', () => {
     expect(fields(ambiguous)).toEqual(['party:AMBIGUOUS']);
     expect(
       'clarifications' in ambiguous && ambiguous.clarifications[0]!.options.map((o) => o.id),
-    ).toEqual(['verma', 'vermaBros']);
+    ).toEqual(['verma', 'vermaBros', '__new_party__']);
   });
 
   it('resolves "Sharma ji" by role: supplier for purchases, customer for sales', () => {
@@ -225,8 +230,10 @@ describe('resolver: deterministic conversions', () => {
       {
         itemId: 'chana',
         godownId: 'g2',
-        quantity: '2500',
-        unitId: 'kg',
+        // The line keeps its 50 bori; each bori is 50 kg (not the usual 40), so 2,500 kg.
+        quantity: '50',
+        unitId: 'bori',
+        unitSize: '50',
         rate: '4200',
         rateUnitId: 'qtl',
       },

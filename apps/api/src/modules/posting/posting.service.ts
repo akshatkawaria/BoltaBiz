@@ -20,7 +20,7 @@ import type { Db } from '../../lib/prisma.js';
 import { isUniqueViolation } from '../../lib/prismaErrors.js';
 import { parseInput } from '../../lib/validation.js';
 
-type Tx = Prisma.TransactionClient;
+export type Tx = Prisma.TransactionClient;
 
 const withDetails = {
   lines: { orderBy: { lineNo: 'asc' } },
@@ -35,7 +35,7 @@ const TX_OPTIONS = { timeout: 15_000, maxWait: 5_000 } as const;
 
 /** Loads only the items, godowns and parties the input references, scoped to the business. */
 export async function loadCatalog(
-  db: Db,
+  db: Db | Tx,
   businessId: string,
   input: ParsedTransactionInput,
 ): Promise<PostingCatalog> {
@@ -177,6 +177,96 @@ async function applyLedger(
   });
 }
 
+/**
+ * Writes one planned transaction inside the caller's database transaction: voucher number,
+ * stock (atomically checked), the transaction and its lines, movements and party ledger.
+ * Returns the new transaction id.
+ */
+export async function writePosting(
+  tx: Tx,
+  actor: ActorContext,
+  input: ParsedTransactionInput,
+  plan: PostingPlan,
+  occurredAt: Date,
+): Promise<string> {
+  const override = 'negativeStockOverride' in input ? input.negativeStockOverride : undefined;
+  const { voucherCounter } = await tx.business.update({
+    where: { id: actor.businessId },
+    data: { voucherCounter: { increment: 1 } },
+    select: { voucherCounter: true },
+  });
+
+  const wentNegative = await applyStockDeltas(
+    tx,
+    actor.businessId,
+    plan.stockDeltas,
+    Boolean(override),
+  );
+  const overrideUsed = override !== undefined && wentNegative.length > 0;
+
+  const txn = await tx.transaction.create({
+    data: {
+      businessId: actor.businessId,
+      voucherNo: voucherCounter,
+      type: plan.type,
+      occurredAt,
+      partyId: plan.partyId,
+      totalAmount: moneyString(plan.totalAmount),
+      paidAmount: moneyString(plan.paidAmount),
+      paymentMode: plan.paymentMode,
+      notes: input.notes ?? null,
+      idempotencyKey: input.idempotencyKey ?? null,
+      createdById: actor.userId,
+      negativeStockOverride: overrideUsed,
+      overrideReason: overrideUsed ? override.reason : null,
+      overrideById: overrideUsed ? actor.userId : null,
+    },
+  });
+
+  const lineIds = new Map<number, string>();
+  if (plan.lines.length > 0) {
+    const created = await tx.transactionLine.createManyAndReturn({
+      data: plan.lines.map((line) => ({
+        businessId: actor.businessId,
+        transactionId: txn.id,
+        lineNo: line.lineNo,
+        itemId: line.itemId,
+        godownId: line.godownId,
+        toGodownId: line.toGodownId,
+        unitId: line.unitId,
+        quantity: qtyString(line.quantity),
+        quantityBase: qtyString(line.quantityBase),
+        rate: line.rate ? moneyString(line.rate) : null,
+        rateUnitId: line.rateUnitId,
+        amount: moneyString(line.amount),
+      })),
+      select: { id: true, lineNo: true },
+    });
+    for (const line of created) lineIds.set(line.lineNo, line.id);
+  }
+
+  if (plan.movements.length > 0) {
+    await tx.stockMovement.createMany({
+      data: plan.movements.map((m) => ({
+        businessId: actor.businessId,
+        transactionId: txn.id,
+        transactionLineId: lineIds.get(m.lineNo) ?? null,
+        itemId: m.itemId,
+        godownId: m.godownId,
+        type: m.type,
+        quantityBase: qtyString(m.quantityBase),
+        occurredAt,
+      })),
+    });
+  }
+
+  if (plan.partyId) {
+    await applyLedger(tx, actor.businessId, plan.partyId, txn.id, occurredAt, plan.ledgerEntries);
+  }
+
+  return txn.id;
+}
+
 async function findByIdempotencyKey(db: Db, businessId: string, idempotencyKey: string) {
   return db.transaction.findUnique({
     where: { businessId_idempotencyKey: { businessId, idempotencyKey } },
@@ -213,88 +303,8 @@ export async function postTransaction(
 
   try {
     const transaction = await db.$transaction(async (tx) => {
-      const { voucherCounter } = await tx.business.update({
-        where: { id: actor.businessId },
-        data: { voucherCounter: { increment: 1 } },
-        select: { voucherCounter: true },
-      });
-
-      const wentNegative = await applyStockDeltas(
-        tx,
-        actor.businessId,
-        plan.stockDeltas,
-        Boolean(override),
-      );
-      const overrideUsed = override !== undefined && wentNegative.length > 0;
-
-      const txn = await tx.transaction.create({
-        data: {
-          businessId: actor.businessId,
-          voucherNo: voucherCounter,
-          type: plan.type,
-          occurredAt,
-          partyId: plan.partyId,
-          totalAmount: moneyString(plan.totalAmount),
-          paidAmount: moneyString(plan.paidAmount),
-          paymentMode: plan.paymentMode,
-          notes: input.notes ?? null,
-          idempotencyKey: input.idempotencyKey ?? null,
-          createdById: actor.userId,
-          negativeStockOverride: overrideUsed,
-          overrideReason: overrideUsed ? override.reason : null,
-          overrideById: overrideUsed ? actor.userId : null,
-        },
-      });
-
-      const lineIds = new Map<number, string>();
-      if (plan.lines.length > 0) {
-        const created = await tx.transactionLine.createManyAndReturn({
-          data: plan.lines.map((line) => ({
-            businessId: actor.businessId,
-            transactionId: txn.id,
-            lineNo: line.lineNo,
-            itemId: line.itemId,
-            godownId: line.godownId,
-            toGodownId: line.toGodownId,
-            unitId: line.unitId,
-            quantity: qtyString(line.quantity),
-            quantityBase: qtyString(line.quantityBase),
-            rate: line.rate ? moneyString(line.rate) : null,
-            rateUnitId: line.rateUnitId,
-            amount: moneyString(line.amount),
-          })),
-          select: { id: true, lineNo: true },
-        });
-        for (const line of created) lineIds.set(line.lineNo, line.id);
-      }
-
-      if (plan.movements.length > 0) {
-        await tx.stockMovement.createMany({
-          data: plan.movements.map((m) => ({
-            businessId: actor.businessId,
-            transactionId: txn.id,
-            transactionLineId: lineIds.get(m.lineNo) ?? null,
-            itemId: m.itemId,
-            godownId: m.godownId,
-            type: m.type,
-            quantityBase: qtyString(m.quantityBase),
-            occurredAt,
-          })),
-        });
-      }
-
-      if (plan.partyId) {
-        await applyLedger(
-          tx,
-          actor.businessId,
-          plan.partyId,
-          txn.id,
-          occurredAt,
-          plan.ledgerEntries,
-        );
-      }
-
-      return tx.transaction.findUniqueOrThrow({ where: { id: txn.id }, include: withDetails });
+      const id = await writePosting(tx, actor, input, plan, occurredAt);
+      return tx.transaction.findUniqueOrThrow({ where: { id }, include: withDetails });
     }, TX_OPTIONS);
 
     return { transaction, replayed: false };

@@ -1,12 +1,12 @@
 import { ApiError, GoogleGenAI } from '@google/genai';
-import { aiExtractionSchema, type AiExtraction } from '@boltabiz/shared';
+import { aiExtractionSchema, aiPlanSchema, type AiExtraction, type AiPlan } from '@boltabiz/shared';
 import { z } from 'zod';
 import { AppError } from '../../lib/errors.js';
 import { buildUserPrompt, EXTRACTION_SYSTEM_PROMPT, type ExtractionHints } from './prompt.js';
 
 /** Turns a dictated command into a validated extraction. Implementations must not touch the DB. */
 export interface TransactionExtractor {
-  extract(text: string, hints: ExtractionHints): Promise<AiExtraction>;
+  extract(text: string, hints: ExtractionHints): Promise<AiPlan | AiExtraction>;
 }
 
 /**
@@ -35,7 +35,7 @@ export function simplifyJsonSchema(node: unknown): unknown {
 }
 
 export const RESPONSE_JSON_SCHEMA = simplifyJsonSchema(
-  z.toJSONSchema(aiExtractionSchema, { target: 'draft-2020-12' }),
+  z.toJSONSchema(aiPlanSchema, { target: 'draft-2020-12' }),
 );
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -98,7 +98,7 @@ export function createResilientExtractor(
   call: ModelCall,
   opts: ResilienceOptions,
 ): TransactionExtractor {
-  const cache = new Map<string, { value: AiExtraction; expires: number }>();
+  const cache = new Map<string, { value: AiPlan | AiExtraction; expires: number }>();
   const ttl = opts.cacheTtlMs ?? 10 * 60_000;
 
   return {
@@ -125,7 +125,9 @@ export function createResilientExtractor(
               hints,
               AbortSignal.timeout(Math.min(opts.attemptTimeoutMs, remaining)),
             );
-            const parsed = aiExtractionSchema.safeParse(raw);
+            // A plan; a single-operation answer in the earlier shape is accepted too.
+            const asPlan = aiPlanSchema.safeParse(raw);
+            const parsed = asPlan.success ? asPlan : aiExtractionSchema.safeParse(raw);
             if (!parsed.success)
               throw new AppError('AI_PARSE_FAILED', 'Could not understand the command');
             cache.set(key, { value: parsed.data, expires: Date.now() + ttl });

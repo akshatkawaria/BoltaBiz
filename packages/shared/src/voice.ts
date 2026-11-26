@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { amountSchema, idSchema, PAYMENT_MODES, quantitySchema } from './inputs.js';
+import { amountSchema, idSchema, nameSchema, PAYMENT_MODES, quantitySchema } from './inputs.js';
 
 /**
  * What the AI is allowed to return: the words the user said, structured. No IDs, no
@@ -39,6 +39,16 @@ export const aiLineSchema = z.object({
   godown: mention,
   /** Transfers only: destination godown as spoken. */
   toGodown: mention,
+  /**
+   * Where the goods of this line were split between godowns, e.g. "3 bori G2 mein, 2 bori G1
+   * mein" → [{quantity:"3",godown:"G2"},{quantity:"2",godown:"G1"}]. `quantity` stays the line
+   * total, so the split can be checked. Null when everything goes to one godown.
+   */
+  allocations: z
+    .array(z.object({ quantity: spokenNumber, godown: mention }))
+    .max(10)
+    .nullable()
+    .default(null),
 });
 export type AiLine = z.infer<typeof aiLineSchema>;
 
@@ -63,9 +73,42 @@ export const aiExtractionSchema = z.object({
 });
 export type AiExtraction = z.infer<typeof aiExtractionSchema>;
 
+/** One business operation inside a dictated command (a purchase, a sale, a payment, …). */
+export const aiOperationSchema = aiExtractionSchema.omit({ unclear: true });
+export type AiOperation = z.infer<typeof aiOperationSchema>;
+
+/** Business questions the user may ask along with (or instead of) entries. */
+export const AI_QUESTIONS = ['NONE', 'PROFIT'] as const;
+
+/**
+ * What the AI returns: every operation in the order spoken, plus any question asked
+ * ("kitna profit hua?"). Still words only: no IDs, no calculations.
+ */
+export const aiPlanSchema = z.object({
+  operations: z.array(aiOperationSchema).max(10),
+  question: z.enum(AI_QUESTIONS),
+  unclear: z.array(z.string().max(160)).max(10),
+});
+export type AiPlan = z.infer<typeof aiPlanSchema>;
+
+/** A single extraction (the earlier format) as a one-operation plan. */
+export function toAiPlan(x: AiPlan | AiExtraction): AiPlan {
+  if ('operations' in x) return x;
+  const { unclear, ...operation } = x;
+  return {
+    operations: operation.intent === 'UNKNOWN' ? [] : [operation],
+    question: 'NONE',
+    unclear,
+  };
+}
+
 /** User answers to clarification questions. Every ID is re-checked against the business. */
 export const voiceAnswersSchema = z.object({
   partyId: idSchema.optional(),
+  /** Create the proposed new party instead of choosing an existing one. */
+  newParty: z.literal(true).optional(),
+  /** Correct the proposed new party's name. */
+  newPartyName: nameSchema.optional(),
   paymentMode: z.enum(PAYMENT_MODES).optional(),
   paymentAmount: amountSchema.optional(),
   lines: z
@@ -78,6 +121,11 @@ export const voiceAnswersSchema = z.object({
         quantity: quantitySchema.optional(),
         rate: amountSchema.optional(),
         rateUnitId: idSchema.optional(),
+        /** Godown per allocation, by allocation index. */
+        allocations: z
+          .array(z.object({ godownId: idSchema.optional() }))
+          .max(10)
+          .optional(),
       }),
     )
     .max(20)
@@ -85,12 +133,19 @@ export const voiceAnswersSchema = z.object({
 });
 export type VoiceAnswers = z.input<typeof voiceAnswersSchema>;
 
+/** Answers for a multi-operation command, by operation index. */
+export const voicePlanAnswersSchema = z.object({
+  operations: z.array(voiceAnswersSchema).max(10),
+});
+export type VoicePlanAnswers = z.input<typeof voicePlanAnswersSchema>;
+
 export const voiceInterpretRequestSchema = z.object({
   /** Exactly what Wispr Flow (or the keyboard) put in the text box. */
   text: z.string().trim().min(2, 'Say or type a command').max(600),
   /** Re-use a previous extraction when answering clarifications, so the AI is not called again. */
-  extraction: aiExtractionSchema.optional(),
-  answers: voiceAnswersSchema.optional(),
+  extraction: z.union([aiPlanSchema, aiExtractionSchema]).optional(),
+  /** Per-operation answers; the single-operation form applies to the first operation. */
+  answers: z.union([voicePlanAnswersSchema, voiceAnswersSchema]).optional(),
   /** Defaults from the screen the user is on, e.g. the godown being audited. */
   context: z.object({ godownId: idSchema.optional() }).optional(),
 });
@@ -107,6 +162,7 @@ export const CLARIFICATION_FIELDS = [
   'toGodown',
   'paymentMode',
   'paymentAmount',
+  'allocation',
 ] as const;
 export type ClarificationField = (typeof CLARIFICATION_FIELDS)[number];
 
@@ -116,5 +172,12 @@ export const CLARIFICATION_REASONS = [
   'NOT_FOUND',
   'NOT_CONFIGURED',
   'NOT_EXACT',
+  /** The name only matches a party with another role (e.g. a customer named in a purchase). */
+  'OTHER_ROLE',
+  /** Allocations do not add up to the line quantity. */
+  'MISMATCH',
 ] as const;
+
+/** Option id meaning "create the proposed new party". */
+export const NEW_PARTY_OPTION = '__new_party__';
 export type ClarificationReason = (typeof CLARIFICATION_REASONS)[number];

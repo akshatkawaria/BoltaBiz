@@ -1,4 +1,4 @@
-import { TRANSACTION_TYPES, voiceInterpretRequestSchema } from '@boltabiz/shared';
+import { toAiPlan, TRANSACTION_TYPES, voiceInterpretRequestSchema } from '@boltabiz/shared';
 import { dec, ZERO } from '../../domain/decimal.js';
 import { buildItemUnitFactors, fromBaseQuantity, toBaseQuantity } from '../../domain/units.js';
 import type { ActorContext } from '../../lib/context.js';
@@ -6,10 +6,12 @@ import { AppError } from '../../lib/errors.js';
 import type { Db } from '../../lib/prisma.js';
 import { parseInput } from '../../lib/validation.js';
 import { qty } from '../catalog/catalog.dto.js';
+import { previewPlan } from '../plans/plans.service.js';
+import { profitToday } from '../plans/profit.service.js';
 import { previewTransaction } from '../transactions/transactions.workflow.js';
 import type { TransactionExtractor } from './extractor.js';
 import type { ExtractionHints } from './prompt.js';
-import { resolveExtraction, type CatalogSnapshot } from './resolve.js';
+import { resolvePlan, type CatalogSnapshot } from './resolve.js';
 
 export type VoiceDeps = { extractor: TransactionExtractor | null; secret: string };
 
@@ -63,8 +65,12 @@ function hintsFrom(s: CatalogSnapshot): ExtractionHints {
 }
 
 /**
- * Voice command → AI extraction → deterministic resolution → existing preview.
- * Never writes: posting still requires the preview token and an explicit confirm.
+ * Voice command → AI extraction (a plan of one or more operations) → deterministic resolution
+ * → preview. Never writes: posting still requires the preview token and an explicit confirm.
+ *
+ * A single ordinary entry keeps the original single-transaction preview (`preview`). Several
+ * operations, or a party that has to be added, use the plan preview (`plan`). A question alone
+ * ("aaj kitna profit hua?") is answered from posted data (`answer`).
  */
 export async function interpretVoiceCommand(
   db: Db,
@@ -75,78 +81,125 @@ export async function interpretVoiceCommand(
   const request = parseInput(voiceInterpretRequestSchema, raw);
   const snapshot = await loadSnapshot(db, actor.businessId);
 
-  let extraction = request.extraction;
-  if (!extraction) {
+  let extracted = request.extraction;
+  if (!extracted) {
     if (!deps.extractor) {
       throw new AppError(
         'AI_UNAVAILABLE',
         'AI extraction is not configured on the server (GEMINI_API_KEY)',
       );
     }
-    extraction = await deps.extractor.extract(request.text, hintsFrom(snapshot));
+    extracted = await deps.extractor.extract(request.text, hintsFrom(snapshot));
   }
+  const extraction = toAiPlan(extracted);
 
-  const resolution = resolveExtraction(extraction, snapshot, request.answers, request.context);
+  const resolution = resolvePlan(extraction, snapshot, request.answers, request.context);
+  const ops = resolution.operations;
+  const transactions = ops.filter((o) => o.kind === 'TRANSACTION');
+  const counts = ops.filter((o) => o.kind === 'STOCK_COUNT');
+  const ignored = ops.filter(
+    (o) => o.kind === 'UNSUPPORTED' || (o.kind === 'STOCK_COUNT' && transactions.length > 0),
+  );
   const base = {
     text: request.text,
-    intent: extraction.intent,
+    intent: ops[0]?.intent ?? ('UNKNOWN' as const),
     extraction,
-    aiNotes: extraction.unclear,
+    question: extraction.question,
+    operationCount: ops.length,
+    aiNotes: [
+      ...extraction.unclear,
+      ...ignored.map((o) =>
+        o.kind === 'STOCK_COUNT'
+          ? `Step ${o.index + 1}: a stock count cannot be combined with entries; say it separately.`
+          : `Step ${o.index + 1} was not understood and is left out.`,
+      ),
+    ],
   };
 
-  if (resolution.kind === 'UNSUPPORTED') {
+  if (transactions.length === 0 && counts.length === 0) {
+    if (extraction.question === 'PROFIT') {
+      return {
+        ...base,
+        status: 'ANSWER' as const,
+        clarifications: [],
+        warnings: [],
+        answer: { kind: 'PROFIT_TODAY' as const, report: await profitToday(db, actor.businessId) },
+      };
+    }
     return {
       ...base,
       status: 'UNSUPPORTED' as const,
-      message: resolution.message,
+      message:
+        'This does not look like a purchase, sale, payment, transfer or stock count. Please rephrase.',
       clarifications: [],
       warnings: [],
     };
   }
 
-  if (resolution.kind === 'STOCK_COUNT') {
-    if (resolution.clarifications.length > 0) {
-      return {
-        ...base,
-        status: 'NEEDS_CLARIFICATION' as const,
-        clarifications: resolution.clarifications,
-        warnings: [],
-      };
+  if (transactions.length === 0) {
+    const clarifications = resolution.clarifications;
+    if (clarifications.length > 0) {
+      return { ...base, status: 'NEEDS_CLARIFICATION' as const, clarifications, warnings: [] };
     }
     return {
       ...base,
       status: 'STOCK_COUNT' as const,
       clarifications: [],
       warnings: [],
-      stockCount: await compareCount(db, actor.businessId, snapshot, resolution.lines),
+      stockCount: await compareCount(
+        db,
+        actor.businessId,
+        snapshot,
+        counts.flatMap((o) => (o.kind === 'STOCK_COUNT' ? o.lines : [])),
+      ),
     };
   }
 
-  if (resolution.clarifications.length > 0) {
+  const clarifications = resolution.clarifications.filter((c) =>
+    transactions.some((t) => t.index === c.operationIndex),
+  );
+  const first = transactions[0]!;
+  const transactionType = first.kind === 'TRANSACTION' ? first.type : undefined;
+  if (clarifications.length > 0) {
     return {
       ...base,
       status: 'NEEDS_CLARIFICATION' as const,
-      transactionType: resolution.type,
-      clarifications: resolution.clarifications,
+      transactionType,
+      clarifications,
       warnings: resolution.warnings,
     };
   }
 
-  // Complete: hand over to the existing preview (same plan as posting, signed confirm token).
-  const preview = await previewTransaction(
+  const drafts = transactions.map((t) => (t.kind === 'TRANSACTION' ? t.draft : {}));
+  const single =
+    drafts.length === 1 && resolution.newParties.length === 0 && extraction.question === 'NONE';
+
+  if (single) {
+    // One ordinary entry: the original preview (same plan as posting, signed confirm token).
+    const preview = await previewTransaction(db, actor, drafts[0], deps.secret, TRANSACTION_TYPES);
+    return {
+      ...base,
+      status: 'READY' as const,
+      transactionType,
+      clarifications: [],
+      warnings: resolution.warnings,
+      preview,
+    };
+  }
+
+  const plan = await previewPlan(
     db,
     actor,
-    resolution.draft,
+    { newParties: resolution.newParties, operations: drafts },
     deps.secret,
-    TRANSACTION_TYPES,
   );
   return {
     ...base,
     status: 'READY' as const,
-    transactionType: resolution.type,
+    transactionType,
     clarifications: [],
     warnings: resolution.warnings,
-    preview,
+    plan,
   };
 }
 

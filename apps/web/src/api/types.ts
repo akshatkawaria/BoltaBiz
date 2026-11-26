@@ -1,6 +1,7 @@
 // Response shapes of the BoltaBiz API (see apps/api DTOs). Decimals arrive as strings.
 import type {
   AiExtraction,
+  AiPlan,
   ClarificationField,
   ClarificationReason,
   PostTransactionInput,
@@ -110,15 +111,21 @@ export type Preview = {
 export type Clarification = {
   field: ClarificationField;
   reason: ClarificationReason;
+  /** Which step of a multi-step command (0-based). */
+  operationIndex?: number;
   lineIndex?: number;
+  /** Which godown split of the line. */
+  allocationIndex?: number;
   mention?: string | null;
   message: string;
   options: { id: string; label: string }[];
+  params?: Record<string, string>;
 };
 
 export type ResolutionWarning = {
   code: string;
   message: string;
+  operationIndex?: number;
   lineIndex?: number;
   params?: Record<string, string>;
 };
@@ -138,18 +145,132 @@ export type StockCountLine = {
   status: 'MATCH' | 'SHORT' | 'EXCESS';
 };
 
+type ItemRef = { id: string; name: string; nameHi: string | null };
+
+/** Gross profit and the figures kept apart from it (cash, udhaar). Money as strings. */
+export type ProfitFigures = {
+  basis: 'LATEST_PURCHASE_COST';
+  costOfGoodsSold: string;
+  grossProfit: string | null;
+  profitOnCostedSales: string;
+  complete: boolean;
+  cashReceived: string;
+  cashPaid: string;
+  udhaarGiven: string;
+  udhaarTaken: string;
+  missingCost: ItemRef[];
+};
+
+export type ProfitReport = ProfitFigures & {
+  period?: { day: string };
+  revenue: string;
+  purchases: string;
+  lines: {
+    ref: string;
+    item: ItemRef;
+    quantityBase: string;
+    baseUnit: string;
+    revenue: string;
+    costPerBase: string | null;
+    costSource: string | null;
+    costOfGoods: string | null;
+    profit: string | null;
+  }[];
+};
+
+export type PlanNewParty = {
+  ref: string;
+  name: string;
+  type: 'CUSTOMER' | 'SUPPLIER' | 'BOTH';
+  aliases: string[];
+};
+
+export type PlanInput = {
+  newParties: PlanNewParty[];
+  operations: PostTransactionInput[];
+  occurredAt?: string;
+};
+
+export type PlanPreview = {
+  canPost: boolean;
+  requiresOverride: boolean;
+  input: PlanInput;
+  confirm: { previewToken: string; expiresInSeconds: number; plan: PlanInput } | null;
+  newParties: PlanNewParty[];
+  operations: {
+    index: number;
+    type: TxnType;
+    party: {
+      id: string | null;
+      ref: string | null;
+      isNew: boolean;
+      name: string;
+      balanceBefore: string;
+      balanceAfter: string;
+      directionAfter: BalanceDirection;
+    } | null;
+    lines: (Preview['transaction']['lines'][number] & {
+      baseUnit: string | null;
+      unitSize: string | null;
+      customUnitSize: boolean;
+    })[];
+    totalAmount: string;
+    paidAmount: string;
+    creditAmount: string;
+    paymentMode: PaymentMode | null;
+    stockEffects: Preview['stockEffects'];
+    warnings: PreviewWarning[];
+  }[];
+  stockEffects: Preview['stockEffects'];
+  summary: ProfitFigures & {
+    purchases: string;
+    sales: string;
+    soldLines: {
+      step: number;
+      item: ItemRef | null;
+      quantityBase: string;
+      baseUnit: string | null;
+      revenue: string;
+      costPerBase: string | null;
+      costSource: string | null;
+      costOfGoods: string | null;
+      profit: string | null;
+    }[];
+    remaining: {
+      item: ItemRef | null;
+      purchasedBase: string;
+      soldBase: string;
+      remainingBase: string;
+      baseUnit: string | null;
+      unit: { id: string; code: string } | null;
+      remainingInUnit: string;
+    }[];
+  };
+};
+
+export type PlanPosted = {
+  replayed: boolean;
+  transactions: TransactionSummary[];
+  profit: ProfitReport;
+};
+
 export type VoiceResult = {
   text: string;
   intent: AiExtraction['intent'];
-  extraction: AiExtraction;
+  extraction: AiPlan;
+  question?: 'NONE' | 'PROFIT';
+  operationCount?: number;
   aiNotes: string[];
-  status: 'READY' | 'NEEDS_CLARIFICATION' | 'UNSUPPORTED' | 'STOCK_COUNT';
+  status: 'READY' | 'NEEDS_CLARIFICATION' | 'UNSUPPORTED' | 'STOCK_COUNT' | 'ANSWER';
   transactionType?: TxnType;
   message?: string;
   clarifications: Clarification[];
   warnings: ResolutionWarning[];
   preview?: Preview;
+  /** Several steps, or a party to add: the whole plan. */
+  plan?: PlanPreview;
   stockCount?: StockCountLine[];
+  answer?: { kind: 'PROFIT_TODAY'; report: ProfitReport };
 };
 
 export type TransactionSummary = {

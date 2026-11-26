@@ -188,6 +188,7 @@ const line: AiLine = {
   amount: null,
   godown: 'Godown 1',
   toGodown: null,
+  allocations: null,
 };
 const extraction = (over: Partial<AiExtraction>): AiExtraction => ({
   intent: 'SALE',
@@ -237,20 +238,23 @@ describe('resolver with Hindi party names', () => {
     expect(partyOf(pay('PAYMENT_IN', 'गुप्ता जनरल स्टोर'))).toBe('gupta');
     expect(partyOf(pay('PAYMENT_OUT', 'किसान मंडी ट्रेडर्स'))).toBe('kisanMandi');
   });
-  it('still asks when the party is ambiguous or unknown, and never invents one', () => {
+  it('asks when ambiguous; proposes an unknown name as a new party instead of picking one', () => {
     const ambiguous = resolveExtraction(extraction({ party: 'किराना' }), snapshot);
     expect(asks(ambiguous)).toEqual(['party:AMBIGUOUS']);
     expect(ambiguous.kind === 'TRANSACTION' && ambiguous.draft.partyId).toBeUndefined();
 
+    // No existing party is chosen; a new customer is proposed (created only on confirm).
     const unknown = resolveExtraction(extraction({ party: 'अग्रवाल ब्रदर्स' }), snapshot);
-    expect(asks(unknown)).toEqual(['party:NOT_FOUND']);
-    expect(unknown.kind === 'TRANSACTION' && unknown.draft.partyId).toBeUndefined();
+    expect(asks(unknown)).toEqual([]);
+    expect(unknown.kind === 'TRANSACTION' && unknown.draft.partyId).toBe('new:p1');
   });
   it('lists a weak match first in the dialog without selecting it', () => {
     const r = resolveExtraction(extraction({ party: 'Ramekh Kirana' }), snapshot);
     expect(asks(r)).toEqual(['party:NOT_FOUND']);
     const c = 'clarifications' in r ? r.clarifications[0]! : null;
-    expect(c?.options[0]?.id).toBe('ramesh');
-    expect(c?.options).toHaveLength(customers.length); // every customer is still offered
+    // "Add as new" first, then the likely match, then every other customer.
+    expect(c?.options[0]?.id).toBe('__new_party__');
+    expect(c?.options[1]?.id).toBe('ramesh');
+    expect(c?.options).toHaveLength(customers.length + 1);
   });
 });
