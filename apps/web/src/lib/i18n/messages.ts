@@ -29,6 +29,7 @@ export const hi = {
   'auth.password': 'पासवर्ड',
   'auth.noAccount': 'खाता नहीं है? मालिक से कहें कि सेटअप → टीम में आपको जोड़ें।',
   'auth.wrongPassword': 'फ़ोन नंबर या पासवर्ड गलत है।',
+  'auth.chooseBusiness': 'किस कारोबार में लॉगिन करना है?',
   'role.OWNER': 'मालिक',
   'role.STAFF': 'स्टाफ़',
 
@@ -397,6 +398,7 @@ export const en: Messages = {
   'auth.password': 'Password',
   'auth.noAccount': 'No account? Ask the owner to add you under Setup → Team.',
   'auth.wrongPassword': 'Wrong phone number or password.',
+  'auth.chooseBusiness': 'Which business do you want to open?',
   'role.OWNER': 'Owner',
   'role.STAFF': 'Staff',
 

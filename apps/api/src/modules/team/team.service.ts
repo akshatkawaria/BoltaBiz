@@ -47,7 +47,9 @@ export async function addMember(db: Db, actor: ActorContext, raw: unknown) {
             select: { id: true },
           })
         ).id;
-    if (existing && !existing.passwordHash) {
+    // Someone who already belongs to another business keeps their own credentials: setting
+    // their password here would hand this owner a login to that other business.
+    if (existing && !existing.passwordHash && existing.memberships.length === 0) {
       await tx.user.update({
         where: { id: userId },
         data: { passwordHash: await hashPassword(input.password) },
@@ -76,6 +78,17 @@ export async function resetMemberPassword(
   if (!membership) throw new AppError('NOT_FOUND', 'Not a member of this business');
   if (membership.role === 'OWNER' && userId !== actor.userId) {
     throw new AppError('FORBIDDEN', 'Owners change their own password from their account');
+  }
+  // A person who also works for another business changes their own password: resetting it here
+  // would give this owner access to that business.
+  const elsewhere = await db.membership.count({
+    where: { userId, businessId: { not: actor.businessId } },
+  });
+  if (elsewhere > 0) {
+    throw new AppError(
+      'FORBIDDEN',
+      'This person also belongs to another business; they must change it themselves',
+    );
   }
   await db.user.update({
     where: { id: userId },

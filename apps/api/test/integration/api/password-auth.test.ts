@@ -178,4 +178,52 @@ describe('team (owner only)', () => {
     const agent = await loginAs(buildApp(db), DEMO.owner.phone);
     expect((await agent.get('/api/v1/auth/me')).status).toBe(200);
   });
+
+  it('never lets an owner set or reset the password of someone from another business', async () => {
+    await freshBusiness();
+    await seedDemo(db); // the demo owner has an account (and a business) but no password
+    const owner = request.agent(app());
+    await login(owner, '9123456780', PASSWORD);
+    // Adding the demo owner as staff links them, but must not set their password.
+    const added = await owner
+      .post('/api/v1/team')
+      .send({ name: 'Suresh', phone: DEMO.owner.phone, password: 'attacker-chosen-1' });
+    expect(added.status).toBe(201);
+    expect((await login(request.agent(app()), DEMO.owner.phone, 'attacker-chosen-1')).status).toBe(
+      401,
+    );
+    const demoOwner = await db.user.findUniqueOrThrow({ where: { phone: DEMO.owner.phone } });
+    expect(demoOwner.passwordHash).toBeNull();
+    // And resetting it is refused: they belong to another business.
+    const reset = await owner
+      .post(`/api/v1/team/${demoOwner.id}/password`)
+      .send({ password: 'attacker-chosen-2' });
+    expect(reset.status).toBe(403);
+    expect(
+      (await db.user.findUniqueOrThrow({ where: { id: demoOwner.id } })).passwordHash,
+    ).toBeNull();
+  });
+
+  it('lets someone in two businesses pick one, naming them only after the password is right', async () => {
+    await freshBusiness();
+    await createBusiness(db, {
+      businessName: 'Lakshmi Dal Mill',
+      ownerName: 'Lakshmi',
+      ownerPhone: '9123456780',
+      ownerPassword: 'ignored-existing-password-kept',
+    });
+    const wrong = await login(request.agent(app()), '9123456780', 'nope-nope-nope');
+    expect(wrong.status).toBe(401);
+    expect(JSON.stringify(wrong.body)).not.toMatch(/Lakshmi/);
+
+    const choose = await login(request.agent(app()), '9123456780', PASSWORD);
+    expect(choose.status).toBe(400);
+    const names = choose.body.error.details.businesses.map((b: { name: string }) => b.name).sort();
+    expect(names).toEqual(['Lakshmi Dal Mill', 'Lakshmi Grain Store']);
+    const mill = choose.body.error.details.businesses.find((b: { name: string }) => b.name === 'Lakshmi Dal Mill');
+    const agent = request.agent(app());
+    const ok = await agent.post('/api/v1/auth/login').send({ phone: '9123456780', password: PASSWORD, businessId: mill.id });
+    expect(ok.status).toBe(200);
+    expect(ok.body.data.business.name).toBe('Lakshmi Dal Mill');
+  });
 });

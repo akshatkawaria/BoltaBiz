@@ -26,6 +26,8 @@ export function LoginPage({
   );
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
+  /** Someone in several businesses picks one after the password is accepted. */
+  const [businesses, setBusinesses] = useState<{ id: string; name: string }[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
@@ -35,6 +37,14 @@ export function LoginPage({
     try {
       onLoggedIn((await post<Session>(path, body)).data);
     } catch (e) {
+      const choices =
+        e instanceof ApiClientError && e.code === 'VALIDATION_ERROR'
+          ? (e.details as { businesses?: { id: string; name: string }[] } | undefined)?.businesses
+          : undefined;
+      if (choices && choices.length > 1) {
+        setBusinesses(choices);
+        return;
+      }
       // Shown in the user's language; the server's message is English.
       setError(
         e instanceof ApiClientError && e.code === 'UNAUTHENTICATED'
@@ -86,6 +96,25 @@ export function LoginPage({
             />
           </label>
           {error !== null && <ErrorBanner error={error} />}
+          {businesses && (
+            <div className="flex flex-col gap-2 rounded-xl bg-stone-50 p-3">
+              <span className="text-sm font-semibold text-stone-700">
+                {t('auth.chooseBusiness')}
+              </span>
+              {businesses.map((b) => (
+                <Button
+                  key={b.id}
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() =>
+                    void run('/auth/login', { phone: phone.trim(), password, businessId: b.id })
+                  }
+                >
+                  {b.name}
+                </Button>
+              ))}
+            </div>
+          )}
           <Button
             type="submit"
             disabled={busy || phone.trim().length < 10 || password.length === 0}

@@ -35,7 +35,7 @@ export async function demoLogin(db: Db, raw: unknown): Promise<ActorContext> {
 }
 
 function chooseMembership(
-  memberships: { businessId: string; role: ActorContext['role'] }[],
+  memberships: { businessId: string; role: ActorContext['role']; business?: { name: string } }[],
   businessId: string | undefined,
 ) {
   const membership = businessId
@@ -47,7 +47,13 @@ function chooseMembership(
     throw new AppError(
       'VALIDATION_ERROR',
       businessId ? 'You are not a member of that business' : 'Choose a business to log in to',
-      { businessIds: memberships.map((m) => m.businessId) },
+      {
+        businessIds: memberships.map((m) => m.businessId),
+        // Names only after the password was verified (password login passes them).
+        businesses: memberships.flatMap((m) =>
+          m.business ? [{ id: m.businessId, name: m.business.name }] : [],
+        ),
+      },
     );
   }
   return membership;
@@ -64,7 +70,9 @@ export async function passwordLogin(db: Db, raw: unknown): Promise<ActorContext>
     select: {
       id: true,
       passwordHash: true,
-      memberships: { select: { businessId: true, role: true } },
+      memberships: {
+        select: { businessId: true, role: true, business: { select: { name: true } } },
+      },
     },
   });
   const ok = await verifyPassword(input.password, user?.passwordHash ?? null);
