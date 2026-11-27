@@ -6,10 +6,11 @@ import { AuditPage } from '../features/audit/AuditPage';
 import { DashboardPage } from '../features/dashboard/DashboardPage';
 import { HistoryPage } from '../features/history/HistoryPage';
 import { InventoryPage } from '../features/inventory/InventoryPage';
+import { SetupPage } from '../features/setup/SetupPage';
 import { OutstandingPage } from '../features/udhaar/OutstandingPage';
 import { VoicePage } from '../features/voice/VoicePage';
 import { useI18n } from '../lib/i18n/useI18n';
-import { hrefFor, ROUTE_LABELS, ROUTES, useRoute, type Route } from './routes';
+import { hrefFor, MOBILE_TAB_ROUTES, ROUTE_LABELS, ROUTES, useRoute, type Route } from './routes';
 import { SessionGate, useSession } from './session';
 
 const ROUTE_ICONS: Record<Route, IconName> = {
@@ -19,6 +20,7 @@ const ROUTE_ICONS: Record<Route, IconName> = {
   audit: 'clipboard',
   history: 'receipt',
   udhaar: 'wallet',
+  setup: 'sliders',
 };
 
 function LanguageToggle() {
@@ -48,6 +50,7 @@ function Shell() {
     audit: <AuditPage />,
     history: <HistoryPage />,
     udhaar: <OutstandingPage />,
+    setup: <SetupPage />,
   };
 
   return (
@@ -68,6 +71,14 @@ function Shell() {
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
+            <a
+              href={hrefFor('setup')}
+              aria-label={t('nav.setup')}
+              aria-current={route === 'setup' ? 'page' : undefined}
+              className={`inline-grid h-9 w-9 place-items-center rounded-full transition-colors md:hidden ${route === 'setup' ? 'bg-brand-50 text-brand-800' : 'text-stone-500 hover:bg-stone-100'}`}
+            >
+              <Icon name="sliders" size={18} />
+            </a>
             <LanguageToggle />
             <button
               type="button"
@@ -108,7 +119,7 @@ function Shell() {
         aria-label="primary mobile"
         className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-6 border-t border-stone-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden print:hidden"
       >
-        {ROUTES.map((r) => (
+        {MOBILE_TAB_ROUTES.map((r) => (
           <a
             key={r}
             href={hrefFor(r)}

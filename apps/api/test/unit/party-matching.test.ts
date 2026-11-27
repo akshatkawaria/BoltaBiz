@@ -1,6 +1,12 @@
 import type { AiExtraction, AiLine } from '@boltabiz/shared';
 import { describe, expect, it } from 'vitest';
-import { isWalkInCustomer, matchPartyName, type Candidate } from '../../src/domain/matching.js';
+import {
+  isWalkInCustomer,
+  matchPartyName,
+  mentionedIn,
+  partyNameFromMention,
+  type Candidate,
+} from '../../src/domain/matching.js';
 import { phoneticKey, toLatin } from '../../src/domain/transliterate.js';
 import { resolveExtraction, type CatalogSnapshot } from '../../src/modules/voice/resolve.js';
 
@@ -293,5 +299,26 @@ describe('walk-in customers are nobody in particular', () => {
       'Ramesh',
     ])
       expect(isWalkInCustomer(m), m).toBe(false);
+  });
+});
+
+describe('names the AI reports must have been said', () => {
+  it('accepts the same name in another script or spelling', () => {
+    expect(mentionedIn('Sharma Anaj Bhandar', 'शर्मा अनाज भंडार से 5 क्विंटल गेहूं')).toBe(true);
+    expect(mentionedIn('शर्मा अनाज भंडार', 'Sharma Anaj Bhandar se 5 quintal gehun')).toBe(true);
+    expect(mentionedIn('Gupta Traders', 'Gupta Tradrs ko 1 bori chana')).toBe(true);
+    expect(mentionedIn('Sharma ji', 'Sharma ji ko 2 bori')).toBe(true);
+  });
+  it('rejects a garbled or invented name (live Gemini once returned the first one)', () => {
+    expect(mentionedIn('शरृनलल अनलल नदल', 'शर्मा अनाज भंडार से 5 क्विंटल गेहूं गोदाम 2 में')).toBe(false);
+    expect(mentionedIn('Agarwal Traders', 'Gupta Traders ko 1 bori chana')).toBe(false);
+  });
+});
+
+describe('names for new parties', () => {
+  it('keeps a leading Shri (part of many business names) but drops particles and honorifics', () => {
+    expect(partyNameFromMention('श्री गणेश ट्रेडर्स').name).toBe('Shri Ganesh Traders');
+    expect(partyNameFromMention('Advik ji ko').name).toBe('Advik');
+    expect(partyNameFromMention('Mohan bhai').name).toBe('Mohan');
   });
 });

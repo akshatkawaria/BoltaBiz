@@ -218,9 +218,15 @@ const NAME_HONORIFICS = new Set([
   'mr',
 ]);
 
+// Compared as phonetic keys ("bhai" → "be", "wale" → "val"), like every other word.
+const toKeys = (list: Iterable<string>) =>
+  new Set([...list].flatMap((w) => [phoneticKey(w), phoneticKey(w, true)]));
+const FILLER_KEYS = toKeys(PARTY_FILLERS);
+const HONORIFIC_KEYS = toKeys(NAME_HONORIFICS);
+
 /** Spoken text drops all fillers; stored names drop only honorifics ("sharma ji" alias). */
 function words(text: string, spoken: boolean): Word[] {
-  const skip = spoken ? PARTY_FILLERS : NAME_HONORIFICS;
+  const skip = spoken ? FILLER_KEYS : HONORIFIC_KEYS;
   return toLatin(text)
     .toLowerCase()
     .replace(/&/g, ' and ')
@@ -331,7 +337,11 @@ export function matchPartyName(mention: string, candidates: readonly Candidate[]
  */
 export function partyNameFromMention(mention: string): { name: string; alias: string | null } {
   const spoken = mention.normalize('NFC').trim();
-  const kept = spoken.split(/\s+/).filter((w) => words(w, true).length > 0); // drop "ji", "ko", "se", …
+  // Drop particles and personal honorifics ("ji", "ko", "bhai"), but keep a leading "Shri"/"श्री":
+  // it is part of many business names ("Shri Ganesh Traders").
+  const kept = spoken
+    .split(/\s+/)
+    .filter((w, i) => (i === 0 && /^(shri|sri|श्री)$/i.test(w)) || words(w, true).length > 0);
   const latin = toLatin(kept.join(' '))
     // Romanised Hindi doubles long vowels (kiraanaa); names are written with single ones.
     .replace(/aa/g, 'a')
@@ -392,4 +402,15 @@ export function isWalkInCustomer(mention: string): boolean {
     ws.every((w) => ANONYMOUS_WORDS.has(w)) &&
     ws.some((w) => ANONYMOUS_CORE.has(w))
   );
+}
+
+/**
+ * Whether every word of a name the AI reported was actually said in the command (any script,
+ * spelling-tolerant). Guards against an AI that garbles or invents a name.
+ */
+export function mentionedIn(mention: string, text: string): boolean {
+  const said = words(text, false);
+  const named = words(mention, true);
+  if (named.length === 0) return true;
+  return named.every((w) => said.some((t) => wordSimilarity(w, t) >= CONFIDENT));
 }

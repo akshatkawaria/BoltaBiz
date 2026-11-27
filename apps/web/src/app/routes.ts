@@ -1,7 +1,15 @@
 import { useEffect, useState } from 'react';
 import type { MessageKey } from '../lib/i18n/messages';
 
-export const ROUTES = ['dashboard', 'voice', 'stock', 'audit', 'history', 'udhaar'] as const;
+export const ROUTES = [
+  'dashboard',
+  'voice',
+  'stock',
+  'audit',
+  'history',
+  'udhaar',
+  'setup',
+] as const;
 export type Route = (typeof ROUTES)[number];
 
 export const ROUTE_LABELS: Record<Route, MessageKey> = {
@@ -11,7 +19,11 @@ export const ROUTE_LABELS: Record<Route, MessageKey> = {
   audit: 'nav.audit',
   history: 'nav.history',
   udhaar: 'nav.udhaar',
+  setup: 'nav.setup',
 };
+
+/** The phone tab bar has room for six; Setup is reached from the header there. */
+export const MOBILE_TAB_ROUTES = ROUTES.filter((r) => r !== 'setup');
 
 /** "#/history" → "history". Unknown or empty hashes go to the dashboard. */
 export function parseRoute(hash: string): Route {

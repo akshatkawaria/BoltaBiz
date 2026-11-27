@@ -43,7 +43,7 @@ export function toPage<T>(rows: T[], limit: number, cursorOf: (last: T) => unkno
 }
 
 // India Standard Time has no daylight saving: a fixed +05:30 offset.
-const IST_OFFSET_MS = 330 * 60 * 1000;
+export const IST_OFFSET_MS = 330 * 60 * 1000;
 
 /** The business day (India time) as a UTC [start, end) range. */
 export function istDayRange(date?: string, now: number = Date.now()) {

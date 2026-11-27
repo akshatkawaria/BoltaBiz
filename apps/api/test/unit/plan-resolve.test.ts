@@ -301,6 +301,11 @@ describe('entries for an earlier day', () => {
     const at = Date.parse(draftOf(yesterday, 0)!.occurredAt as string);
     expect(Math.round((Date.now() - at) / 3600_000)).toBe(24);
     expect(yesterday.warnings.map((w) => w.code)).toContain('BACKDATED');
+    // The label is yesterday's date in India (UTC+5:30), whatever the server's clock zone.
+    const istYesterday = new Date(Date.now() - 24 * 3600_000 + 330 * 60_000)
+      .toISOString()
+      .slice(0, 10);
+    expect(yesterday.warnings.find((w) => w.code === 'BACKDATED')!.params!.date).toBe(istYesterday);
     expect(draftOf(sale(null), 0)!.occurredAt).toBeUndefined();
     expect(draftOf(sale('0'), 0)!.occurredAt).toBeUndefined();
     expect(draftOf(sale('45'), 0)!.occurredAt).toBeUndefined();

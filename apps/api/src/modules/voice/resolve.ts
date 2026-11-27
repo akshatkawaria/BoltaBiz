@@ -21,6 +21,7 @@ import {
   matchGodown,
   matchPartyName,
   isWalkInCustomer,
+  mentionedIn,
   partyNameFromMention,
   type Candidate,
   type MatchResult,
@@ -28,6 +29,7 @@ import {
 import { buildPostingPlan, type PostingCatalog } from '../../domain/posting.js';
 import { buildItemUnitFactors } from '../../domain/units.js';
 import type { PartyType } from '../../generated/prisma/client.js';
+import { IST_OFFSET_MS } from '../../lib/http.js';
 
 /** Everything the resolver may match against, loaded for ONE business. */
 export type CatalogSnapshot = {
@@ -205,10 +207,12 @@ function resolveOperation(r: Resolver, x: AiOperation, now: Date = new Date()): 
   if (res.kind === 'TRANSACTION' && days >= 1 && days <= MAX_DAYS_AGO) {
     const when = new Date(now.getTime() - days * 24 * 3600 * 1000);
     res.draft.occurredAt = when.toISOString();
+    // The business day in India, not the UTC calendar date (5½ hours behind).
+    const day = new Date(when.getTime() + IST_OFFSET_MS).toISOString().slice(0, 10);
     res.warnings.push({
       code: 'BACKDATED',
-      params: { days: String(days), date: when.toISOString().slice(0, 10) },
-      message: `Recorded ${days} day(s) ago (${when.toISOString().slice(0, 10)})`,
+      params: { days: String(days), date: day },
+      message: `Recorded ${days} day(s) ago (${day})`,
     });
   }
   return res;
@@ -429,6 +433,19 @@ class Resolver {
       id: NEW_PARTY_OPTION,
       label: this.freeName(proposed.name, newRole),
     };
+
+    // A name the AI reports but that was not said (garbled or invented) is never used as is.
+    if (this.context.text && !mentionedIn(mention, this.context.text)) {
+      this.ask({
+        field: 'party',
+        reason: 'NOT_FOUND',
+        mention,
+        message: `The party name was not clearly heard ("${mention}")`,
+        options: [newOption, ...preferred.map((p) => ({ id: p.id, label: label(p) }))],
+        params: { name: proposed.name },
+      });
+      return null;
+    }
     const isPayment = type === 'PAYMENT_IN' || type === 'PAYMENT_OUT';
 
     const m = matchPartyName(mention, candidates(preferred));

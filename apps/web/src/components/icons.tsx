@@ -59,6 +59,17 @@ const PATHS = {
   info: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M12 11v5', 'M12 8h.01'],
   rupee: ['M7 4h10', 'M7 9h10', 'M7 4c6 0 7 9 0 9h0l8 7'],
   quote: ['M7 7h4v5c0 2-1 4-4 5', 'M14 7h4v5c0 2-1 4-4 5'],
+  sliders: [
+    'M21 4h-7',
+    'M10 4H3',
+    'M21 12h-9',
+    'M8 12H3',
+    'M21 20h-5',
+    'M12 20H3',
+    'M14 2v4',
+    'M8 10v4',
+    'M16 18v4',
+  ],
 } as const;
 
 export type IconName = keyof typeof PATHS;
