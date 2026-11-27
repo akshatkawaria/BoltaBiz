@@ -12,6 +12,8 @@ const envSchema = z.object({
   JWT_SECRET: z.string().min(32, 'must be at least 32 characters'),
   /** Seeded-user login without password. Defaults to on outside production. */
   DEMO_LOGIN_ENABLED: z.stringbool().optional(),
+  /** Secure (HTTPS-only) session cookies. Defaults to on in production; off only for local HTTP. */
+  COOKIE_SECURE: z.stringbool().optional(),
   SESSION_TTL_HOURS: z.coerce.number().int().min(1).max(720).default(12),
   /** Number of reverse proxies in front of the app (hosting platforms): 1 on Render/Railway. */
   TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
@@ -48,6 +50,8 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
   const cleaned = Object.fromEntries(
     Object.entries(source).filter(([, value]) => value !== undefined && value !== ''),
   );
+  // Hosting platforms (Render, Railway, Fly, Cloud Run) assign the port as PORT.
+  if (cleaned.API_PORT === undefined && cleaned.PORT !== undefined) cleaned.API_PORT = cleaned.PORT;
   const result = envSchema.safeParse(cleaned);
   if (!result.success) {
     // Report variable names and reasons only, never values (they may be secrets).

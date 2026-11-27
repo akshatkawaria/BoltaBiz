@@ -58,7 +58,7 @@ const app = createApp({
   auth: {
     jwtSecret: env.JWT_SECRET,
     demoLoginEnabled,
-    secureCookies: env.NODE_ENV === 'production',
+    secureCookies: env.COOKIE_SECURE ?? env.NODE_ENV === 'production',
     sessionTtlSeconds: env.SESSION_TTL_HOURS * 3600,
     loginRatePerMinute: 20,
   },

@@ -246,6 +246,7 @@ export const hi = {
     '“{mention}” आपकी सूची में दूसरी भूमिका में है ({other}) — नई पार्टी जोड़ें या सही पार्टी चुनें।',
   'clarify.MISMATCH':
     'गोदामों का बँटवारा {allocated} बनता है, कुल {quantity} नहीं — सही कुल मात्रा लिखें या दोबारा बोलें।',
+  'clarify.totalCheck': 'गोदामों का बँटवारा कुल {allocated} बनता है — आपने कुल कितनी मात्रा कही थी?',
   'clarify.remainder':
     '{quantity} में से सिर्फ़ {allocated} का गोदाम बताया गया — बाकी {remaining} किस गोदाम में रखें?',
   'clarify.rateMissing': 'हर {unit} का भाव (₹) क्या है?',
@@ -559,6 +560,8 @@ export const en: Messages = {
     '“{mention}” is on your list with another role ({other}) — add a new party or choose one.',
   'clarify.MISMATCH':
     'The godown split adds up to {allocated}, not {quantity} — enter the correct total or say it again.',
+  'clarify.totalCheck':
+    'The godown split adds up to {allocated} — what was the total quantity you said?',
   'clarify.remainder':
     'Only {allocated} of {quantity} were given a godown — where do the remaining {remaining} go?',
   'clarify.rateMissing': 'What is the rate per {unit} (₹)?',

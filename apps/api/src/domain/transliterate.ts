@@ -97,6 +97,21 @@ const VISARGA = 'ः';
  * generic rules romanise too far from the English spelling.
  */
 const WORDS: Record<string, string> = {
+  स्टोर: 'store',
+  स्टोर्स: 'stores',
+  ट्रेडर्स: 'traders',
+  ट्रेडर: 'trader',
+  किराना: 'kirana',
+  जनरल: 'general',
+  फूड्स: 'foods',
+  फ़ूड्स: 'foods',
+  मिल: 'mill',
+  मिल्स: 'mills',
+  मार्ट: 'mart',
+  शॉप: 'shop',
+  सेंटर: 'centre',
+  प्रोविज़न: 'provision',
+  प्रोविजन: 'provision',
   ब्रदर्स: 'brothers',
   ब्रदर: 'brother',
   एंटरप्राइजेज: 'enterprises',

@@ -182,6 +182,5 @@ export const CLARIFICATION_REASONS = [
   'NAME_TAKEN',
 ] as const;
 
-/** Option id meaning "create the proposed new party". */
-export const NEW_PARTY_OPTION = '__new_party__';
+export { NEW_PARTY_OPTION } from './constants.js';
 export type ClarificationReason = (typeof CLARIFICATION_REASONS)[number];

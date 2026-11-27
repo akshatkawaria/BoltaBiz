@@ -33,9 +33,10 @@ const suppliers = ofType('SUPPLIER', 'BOTH');
 
 describe('transliteration', () => {
   it('romanises Devanagari close to common English spellings', () => {
-    expect(toLatin('रमेश किराना')).toBe('ramesh kiraanaa');
-    expect(toLatin('बंसल ट्रेडर्स')).toBe('bansal tredars');
-    expect(toLatin('Ramesh किराना')).toBe('Ramesh kiraanaa'); // mixed script
+    expect(toLatin('रमेश किराना')).toBe('ramesh kirana'); // common loanwords use their spelling
+    expect(toLatin('बंसल ट्रेडर्स')).toBe('bansal traders');
+    expect(toLatin('Ramesh किराना')).toBe('Ramesh kirana'); // mixed script
+    expect(toLatin('रमेश')).toBe('ramesh'); // names are romanised by rule
     expect(toLatin('Gupta Traders')).toBe('Gupta Traders'); // Latin is untouched
   });
   it('folds spelling variants to one key', () => {

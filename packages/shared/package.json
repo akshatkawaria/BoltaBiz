@@ -8,6 +8,11 @@
       "source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./constants": {
+      "source": "./src/constants.ts",
+      "types": "./dist/constants.d.ts",
+      "default": "./dist/constants.js"
     }
   },
   "scripts": {
@@ -20,5 +25,6 @@
   },
   "devDependencies": {
     "vitest": "^5.1.1"
-  }
+  },
+  "sideEffects": false
 }

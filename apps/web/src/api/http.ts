@@ -1,5 +1,4 @@
-import { apiErrorSchema } from '@boltabiz/shared';
-import { ApiClientError } from './client';
+import { ApiClientError, readApiError } from './client';
 
 export type ApiResult<T> = {
   data: T;
@@ -61,9 +60,9 @@ export async function api<T>(
       headers: response.headers,
     };
   }
-  const failure = apiErrorSchema.safeParse(body);
-  if (failure.success) {
-    const { code, message, details } = failure.data.error;
+  const failure = readApiError(body);
+  if (failure) {
+    const { code, message, details } = failure;
     throw new ApiClientError(code, message, response.status, details);
   }
   throw new ApiClientError('INVALID_RESPONSE', 'Unexpected response shape', response.status);

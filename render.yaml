@@ -1,0 +1,26 @@
+# Render Blueprint (https://render.com/docs/blueprint-spec). Nothing is deployed until someone
+# creates a Blueprint from this repository in their own Render account.
+# One Docker web service (API + web app, same origin) and one managed PostgreSQL 16.
+services:
+  - type: web
+    name: boltabiz
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: boltabiz-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: GEMINI_API_KEY
+        sync: false # entered in the Render dashboard, never committed
+      - key: TRUST_PROXY
+        value: '1'
+      - key: DEMO_LOGIN_ENABLED
+        value: 'false' # set to true only for a private, judged demo
+databases:
+  - name: boltabiz-db
+    plan: free
+    postgresMajorVersion: '16'

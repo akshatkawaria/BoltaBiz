@@ -85,7 +85,19 @@ export type Answers = z.output<typeof voiceAnswersSchema>;
 export type PlanAnswers = z.output<typeof voicePlanAnswersSchema>;
 
 /** Defaults from the screen in use, e.g. the godown being audited. Only fills gaps. */
-export type ResolveContext = { godownId?: string | undefined };
+export type ResolveContext = {
+  godownId?: string | undefined;
+  /** The command as typed/dictated, to cross-check numbers the AI reports. */
+  text?: string | undefined;
+};
+
+/** Every number written in the text (Devanagari digits and thousands commas included). */
+export function numbersIn(text: string): Set<string> {
+  const ascii = text
+    .replace(/[०-९]/g, (d) => String('०१२३४५६७८९'.indexOf(d)))
+    .replace(/(\d),(?=\d)/g, '$1');
+  return new Set([...ascii.matchAll(/\d+(?:\.\d+)?/g)].map((m) => dec(m[0]).toString()));
+}
 
 type TransactionKind = 'PURCHASE' | 'SALE' | 'PAYMENT_IN' | 'PAYMENT_OUT' | 'STOCK_TRANSFER';
 
@@ -245,6 +257,10 @@ export function resolvePlan(
     warnings,
   };
 }
+
+/** A spoken number only if it is more than zero: "0 bori" or "₹0" is not an answer. */
+const positive = (value: string | null | undefined): string | null =>
+  value && /^\d+(\.\d+)?$/.test(value) && dec(value).gt(0) ? value : null;
 
 type Item = CatalogSnapshot['items'][number];
 type QuantityAndUnit = {
@@ -595,8 +611,9 @@ class Resolver {
     const allocated = line.allocations?.length
       ? sum(line.allocations.flatMap((a) => (a.quantity ? [dec(a.quantity)] : [])))
       : null;
-    const quantityText =
-      ans.quantity ?? line.quantity ?? (allocated?.gt(0) ? allocated.toString() : null);
+    const quantityText = positive(
+      ans.quantity ?? line.quantity ?? (allocated?.gt(0) ? allocated.toString() : null),
+    );
     if (!quantityText)
       this.ask({ field: 'quantity', reason: 'MISSING', lineIndex: i, message: 'How much?' });
 
@@ -705,7 +722,7 @@ class Resolver {
     statedAmount: string | null,
   ): { rate: string; rateUnitId: string } | null {
     const ans = this.lineAnswer(i);
-    const rateText = ans.rate ?? line.rate;
+    const rateText = positive(ans.rate ?? line.rate);
     if (rateText) {
       let rateUnitId = ans.rateUnitId ?? null;
       if (!rateUnitId && line.rateUnit) {
@@ -822,6 +839,26 @@ class Resolver {
       const godown = this.godown(line.godown ?? fallback, 'godown', ans.godownId, i);
       return godown ? [{ godownId: godown.id, quantity: null }] : null;
     }
+    // The AI must not "fix" a split by changing the total ("10 bori … 6 + 6" → 12). A total
+    // that was never said, equal to the split, is confirmed with the user instead.
+    const said = this.context.text ? numbersIn(this.context.text) : null;
+    const splitSum = sum(splits.flatMap((a) => (positive(a.quantity) ? [dec(a.quantity!)] : [])));
+    if (
+      said &&
+      !ans.quantity &&
+      quantity &&
+      quantity.eq(splitSum) &&
+      !said.has(quantity.toString())
+    ) {
+      this.ask({
+        field: 'allocation',
+        reason: 'MISMATCH',
+        lineIndex: i,
+        message: `The godown split adds up to ${splitSum.toString()}; what was the total quantity?`,
+        params: { allocated: splitSum.toString(), quantity: '?' },
+      });
+      return null;
+    }
     const resolved = splits.map((a, j) =>
       this.godown(a.godown, 'godown', ans.allocations?.[j]?.godownId, i, j),
     );
@@ -934,7 +971,8 @@ class Resolver {
       const qu = this.quantityAndUnit(item, line, i);
       const where = this.destinations(line, i, fallback, qu?.quantity ?? null);
       if (!qu) return [null];
-      const statedAmount = line.amount ?? (x.lines.length === 1 ? x.totalAmount : null);
+      const statedAmount =
+        positive(line.amount) ?? (x.lines.length === 1 ? positive(x.totalAmount) : null);
       const rate = this.rate(item, line, i, qu, statedAmount);
       if (!rate || !where) return [null];
       return where.map((w) => ({
@@ -954,7 +992,7 @@ class Resolver {
 
     const total = this.clarifications.length === 0 ? this.planTotal(draft) : null;
     if (this.answers.paymentAmount || status === 'PARTIAL') {
-      const amount = this.answers.paymentAmount ?? x.payment.amount;
+      const amount = positive(this.answers.paymentAmount ?? x.payment.amount);
       if (!amount)
         this.ask({ field: 'paymentAmount', reason: 'MISSING', message: 'How much was paid?' });
       const mode = this.paymentMode(x.payment.mode);
@@ -987,7 +1025,7 @@ class Resolver {
 
   payment(type: 'PAYMENT_IN' | 'PAYMENT_OUT', x: AiOperation): Resolution {
     const party = this.party(type, x.party, true);
-    const amount = this.answers.paymentAmount ?? x.payment.amount ?? x.totalAmount;
+    const amount = positive(this.answers.paymentAmount ?? x.payment.amount ?? x.totalAmount);
     if (!amount) this.ask({ field: 'paymentAmount', reason: 'MISSING', message: 'How much?' });
     const mode = this.paymentMode(x.payment.mode);
     const draft = {

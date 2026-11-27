@@ -14,6 +14,11 @@ describe('parseEnv', () => {
     expect(env.LOG_LEVEL).toBe('info');
   });
 
+  it('uses the hosting platform PORT when API_PORT is not set', () => {
+    expect(parseEnv({ ...valid, PORT: '10000' }).API_PORT).toBe(10000);
+    expect(parseEnv({ ...valid, PORT: '10000', API_PORT: '5050' }).API_PORT).toBe(5050);
+  });
+
   it('coerces API_PORT from a string', () => {
     expect(parseEnv({ ...valid, API_PORT: '5050' }).API_PORT).toBe(5050);
   });

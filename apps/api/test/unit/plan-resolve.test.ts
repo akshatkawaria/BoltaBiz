@@ -218,6 +218,72 @@ describe('godown allocations', () => {
   });
 });
 
+describe('numbers the AI reports must have been said', () => {
+  // Live Gemini once answered "10 bori … 6 G1, 6 G2" with quantity "12": a silent correction.
+  const silentlyFixed = plan([
+    purchase({
+      lines: [
+        line({
+          quantity: '12',
+          rate: '9000',
+          rateUnit: 'quintal',
+          allocations: [
+            { quantity: '6', godown: 'G1' },
+            { quantity: '6', godown: 'G2' },
+          ],
+        }),
+      ],
+    }),
+  ]);
+  const text =
+    'Om Dal Mill se 10 bori chana kharida 9000 rupaye quintal, 6 bori G1 mein aur 6 bori G2 mein';
+
+  it('asks for the total when the split total was never said', () => {
+    const r = resolvePlan(silentlyFixed, snapshot, undefined, { text });
+    expect(asks(r)).toEqual(['0:allocation:MISMATCH']);
+    expect(r.clarifications[0]!.params).toEqual({ allocated: '12', quantity: '?' });
+    // The user says 10: now the split visibly does not add up.
+    const answered = resolvePlan(
+      silentlyFixed,
+      snapshot,
+      { operations: [{ lines: [{ quantity: '10' }] }] },
+      { text },
+    );
+    expect(asks(answered)).toEqual(['0:allocation:MISMATCH']);
+    expect(answered.clarifications[0]!.params).toMatchObject({ allocated: '12', quantity: '10' });
+  });
+
+  it('accepts a total that was said, in digits or Devanagari digits', () => {
+    expect(
+      asks(
+        resolvePlan(silentlyFixed, snapshot, undefined, {
+          text: text.replace('10 bori', '12 bori'),
+        }),
+      ),
+    ).toEqual([]);
+    expect(
+      asks(
+        resolvePlan(silentlyFixed, snapshot, undefined, {
+          text: text.replace('10 bori', '१२ बोरी'),
+        }),
+      ),
+    ).toEqual([]);
+  });
+
+  it('treats "0 bori" and "₹0" as not said', () => {
+    const zero = resolvePlan(
+      plan([
+        op({
+          party: 'Sharma Kirana Store',
+          lines: [line({ quantity: '0', rate: '0', godown: 'G1' })],
+        }),
+      ]),
+      snapshot,
+    );
+    expect(asks(zero)).toEqual(['0:quantity:MISSING']);
+  });
+});
+
 describe('several operations in one command', () => {
   const exact = () =>
     plan(

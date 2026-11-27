@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import express, { type Express, type RequestHandler } from 'express';
+import compression from 'compression';
 import helmet from 'helmet';
 import type { Logger } from 'pino';
 import { pinoHttp } from 'pino-http';
@@ -97,6 +98,8 @@ export function createApp({
   if (trustProxy > 0) app.set('trust proxy', trustProxy);
 
   app.disable('x-powered-by');
+  // gzip JSON and the web bundle (about 4× smaller over mobile networks).
+  app.use(compression());
   app.use(
     helmet({
       // The demo runs over plain http://localhost; HTTPS is added by the hosting platform.
@@ -149,8 +152,17 @@ export function createApp({
 
   if (webDistDir && existsSync(join(webDistDir, 'index.html'))) {
     // Same origin for app and API: no CORS, and the session cookie just works.
-    app.use(express.static(webDistDir, { index: 'index.html', maxAge: '1h' }));
-    app.get(/^\/(?!api\/).*/, (_req, res) => res.sendFile(join(webDistDir, 'index.html')));
+    // Vite fingerprints everything in /assets: cache it for a year. index.html must always be
+    // revalidated so a new deploy is picked up immediately.
+    app.use(
+      '/assets',
+      express.static(join(webDistDir, 'assets'), { immutable: true, maxAge: '365d', index: false }),
+    );
+    app.use(express.static(webDistDir, { index: false, maxAge: '1h' }));
+    app.get(/^\/(?!api\/).*/, (_req, res) => {
+      res.setHeader('Cache-Control', 'no-cache');
+      res.sendFile(join(webDistDir, 'index.html'));
+    });
   }
   app.use(notFoundHandler);
   app.use(errorHandler);

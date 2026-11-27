@@ -1,4 +1,5 @@
-import { NEW_PARTY_OPTION, type VoicePlanAnswers } from '@boltabiz/shared';
+import type { VoicePlanAnswers } from '@boltabiz/shared';
+import { NEW_PARTY_OPTION } from '@boltabiz/shared/constants';
 import { useState, type FormEvent } from 'react';
 import type { Clarification } from '../../api/types';
 import { Icon } from '../../components/icons';
@@ -109,6 +110,8 @@ export function ClarificationForm({
     if (c.field === 'rate' && c.reason === 'AMBIGUOUS') return t('clarify.rateUnit', vars);
     if (c.field === 'rate' && c.reason === 'MISSING' && c.params?.unit)
       return t('clarify.rateMissing', vars);
+    if (c.field === 'allocation' && c.reason === 'MISMATCH' && c.params?.quantity === '?')
+      return t('clarify.totalCheck', vars);
     if (c.field === 'allocation' && c.reason === 'MISMATCH' && c.params?.remaining)
       return t('clarify.remainder', vars);
     return t(`clarify.${c.reason}`, vars);

@@ -20,6 +20,38 @@ Nothing has been deployed. This compares the options for the hackathon and recom
 - Already verified end to end in this mode (production build, single process, Hindi and English,
   desktop and mobile widths).
 
+## Production container (any Docker host)
+
+`Dockerfile` builds one image that serves the API and the built web app on one port. On start it
+applies pending migrations (`prisma migrate deploy`, idempotent) and then starts the server.
+
+```bash
+docker build -t boltabiz .
+docker run -p 4000:4000 -e DATABASE_URL=... -e JWT_SECRET=... -e GEMINI_API_KEY=... boltabiz
+```
+
+- Runs as a non-root user; `HEALTHCHECK` polls `/api/v1/health`.
+- `.dockerignore` keeps `.env` files, `node_modules` and build output out of the image.
+- Listens on `API_PORT`, or on `PORT` when a platform assigns one (Render, Railway, Fly, Cloud Run).
+- Responses are gzip-compressed; fingerprinted `/assets/*` are cached for a year (immutable) and
+  `index.html` is always revalidated, so a new deploy shows up immediately.
+
+### Everything on one machine with Docker Compose
+
+```bash
+JWT_SECRET=$(openssl rand -hex 32) docker compose --profile app up -d --build
+```
+
+Starts Postgres and the app at http://127.0.0.1:4000 (`pnpm db:up` still starts only Postgres).
+This stack serves plain HTTP on localhost, so it sets `COOKIE_SECURE=false`; behind HTTPS leave
+`COOKIE_SECURE` unset (secure cookies are the production default).
+
+### Render (Blueprint)
+
+`render.yaml` describes a Docker web service plus a managed PostgreSQL 16. Creating a Blueprint from
+the repository in a Render account provisions both; `JWT_SECRET` is generated, `GEMINI_API_KEY` is
+entered in the dashboard. Demo login is off by default.
+
 ## Backup: one cloud web service plus managed Postgres
 
 If judges need a link, use a platform that runs a long-lived Node process with a managed Postgres,

@@ -19,5 +19,26 @@ services:
       timeout: 3s
       retries: 10
 
+  # The whole app in containers: `docker compose --profile app up -d --build`.
+  # Not started by `pnpm db:up` (which only starts postgres). Needs JWT_SECRET (and optionally
+  # GEMINI_API_KEY) in your shell or in the root .env.
+  app:
+    profiles: ['app']
+    build: .
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-boltabiz}:${POSTGRES_PASSWORD:-boltabiz}@postgres:5432/${POSTGRES_DB:-boltabiz}?schema=public
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET (32+ random characters)}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      DEMO_LOGIN_ENABLED: ${DEMO_LOGIN_ENABLED:-false}
+      NODE_ENV: production
+      # Served over plain HTTP on localhost here; behind HTTPS leave this unset (secure).
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    ports:
+      - '127.0.0.1:${APP_PORT:-4000}:4000'
+
 volumes:
   pgdata:

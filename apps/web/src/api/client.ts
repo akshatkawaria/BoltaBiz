@@ -1,4 +1,4 @@
-import { apiErrorSchema, type ErrorCode } from '@boltabiz/shared';
+import type { ErrorCode } from '@boltabiz/shared';
 import type { z } from 'zod';
 
 export class ApiClientError extends Error {
@@ -47,10 +47,22 @@ export async function apiRequest<T extends z.ZodType>(
     throw new ApiClientError('INVALID_RESPONSE', 'Unexpected response data', response.status);
   }
 
-  const failure = apiErrorSchema.safeParse(body);
-  if (failure.success) {
-    const { code, message, details } = failure.data.error;
+  const failure = readApiError(body);
+  if (failure) {
+    const { code, message, details } = failure;
     throw new ApiClientError(code, message, response.status, details);
   }
   throw new ApiClientError('INVALID_RESPONSE', 'Unexpected response shape', response.status);
+}
+
+/** The API's error envelope `{ error: { code, message, details? } }`, checked without a schema library. */
+export function readApiError(
+  body: unknown,
+): { code: ErrorCode; message: string; details?: unknown } | null {
+  if (!body || typeof body !== 'object' || !('error' in body)) return null;
+  const error = body.error;
+  if (!error || typeof error !== 'object') return null;
+  const { code, message, details } = error as Record<string, unknown>;
+  if (typeof code !== 'string' || typeof message !== 'string') return null;
+  return { code: code as ErrorCode, message, details };
 }

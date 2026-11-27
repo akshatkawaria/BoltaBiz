@@ -93,7 +93,10 @@ export async function interpretVoiceCommand(
   }
   const extraction = toAiPlan(extracted);
 
-  const resolution = resolvePlan(extraction, snapshot, request.answers, request.context);
+  const resolution = resolvePlan(extraction, snapshot, request.answers, {
+    ...request.context,
+    text: request.text,
+  });
   const ops = resolution.operations;
   const transactions = ops.filter((o) => o.kind === 'TRANSACTION');
   const counts = ops.filter((o) => o.kind === 'STOCK_COUNT');
