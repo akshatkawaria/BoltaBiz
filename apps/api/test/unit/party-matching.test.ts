@@ -322,3 +322,22 @@ describe('names for new parties', () => {
     expect(partyNameFromMention('Mohan bhai').name).toBe('Mohan');
   });
 });
+
+describe('restated names (live Gemini once returned "Sharma ji, Sharma Kirana Store wale")', () => {
+  it('matches the part that names one party, never proposing "Sharma Sharma Kirana Store"', () => {
+    expect(matchPartyName('Sharma ji, Sharma Kirana Store wale', customers)).toEqual({
+      kind: 'unique',
+      id: 'sharma',
+    });
+    expect(matchPartyName('Sharma Sharma Kirana Store', customers)).toEqual({
+      kind: 'unique',
+      id: 'sharma',
+    });
+  });
+  it('stays ambiguous when the parts name different parties', () => {
+    expect(matchPartyName('Gupta Traders, Bansal Traders', all).kind).toBe('ambiguous');
+  });
+  it('names a new party after the fuller part', () => {
+    expect(partyNameFromMention('Neha ji, Neha Stores wali').name).toBe('Neha Stores');
+  });
+});

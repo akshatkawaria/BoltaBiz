@@ -20,7 +20,7 @@ Intent of each operation:
 - UNKNOWN: anything else, including returns ("wapas kiye", "return kiya", "lauta diya"), cancellations and edits of earlier entries; say what was asked in "unclear".
 
 Fields:
-- party: the customer or supplier exactly as spoken, keep honorifics (e.g. "Sharma ji", "Gupta Traders", "रमेश"). Write it even if it is a new or unknown name. null if not said, and null for an unnamed or walk-in customer ("walk-in customer", "cash customer", "koi grahak").
+- party: ONE name for the customer or supplier, as spoken (if the speaker says it twice, e.g. "Sharma ji, Sharma Kirana Store wale", use the fuller form "Sharma Kirana Store"),, keep honorifics (e.g. "Sharma ji", "Gupta Traders", "रमेश"). Write it even if it is a new or unknown name. null if not said, and null for an unnamed or walk-in customer ("walk-in customer", "cash customer", "koi grahak").
 - lines: one per product. item = the product in its base dictionary form, e.g. "chane"/"चने" → "chana"/"चना" (use the known product names when they fit). unit = unit word as spoken ("bori", "kilo", "quintal", "katta").
 - unitSize: only when the speaker states the size of one unit, e.g. "har bori 50 kilo ki hai" or "हर बोरी का weight 20 kg है" → {"quantity":"50","unit":"kilo"}. If a size was stated earlier in the command for the same product and unit, repeat it in later operations about those goods. Otherwise null.
 - rate and rateUnit: the price per unit as spoken. "4200 rupaye quintal" or "4200 ke bhaav quintal" → rate "4200", rateUnit "quintal". "62 kilo" → rate "62", rateUnit "kilo". "बोरी का price ₹71" → rate "71", rateUnit "bori". If the unit of the price is not said, rateUnit null.

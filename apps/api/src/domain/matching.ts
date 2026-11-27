@@ -155,6 +155,8 @@ const PARTY_FILLERS = new Set([
   'vale',
   'wala',
   'vala',
+  'wali',
+  'vali',
   'sahab',
   'saheb',
   'bhai',
@@ -308,7 +310,28 @@ function nameScore(spoken: Word[], name: Word[]): { score: number; confidence: n
  * near-ties are ambiguous; weak matches are returned as suggestions, never picked.
  */
 export function matchPartyName(mention: string, candidates: readonly Candidate[]): MatchResult {
-  const spoken = words(mention, true);
+  // A restated name ("Sharma ji, Sharma Kirana Store wale"): use the part that matches best.
+  const parts = mention
+    .split(/[,;]|\s(?:yani|matlab|i\.e\.)\s/i)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (parts.length > 1) {
+    const results = parts.map((p) => matchPartyName(p, candidates));
+    const unique = results.filter((r) => r.kind === 'unique');
+    const ids = new Set(unique.map((r) => (r.kind === 'unique' ? r.id : '')));
+    if (ids.size === 1) return unique[0]!;
+    if (ids.size > 1) return { kind: 'ambiguous', ids: [...ids] };
+    const ambiguous = results.find((r) => r.kind === 'ambiguous');
+    if (ambiguous) return ambiguous;
+  }
+  // Repeated words ("Sharma Sharma Kirana Store") count once.
+  const seen = new Set<string>();
+  const spoken = words(mention, true).filter((w) => {
+    const k = w.keys[0]!;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
   if (spoken.length === 0) return { kind: 'none' };
   const ranked = candidates
     .map((c) => {
@@ -336,7 +359,16 @@ export function matchPartyName(mention: string, candidates: readonly Candidate[]
  * "रमेश" → "Ramesh" (keeping "रमेश" as an alias), "Advik ji ko" → "Advik".
  */
 export function partyNameFromMention(mention: string): { name: string; alias: string | null } {
-  const spoken = mention.normalize('NFC').trim();
+  // A restated name ("Neha ji, Neha Stores wali"): the fullest part.
+  const parts = mention
+    .split(/[,;]/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const spoken = (
+    parts.length > 1 ? parts.reduce((a, b) => (b.length > a.length ? b : a)) : mention
+  )
+    .normalize('NFC')
+    .trim();
   // Drop particles and personal honorifics ("ji", "ko", "bhai"), but keep a leading "Shri"/"श्री":
   // it is part of many business names ("Shri Ganesh Traders").
   const kept = spoken
