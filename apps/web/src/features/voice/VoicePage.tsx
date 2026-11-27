@@ -238,7 +238,18 @@ export function VoicePage() {
           )}
 
           {result.status === 'UNSUPPORTED' && (
-            <ErrorBanner error={new Error(t('voice.unsupported'))} />
+            <ErrorBanner
+              error={
+                new Error(
+                  result.tooManySteps
+                    ? t('voice.tooManySteps', {
+                        steps: result.tooManySteps.steps,
+                        max: result.tooManySteps.max,
+                      })
+                    : t('voice.unsupported'),
+                )
+              }
+            />
           )}
 
           {result.status === 'NEEDS_CLARIFICATION' && (

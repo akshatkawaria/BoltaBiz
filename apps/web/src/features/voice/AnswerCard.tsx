@@ -10,7 +10,14 @@ export function AnswerCard({ answer }: { answer: VoiceAnswer }) {
   if (answer.kind === 'PROFIT_TODAY') {
     const report = answer.report;
     return (
-      <Card title={t('plan.profitToday', { day: report.period?.day ?? '' })} icon="rupee">
+      <Card
+        title={
+          report.period && 'from' in report.period
+            ? t('plan.profitRange', { from: report.period.from, to: report.period.to })
+            : t('plan.profitToday', { day: report.period?.day ?? '' })
+        }
+        icon="rupee"
+      >
         {report.lines.length === 0 ? (
           <EmptyState icon="rupee">{t('plan.noSales')}</EmptyState>
         ) : (

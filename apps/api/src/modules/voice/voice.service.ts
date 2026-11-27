@@ -7,12 +7,15 @@ import type { Db } from '../../lib/prisma.js';
 import { parseInput } from '../../lib/validation.js';
 import { qty } from '../catalog/catalog.dto.js';
 import { previewPlan } from '../plans/plans.service.js';
-import { profitToday } from '../plans/profit.service.js';
+import { profitForPeriod } from '../plans/profit.service.js';
 import { answerBalance, answerStock } from '../plans/questions.service.js';
 import { previewTransaction } from '../transactions/transactions.workflow.js';
 import type { TransactionExtractor } from './extractor.js';
 import type { ExtractionHints } from './prompt.js';
 import { resolvePlan, type CatalogSnapshot } from './resolve.js';
+
+/** A plan (and one confirmation) holds at most this many steps. */
+const MAX_PLAN_STEPS = 10;
 
 export type VoiceDeps = { extractor: TransactionExtractor | null; secret: string };
 
@@ -94,6 +97,22 @@ export async function interpretVoiceCommand(
   }
   const extraction = toAiPlan(extracted);
 
+  if (extraction.operations.length > MAX_PLAN_STEPS) {
+    return {
+      text: request.text,
+      intent: extraction.operations[0]?.intent ?? ('UNKNOWN' as const),
+      extraction,
+      question: extraction.question,
+      operationCount: extraction.operations.length,
+      aiNotes: extraction.unclear,
+      status: 'UNSUPPORTED' as const,
+      message: `This command has ${extraction.operations.length} steps; at most ${MAX_PLAN_STEPS} fit in one. Please say it in two parts.`,
+      tooManySteps: { steps: extraction.operations.length, max: MAX_PLAN_STEPS },
+      clarifications: [],
+      warnings: [],
+    };
+  }
+
   const resolution = resolvePlan(extraction, snapshot, request.answers, {
     ...request.context,
     text: request.text,
@@ -125,7 +144,13 @@ export async function interpretVoiceCommand(
     if (extraction.question === 'PROFIT') {
       return {
         ...answered,
-        answer: { kind: 'PROFIT_TODAY' as const, report: await profitToday(db, actor.businessId) },
+        answer: {
+          kind: 'PROFIT_TODAY' as const,
+          report: await profitForPeriod(db, actor.businessId, {
+            daysAgo: Number(extraction.about?.daysAgo ?? 0),
+            period: extraction.about?.period ?? 'DAY',
+          }),
+        },
       };
     }
     if (extraction.question === 'BALANCE') {

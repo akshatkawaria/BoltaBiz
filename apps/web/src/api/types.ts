@@ -162,7 +162,8 @@ export type ProfitFigures = {
 };
 
 export type ProfitReport = ProfitFigures & {
-  period?: { day: string };
+  /** One day, or a range for "is hafte" / "is mahine". */
+  period?: { day: string } | { kind: 'WEEK' | 'MONTH'; from: string; to: string };
   revenue: string;
   purchases: string;
   lines: {
@@ -271,6 +272,8 @@ export type VoiceResult = {
   plan?: PlanPreview;
   stockCount?: StockCountLine[];
   answer?: VoiceAnswer;
+  /** Set when the command had more steps than one plan can hold. */
+  tooManySteps?: { steps: number; max: number };
 };
 
 export type TransactionSummary = {

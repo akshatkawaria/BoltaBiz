@@ -95,10 +95,26 @@ export const AI_QUESTIONS = ['NONE', 'PROFIT', 'BALANCE', 'STOCK'] as const;
  * ("kitna profit hua?"). Still words only: no IDs, no calculations.
  */
 export const aiPlanSchema = z.object({
-  operations: z.array(aiOperationSchema).max(10),
+  /** Up to 20 as heard; a plan holds at most 10 (the user is asked to split longer ones). */
+  operations: z.array(aiOperationSchema).max(20),
   question: z.enum(AI_QUESTIONS),
   /** What a BALANCE or STOCK question is about, as spoken. */
-  about: z.object({ party: mention, item: mention, godown: mention }).nullable().default(null),
+  about: z
+    .object({
+      party: mention,
+      item: mention,
+      godown: mention,
+      /** PROFIT for an earlier day: "kal" = "1". */
+      daysAgo: z
+        .string()
+        .regex(/^\d{1,3}$/)
+        .nullable()
+        .default(null),
+      /** PROFIT over a range instead of one day. */
+      period: z.enum(['DAY', 'WEEK', 'MONTH']).nullable().default(null),
+    })
+    .nullable()
+    .default(null),
   unclear: z.array(z.string().max(160)).max(10),
 });
 export type AiPlan = z.infer<typeof aiPlanSchema>;
