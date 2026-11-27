@@ -8,6 +8,7 @@ import { parseInput } from '../../lib/validation.js';
 import { qty } from '../catalog/catalog.dto.js';
 import { previewPlan } from '../plans/plans.service.js';
 import { profitToday } from '../plans/profit.service.js';
+import { answerBalance, answerStock } from '../plans/questions.service.js';
 import { previewTransaction } from '../transactions/transactions.workflow.js';
 import type { TransactionExtractor } from './extractor.js';
 import type { ExtractionHints } from './prompt.js';
@@ -120,13 +121,34 @@ export async function interpretVoiceCommand(
   };
 
   if (transactions.length === 0 && counts.length === 0) {
+    const answered = { ...base, status: 'ANSWER' as const, clarifications: [], warnings: [] };
     if (extraction.question === 'PROFIT') {
       return {
-        ...base,
-        status: 'ANSWER' as const,
-        clarifications: [],
-        warnings: [],
+        ...answered,
         answer: { kind: 'PROFIT_TODAY' as const, report: await profitToday(db, actor.businessId) },
+      };
+    }
+    if (extraction.question === 'BALANCE') {
+      return {
+        ...answered,
+        answer: await answerBalance(
+          db,
+          actor.businessId,
+          snapshot,
+          extraction.about?.party ?? null,
+        ),
+      };
+    }
+    if (extraction.question === 'STOCK') {
+      return {
+        ...answered,
+        answer: await answerStock(
+          db,
+          actor.businessId,
+          snapshot,
+          extraction.about?.item ?? null,
+          extraction.about?.godown ?? null,
+        ),
       };
     }
     return {

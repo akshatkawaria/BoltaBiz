@@ -20,6 +20,7 @@ import {
   matchByName,
   matchGodown,
   matchPartyName,
+  isWalkInCustomer,
   partyNameFromMention,
   type Candidate,
   type MatchResult,
@@ -73,7 +74,9 @@ export type ResolutionWarning = {
     | 'UNIT_SIZE_REUSED'
     | 'ITEM_FROM_COMMAND'
     | 'NEW_PARTY'
-    | 'TOTAL_MISMATCH';
+    | 'TOTAL_MISMATCH'
+    | 'PAID_DIFFERS'
+    | 'BACKDATED';
   message: string;
   operationIndex?: number;
   lineIndex?: number;
@@ -193,7 +196,25 @@ export function resolveExtraction(
   return resolveOperation(r, extraction);
 }
 
-function resolveOperation(r: Resolver, x: AiOperation): Resolution {
+/** Entries may be dated up to this many days back ("kal becha tha"); never in the future. */
+export const MAX_DAYS_AGO = 30;
+
+function resolveOperation(r: Resolver, x: AiOperation, now: Date = new Date()): Resolution {
+  const res = resolveIntent(r, x);
+  const days = x.daysAgo === null ? 0 : Number(x.daysAgo);
+  if (res.kind === 'TRANSACTION' && days >= 1 && days <= MAX_DAYS_AGO) {
+    const when = new Date(now.getTime() - days * 24 * 3600 * 1000);
+    res.draft.occurredAt = when.toISOString();
+    res.warnings.push({
+      code: 'BACKDATED',
+      params: { days: String(days), date: when.toISOString().slice(0, 10) },
+      message: `Recorded ${days} day(s) ago (${when.toISOString().slice(0, 10)})`,
+    });
+  }
+  return res;
+}
+
+function resolveIntent(r: Resolver, x: AiOperation): Resolution {
   switch (x.intent) {
     case 'SALE':
     case 'PURCHASE':
@@ -359,9 +380,11 @@ class Resolver {
    * (created only on confirmation) when the name matches nobody, and a question otherwise.
    * Returns the id to post with: an existing id, or "new:<ref>".
    */
-  party(type: string, mention: string | null, required: boolean): { id: string } | null {
+  party(type: string, spoken: string | null, required: boolean): { id: string } | null {
     const answered = this.byId(this.s.parties, this.answers.partyId);
     if (answered) return answered;
+    // "Ek walk-in customer ko … cash mila": nobody in particular, never a new party.
+    const mention = spoken && isWalkInCustomer(spoken) ? null : spoken;
     const roles = ROLE[type] ?? [];
     const newRole = NEW_ROLE[type] ?? 'CUSTOMER';
     if (this.answers.newParty && mention) {
@@ -996,10 +1019,26 @@ class Resolver {
       if (!amount)
         this.ask({ field: 'paymentAmount', reason: 'MISSING', message: 'How much was paid?' });
       const mode = this.paymentMode(x.payment.mode);
-      if (amount && mode) draft.payment = { amount, mode };
+      if (amount && total && dec(amount).gt(total)) {
+        // More than the bill: change given back, or an advance? Ask; never drop money silently.
+        this.ask({
+          field: 'paymentAmount',
+          reason: 'NOT_EXACT',
+          message: `Rs ${amount} paid but the bill is Rs ${total.toFixed(2)}; how much should be recorded?`,
+          params: { paid: amount, total: total.toFixed(2) },
+        });
+      } else if (amount && mode) draft.payment = { amount, mode };
     } else if (fullyPaid) {
       const mode = this.paymentMode(x.payment.mode);
       if (total && mode) draft.payment = { amount: total.toFixed(2), mode };
+      const said = positive(x.payment.amount);
+      if (total && said && !dec(said).eq(total)) {
+        this.warnings.push({
+          code: 'PAID_DIFFERS',
+          params: { said: dec(said).toFixed(2), total: total.toFixed(2) },
+          message: `Paid in full: Rs ${total.toFixed(2)} recorded; Rs ${said} was said`,
+        });
+      }
     } else if (status === 'NOT_MENTIONED') {
       this.warnings.push({
         code: 'PAYMENT_NOT_MENTIONED',

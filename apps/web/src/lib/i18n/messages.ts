@@ -178,6 +178,12 @@ export const hi = {
   'plan.posted': '{n} एंट्री सेव हो गईं',
   'plan.profitToday': 'आज ({day}) का मुनाफ़ा',
   'plan.noSales': 'आज कोई बिक्री दर्ज नहीं हुई।',
+  'answer.balanceOf': '{party} का हिसाब',
+  'answer.balanceAll': 'किसका कितना बाकी है',
+  'answer.severalParties': 'इस नाम से कई पार्टियाँ मिलीं:',
+  'answer.noParty': '“{party}” नाम की पार्टी नहीं मिली।',
+  'answer.stock': 'स्टॉक',
+  'answer.stockNotFound': 'यह नहीं मिला: {what} — सारा स्टॉक दिखाया गया है।',
   'preview.party': 'पार्टी',
   'preview.item': 'माल',
   'preview.godown': 'गोदाम',
@@ -246,6 +252,7 @@ export const hi = {
     '“{mention}” आपकी सूची में दूसरी भूमिका में है ({other}) — नई पार्टी जोड़ें या सही पार्टी चुनें।',
   'clarify.MISMATCH':
     'गोदामों का बँटवारा {allocated} बनता है, कुल {quantity} नहीं — सही कुल मात्रा लिखें या दोबारा बोलें।',
+  'clarify.overpaid': '₹{paid} मिले, पर बिल ₹{total} का है — कितना भुगतान दर्ज करें?',
   'clarify.totalCheck': 'गोदामों का बँटवारा कुल {allocated} बनता है — आपने कुल कितनी मात्रा कही थी?',
   'clarify.remainder':
     '{quantity} में से सिर्फ़ {allocated} का गोदाम बताया गया — बाकी {remaining} किस गोदाम में रखें?',
@@ -263,6 +270,8 @@ export const hi = {
   'warning.RATE_FROM_TOTAL': 'रेट, बताई गई कुल रकम को मात्रा से भाग देकर निकाला गया।',
   'warning.UNIT_SIZE_APPLIED': 'बोरी का बताया गया वज़न लगाया गया — स्टॉक और भाव दोनों इसी से।',
   'warning.TOTAL_MISMATCH': 'बताई गई कुल रकम, रेट × मात्रा से मेल नहीं खाती।',
+  'warning.PAID_DIFFERS': 'पूरा भुगतान माना गया — बिल की रकम दर्ज हुई, बोली गई रकम अलग थी।',
+  'warning.BACKDATED': 'पिछली तारीख की एंट्री।',
   'warning.UNIT_SIZE_REUSED': 'इसी आदेश में बताया गया बोरी का वज़न लगाया गया।',
   'warning.ITEM_FROM_COMMAND': 'माल का नाम नहीं बोला गया — इसी आदेश में बताया गया माल लिया गया।',
   'warning.RATE_UNIT_FROM_COMMAND': 'भाव उसी इकाई में माना गया जो इसी आदेश में इस माल के लिए कही गई।',
@@ -273,6 +282,8 @@ export const hi = {
   'warningDetail.RATE_UNIT_ASSUMED': 'रेट प्रति {unit}',
   'warningDetail.RATE_FROM_TOTAL': '₹{amount} ÷ मात्रा = ₹{rate} प्रति {unit}',
   'warningDetail.TOTAL_MISMATCH': 'हिसाब से ₹{calculated}, बताया गया ₹{stated}',
+  'warningDetail.PAID_DIFFERS': 'बोला गया ₹{said}, बिल ₹{total}',
+  'warningDetail.BACKDATED': '{days} दिन पहले — {date}',
   'warningDetail.UNIT_SIZE_REUSED': '{quantity} {unit} × {size} kg = {base} kg',
   'warningDetail.ITEM_FROM_COMMAND': '{item}',
   'warningDetail.RATE_UNIT_FROM_COMMAND': 'भाव प्रति {unit}',
@@ -492,6 +503,12 @@ export const en: Messages = {
   'plan.posted': '{n} entries saved',
   'plan.profitToday': 'Profit today ({day})',
   'plan.noSales': 'No sales recorded today.',
+  'answer.balanceOf': 'Balance: {party}',
+  'answer.balanceAll': 'Who owes what',
+  'answer.severalParties': 'Several parties match that name:',
+  'answer.noParty': 'No party called “{party}”.',
+  'answer.stock': 'Stock',
+  'answer.stockNotFound': 'Not found: {what} — showing all stock.',
   'preview.party': 'Party',
   'preview.item': 'Product',
   'preview.godown': 'Godown',
@@ -560,6 +577,7 @@ export const en: Messages = {
     '“{mention}” is on your list with another role ({other}) — add a new party or choose one.',
   'clarify.MISMATCH':
     'The godown split adds up to {allocated}, not {quantity} — enter the correct total or say it again.',
+  'clarify.overpaid': '₹{paid} was paid but the bill is ₹{total} — how much should be recorded?',
   'clarify.totalCheck':
     'The godown split adds up to {allocated} — what was the total quantity you said?',
   'clarify.remainder':
@@ -579,6 +597,9 @@ export const en: Messages = {
   'warning.RATE_FROM_TOTAL': 'Rate worked out by dividing the stated total by the quantity.',
   'warning.UNIT_SIZE_APPLIED': 'The stated bag weight is used for both stock and price.',
   'warning.TOTAL_MISMATCH': 'The stated total does not match rate × quantity.',
+  'warning.PAID_DIFFERS':
+    'Paid in full — the bill amount was recorded; the amount said was different.',
+  'warning.BACKDATED': 'Entry for an earlier date.',
   'warning.UNIT_SIZE_REUSED': 'The bag weight said earlier in this command was applied.',
   'warning.ITEM_FROM_COMMAND':
     'Product not named — the product said earlier in this command was used.',
@@ -591,6 +612,8 @@ export const en: Messages = {
   'warningDetail.RATE_UNIT_ASSUMED': 'Rate per {unit}',
   'warningDetail.RATE_FROM_TOTAL': '₹{amount} ÷ quantity = ₹{rate} per {unit}',
   'warningDetail.TOTAL_MISMATCH': 'Calculated ₹{calculated}, stated ₹{stated}',
+  'warningDetail.PAID_DIFFERS': 'Said ₹{said}, bill ₹{total}',
+  'warningDetail.BACKDATED': '{days} day(s) ago — {date}',
   'warningDetail.UNIT_SIZE_REUSED': '{quantity} {unit} × {size} kg = {base} kg',
   'warningDetail.ITEM_FROM_COMMAND': '{item}',
   'warningDetail.RATE_UNIT_FROM_COMMAND': 'Price per {unit}',

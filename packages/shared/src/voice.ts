@@ -59,6 +59,12 @@ export const aiExtractionSchema = z.object({
   lines: z.array(aiLineSchema).max(20),
   /** Bill total if stated ("total 25000"). */
   totalAmount: spokenNumber,
+  /** For something that already happened on an earlier day: "kal" = "1", "parson" = "2". */
+  daysAgo: z
+    .string()
+    .regex(/^\d{1,3}$/)
+    .nullable()
+    .default(null),
   payment: z.object({
     /**
      * NOT_MENTIONED: nothing said about payment. FULL: paid in full. NONE: all on credit (udhaar).
@@ -78,7 +84,11 @@ export const aiOperationSchema = aiExtractionSchema.omit({ unclear: true });
 export type AiOperation = z.infer<typeof aiOperationSchema>;
 
 /** Business questions the user may ask along with (or instead of) entries. */
-export const AI_QUESTIONS = ['NONE', 'PROFIT'] as const;
+/**
+ * PROFIT: "kitna profit hua". BALANCE: "Sharma ka kitna udhaar hai" (a party, or everyone).
+ * STOCK: "G1 mein kitna chana hai" (no counted numbers; a physical count is STOCK_COUNT).
+ */
+export const AI_QUESTIONS = ['NONE', 'PROFIT', 'BALANCE', 'STOCK'] as const;
 
 /**
  * What the AI returns: every operation in the order spoken, plus any question asked
@@ -87,6 +97,8 @@ export const AI_QUESTIONS = ['NONE', 'PROFIT'] as const;
 export const aiPlanSchema = z.object({
   operations: z.array(aiOperationSchema).max(10),
   question: z.enum(AI_QUESTIONS),
+  /** What a BALANCE or STOCK question is about, as spoken. */
+  about: z.object({ party: mention, item: mention, godown: mention }).nullable().default(null),
   unclear: z.array(z.string().max(160)).max(10),
 });
 export type AiPlan = z.infer<typeof aiPlanSchema>;
@@ -98,6 +110,7 @@ export function toAiPlan(x: AiPlan | AiExtraction): AiPlan {
   return {
     operations: operation.intent === 'UNKNOWN' ? [] : [operation],
     question: 'NONE',
+    about: null,
     unclear,
   };
 }

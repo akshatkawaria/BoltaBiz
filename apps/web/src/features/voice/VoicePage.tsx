@@ -18,6 +18,7 @@ import { formatMoney } from '../../lib/format';
 import { useI18n } from '../../lib/i18n/useI18n';
 import { ClarificationForm } from './ClarificationForm';
 import { DraftEditor } from './DraftEditor';
+import { AnswerCard } from './AnswerCard';
 import { PlanPreviewPanel, ProfitBlock } from './PlanPreview';
 import { PreviewPanel, type Posted } from './PreviewPanel';
 import { StockCountCard } from './StockCountCard';
@@ -277,22 +278,7 @@ export function VoicePage() {
             />
           )}
 
-          {result.status === 'ANSWER' && result.answer && (
-            <Card
-              title={t('plan.profitToday', { day: result.answer.report.period?.day ?? '' })}
-              icon="rupee"
-            >
-              {result.answer.report.lines.length === 0 ? (
-                <p className="text-sm text-stone-600">{t('plan.noSales')}</p>
-              ) : (
-                <ProfitBlock
-                  figures={result.answer.report}
-                  revenue={result.answer.report.revenue}
-                  purchases={result.answer.report.purchases}
-                />
-              )}
-            </Card>
-          )}
+          {result.status === 'ANSWER' && result.answer && <AnswerCard answer={result.answer} />}
 
           {result.status === 'STOCK_COUNT' && result.stockCount && (
             <>

@@ -202,6 +202,8 @@ export async function previewPlan(db: Db, actor: ActorContext, raw: unknown, sec
     return {
       index,
       type: p.type,
+      /** Set when the entry is for an earlier day ("kal becha tha"). */
+      occurredAt: op.occurredAt?.toISOString() ?? null,
       party: p.partyId
         ? {
             id: ref ? null : p.partyId,
@@ -478,7 +480,15 @@ export async function confirmPlan(
             ...withPartyIds(raw, partyIds),
             idempotencyKey: opKey(idempotencyKey, index),
           } as ParsedTransactionInput;
-          posted.push(await writePosting(tx, actor, op, buildPostingPlan(op, catalog), occurredAt));
+          posted.push(
+            await writePosting(
+              tx,
+              actor,
+              op,
+              buildPostingPlan(op, catalog),
+              op.occurredAt ?? occurredAt,
+            ),
+          );
         }
         return posted;
       },

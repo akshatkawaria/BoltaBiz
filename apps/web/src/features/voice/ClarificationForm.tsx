@@ -110,6 +110,8 @@ export function ClarificationForm({
     if (c.field === 'rate' && c.reason === 'AMBIGUOUS') return t('clarify.rateUnit', vars);
     if (c.field === 'rate' && c.reason === 'MISSING' && c.params?.unit)
       return t('clarify.rateMissing', vars);
+    if (c.field === 'paymentAmount' && c.reason === 'NOT_EXACT' && c.params?.paid)
+      return t('clarify.overpaid', vars);
     if (c.field === 'allocation' && c.reason === 'MISMATCH' && c.params?.quantity === '?')
       return t('clarify.totalCheck', vars);
     if (c.field === 'allocation' && c.reason === 'MISMATCH' && c.params?.remaining)

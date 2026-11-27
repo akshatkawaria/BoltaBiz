@@ -2536,5 +2536,4167 @@
       "count": null,
       "summary": null
     }
+  },
+  "r2-01": {
+    "id": "r2-01",
+    "text": "Sharma Kirana Store ko 5 bori, nahi nahi, 6 bori gehun becha G1 se 2400 rupaye bori",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "SALE",
+          "party": "Sharma Kirana Store",
+          "lines": [
+            {
+              "item": "gehun",
+              "quantity": "6",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "2400",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "G1",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "SALE",
+          "party": "Sharma Kirana Store",
+          "isNew": false,
+          "total": "14400.00",
+          "paid": "0.00",
+          "credit": "14400.00",
+          "mode": null,
+          "lines": [["G1", "Gehun", "6.000", "bori", "300.000", "2400.00", "bori", "14400.00"]]
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
+  },
+  "r2-02": {
+    "id": "r2-02",
+    "text": "Om Dal Mill se pachchees sau kilo toor dal kharidi G1 mein, ek sau dus rupaye kilo",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "PURCHASE",
+          "party": "Om Dal Mill",
+          "lines": [
+            {
+              "item": "toor dal",
+              "quantity": "2500",
+              "unit": "kilo",
+              "unitSize": null,
+              "rate": "110",
+              "rateUnit": "kilo",
+              "amount": null,
+              "godown": "G1",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "PURCHASE",
+          "party": "Om Dal Mill",
+          "isNew": false,
+          "total": "275000.00",
+          "paid": "0.00",
+          "credit": "275000.00",
+          "mode": null,
+          "lines": [["G1", "Toor Dal", "2500.000", "kg", "2500.000", "110.00", "kg", "275000.00"]]
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
+  },
+  "r2-03": {
+    "id": "r2-03",
+    "text": "Gupta Traders ko dedh quintal cheeni G2 se 42 rupaye kilo becha",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "SALE",
+          "party": "Gupta Traders",
+          "lines": [
+            {
+              "item": "cheeni",
+              "quantity": "1.5",
+              "unit": "quintal",
+              "unitSize": null,
+              "rate": "42",
+              "rateUnit": "kilo",
+              "amount": null,
+              "godown": "G2",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "SALE",
+          "party": "Gupta Traders",
+          "isNew": false,
+          "total": "6300.00",
+          "paid": "0.00",
+          "credit": "6300.00",
+          "mode": null,
+          "lines": [["G2", "Cheeni", "1.500", "quintal", "150.000", "42.00", "kg", "6300.00"]]
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
+  },
+  "r2-04": {
+    "id": "r2-04",
+    "text": "Kisan Mandi Traders se sawa do sau kilo chana liya godown 2 mein 61 rupaye 50 paise kilo",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "PURCHASE",
+          "party": "Kisan Mandi Traders",
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "225",
+              "unit": "kilo",
+              "unitSize": null,
+              "rate": "61.50",
+              "rateUnit": "kilo",
+              "amount": null,
+              "godown": "godown 2",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "PURCHASE",
+          "party": "Kisan Mandi Traders",
+          "isNew": false,
+          "total": "13837.50",
+          "paid": "0.00",
+          "credit": "13837.50",
+          "mode": null,
+          "lines": [["G2", "Chana", "225.000", "kg", "225.000", "61.50", "kg", "13837.50"]]
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
+  },
+  "r2-05": {
+    "id": "r2-05",
+    "text": "Sharma Kirana Store ne 1,25,000 rupaye NEFT se bheje",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "PAYMENT_IN",
+          "party": "Sharma Kirana Store",
+          "lines": [],
+          "totalAmount": null,
+          "payment": {
+            "status": "FULL",
+            "amount": "125000",
+            "mode": "BANK"
+          }
+        }
+      ],
+      "question": "NONE",
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "PAYMENT_IN",
+          "party": "Sharma Kirana Store",
+          "isNew": false,
+          "total": "125000.00",
+          "paid": "125000.00",
+          "credit": "0.00",
+          "mode": "BANK",
+          "lines": []
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
+  },
+  "r2-06": {
+    "id": "r2-06",
+    "text": "Gupta ji ne 4500 rupaye Paytm kiye",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "PAYMENT_IN",
+          "party": "Gupta ji",
+          "lines": [],
+          "totalAmount": null,
+          "payment": {
+            "status": "FULL",
+            "amount": "4500",
+            "mode": "UPI"
+          }
+        }
+      ],
+      "question": "NONE",
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "PAYMENT_IN",
+          "party": "Gupta General Store",
+          "isNew": false,
+          "total": "4500.00",
+          "paid": "4500.00",
+          "credit": "0.00",
+          "mode": "UPI",
+          "lines": []
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
+  },
+  "r2-07": {
+    "id": "r2-07",
+    "text": "Om Dal Mill ko 50000 ka cheque diya",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "PAYMENT_OUT",
+          "party": "Om Dal Mill",
+          "lines": [],
+          "totalAmount": null,
+          "payment": {
+            "status": "FULL",
+            "amount": "50000",
+            "mode": "BANK"
+          }
+        }
+      ],
+      "question": "NONE",
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "PAYMENT_OUT",
+          "party": "Om Dal Mill",
+          "isNew": false,
+          "total": "50000.00",
+          "paid": "50000.00",
+          "credit": "0.00",
+          "mode": "BANK",
+          "lines": []
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
+  },
+  "r2-08": {
+    "id": "r2-08",
+    "text": "Om Dal Mill se 10 bori arhar dal aayi G2 mein 3300 rupaye bori",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "PURCHASE",
+          "party": "Om Dal Mill",
+          "lines": [
+            {
+              "item": "arhar dal",
+              "quantity": "10",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "3300",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "G2",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "PURCHASE",
+          "party": "Om Dal Mill",
+          "isNew": false,
+          "total": "33000.00",
+          "paid": "0.00",
+          "credit": "33000.00",
+          "mode": null,
+          "lines": [["G2", "Toor Dal", "10.000", "bori", "300.000", "3300.00", "bori", "33000.00"]]
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
+  },
+  "r2-09": {
+    "id": "r2-09",
+    "text": "Sold 4 bags of wheat to Gupta Traders from godown 1 at 2450 per bag, paid in cash",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "SALE",
+          "party": "Gupta Traders",
+          "lines": [
+            {
+              "item": "wheat",
+              "quantity": "4",
+              "unit": "bags",
+              "unitSize": null,
+              "rate": "2450",
+              "rateUnit": "bag",
+              "amount": null,
+              "godown": "godown 1",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "FULL",
+            "amount": null,
+            "mode": "CASH"
+          }
+        }
+      ],
+      "question": "NONE",
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": ["0:unit:NOT_FOUND"],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "SALE",
+          "party": "Gupta Traders",
+          "isNew": false,
+          "total": "9800.00",
+          "paid": "9800.00",
+          "credit": "0.00",
+          "mode": "CASH",
+          "lines": [["G1", "Gehun", "4.000", "bori", "200.000", "2450.00", "bori", "9800.00"]]
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
+  },
+  "r2-10": {
+    "id": "r2-10",
+    "text": "Sharma Kirana Store ko 2 bori sugar G1 se 2150 rupaye bori",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "SALE",
+          "party": "Sharma Kirana Store",
+          "lines": [
+            {
+              "item": "cheeni",
+              "quantity": "2",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "2150",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "G1",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "SALE",
+          "party": "Sharma Kirana Store",
+          "isNew": false,
+          "total": "4300.00",
+          "paid": "0.00",
+          "credit": "4300.00",
+          "mode": null,
+          "lines": [["G1", "Cheeni", "2.000", "bori", "100.000", "2150.00", "bori", "4300.00"]]
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
+  },
+  "r2-11": {
+    "id": "r2-11",
+    "text": "Bansal ji ko 3 katta basmati chawal godown 2 se 1850 katta",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "SALE",
+          "party": "Bansal ji",
+          "lines": [
+            {
+              "item": "basmati chawal",
+              "quantity": "3",
+              "unit": "katta",
+              "unitSize": null,
+              "rate": "1850",
+              "rateUnit": "katta",
+              "amount": null,
+              "godown": "godown 2",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "SALE",
+          "party": "Bansal Traders",
+          "isNew": false,
+          "total": "5550.00",
+          "paid": "0.00",
+          "credit": "5550.00",
+          "mode": null,
+          "lines": [
+            ["G2", "Basmati Chawal", "3.000", "katta", "75.000", "1850.00", "katta", "5550.00"]
+          ]
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
+  },
+  "r2-12": {
+    "id": "r2-12",
+    "text": "Ek walk-in customer ko 1 bori cheeni G1 se 2200 rupaye mein becha, cash mila",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "SALE",
+          "party": null,
+          "lines": [
+            {
+              "item": "cheeni",
+              "quantity": "1",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "2200",
+              "rateUnit": null,
+              "amount": null,
+              "godown": "G1",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "FULL",
+            "amount": null,
+            "mode": "CASH"
+          }
+        }
+      ],
+      "question": "NONE",
+      "unclear": []
+    },
+    "answers": {
+      "rate": "bori"
+    },
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": ["0:rate:AMBIGUOUS"],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "SALE",
+          "party": null,
+          "isNew": false,
+          "total": "2200.00",
+          "paid": "2200.00",
+          "credit": "0.00",
+          "mode": "CASH",
+          "lines": [["G1", "Cheeni", "1.000", "bori", "50.000", "2200.00", "bori", "2200.00"]]
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
+  },
+  "r2-13": {
+    "id": "r2-13",
+    "text": "2 bori gehun G1 se udhaar pe becha 2400 rupaye bori",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "SALE",
+          "party": null,
+          "lines": [
+            {
+              "item": "gehun",
+              "quantity": "2",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "2400",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "G1",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "NONE",
+            "amount": null,
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "unclear": []
+    },
+    "answers": {
+      "party": null
+    },
+    "snapshot": {
+      "status": "NEEDS_CLARIFICATION",
+      "firstAsks": ["0:party:MISSING"],
+      "canPost": null,
+      "newParties": null,
+      "ops": null,
+      "count": null,
+      "summary": null
+    }
+  },
+  "r2-14": {
+    "id": "r2-14",
+    "text": "बंसल जी को गोदाम 1 से 4 बोरी गेहूं 2450 रुपये बोरी बेचा",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "SALE",
+          "party": "बंसल जी",
+          "lines": [
+            {
+              "item": "gehun",
+              "quantity": "4",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "2450",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "गोदाम 1",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "SALE",
+          "party": "Bansal Traders",
+          "isNew": false,
+          "total": "9800.00",
+          "paid": "0.00",
+          "credit": "9800.00",
+          "mode": null,
+          "lines": [["G1", "Gehun", "4.000", "bori", "200.000", "2450.00", "bori", "9800.00"]]
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
+  },
+  "r2-15": {
+    "id": "r2-15",
+    "text": "Gupta Tradrs ko 1 bori chana G1 se 2600 bori",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "SALE",
+          "party": "Gupta Tradrs",
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "1",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "2600",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "G1",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "SALE",
+          "party": "Gupta Traders",
+          "isNew": false,
+          "total": "2600.00",
+          "paid": "0.00",
+          "credit": "2600.00",
+          "mode": null,
+          "lines": [["G1", "Chana", "1.000", "bori", "40.000", "2600.00", "bori", "2600.00"]]
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
+  },
+  "r2-16": {
+    "id": "r2-16",
+    "text": "Gupta ko 1 bori cheeni becha G2 se 2200 bori",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "SALE",
+          "party": "Gupta",
+          "lines": [
+            {
+              "item": "cheeni",
+              "quantity": "1",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "2200",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "G2",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "SALE",
+          "party": "Gupta General Store",
+          "isNew": false,
+          "total": "2200.00",
+          "paid": "0.00",
+          "credit": "2200.00",
+          "mode": null,
+          "lines": [["G2", "Cheeni", "1.000", "bori", "50.000", "2200.00", "bori", "2200.00"]]
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
+  },
+  "r2-17": {
+    "id": "r2-17",
+    "text": "Sharma Kirana Store wale ko 2 bori chana G1 se 2600 bori diya",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "SALE",
+          "party": "Sharma Kirana Store",
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "2",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "2600",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "G1",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "SALE",
+          "party": "Sharma Kirana Store",
+          "isNew": false,
+          "total": "5200.00",
+          "paid": "0.00",
+          "credit": "5200.00",
+          "mode": null,
+          "lines": [["G1", "Chana", "2.000", "bori", "80.000", "2600.00", "bori", "5200.00"]]
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
+  },
+  "r2-18": {
+    "id": "r2-18",
+    "text": "Naye supplier Lakshmi Agro se 10 bori gehun G2 mein 2280 rupaye bori kharida",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "PURCHASE",
+          "party": "Lakshmi Agro",
+          "lines": [
+            {
+              "item": "gehun",
+              "quantity": "10",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "2280",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "G2",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": ["Lakshmi Agro:SUPPLIER"],
+      "ops": [
+        {
+          "type": "PURCHASE",
+          "party": "Lakshmi Agro",
+          "isNew": true,
+          "total": "22800.00",
+          "paid": "0.00",
+          "credit": "22800.00",
+          "mode": null,
+          "lines": [["G2", "Gehun", "10.000", "bori", "500.000", "2280.00", "bori", "22800.00"]]
+        }
+      ],
+      "count": null,
+      "summary": {
+        "purchases": "22800.00",
+        "sales": "0.00",
+        "costOfGoodsSold": "0.00",
+        "grossProfit": "0.00",
+        "cashReceived": "0.00",
+        "udhaarGiven": "0.00",
+        "udhaarTaken": "22800.00",
+        "complete": true
+      }
+    }
+  },
+  "r2-19": {
+    "id": "r2-19",
+    "text": "Lakshmi Agro ko 5000 rupaye cash diye",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "PAYMENT_OUT",
+          "party": "Lakshmi Agro",
+          "lines": [],
+          "totalAmount": null,
+          "payment": {
+            "status": "FULL",
+            "amount": "5000",
+            "mode": "CASH"
+          }
+        }
+      ],
+      "question": "NONE",
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": ["Lakshmi Agro:SUPPLIER"],
+      "ops": [
+        {
+          "type": "PAYMENT_OUT",
+          "party": "Lakshmi Agro",
+          "isNew": true,
+          "total": "5000.00",
+          "paid": "5000.00",
+          "credit": "0.00",
+          "mode": "CASH",
+          "lines": []
+        }
+      ],
+      "count": null,
+      "summary": {
+        "purchases": "0.00",
+        "sales": "0.00",
+        "costOfGoodsSold": "0.00",
+        "grossProfit": "0.00",
+        "cashReceived": "0.00",
+        "udhaarGiven": "0.00",
+        "udhaarTaken": "0.00",
+        "complete": true
+      }
+    }
+  },
+  "r2-20": {
+    "id": "r2-20",
+    "text": "Sharma Kirana Store ko 2 bori chana G1 se 2600 bori, bill 5200 ka, 6000 cash diye",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "SALE",
+          "party": "Sharma Kirana Store",
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "2",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "2600",
+              "rateUnit": "bori",
+              "amount": "5200",
+              "godown": "G1",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": "5200",
+          "payment": {
+            "status": "FULL",
+            "amount": "6000",
+            "mode": "CASH"
+          }
+        }
+      ],
+      "question": "NONE",
+      "unclear": []
+    },
+    "answers": {
+      "paymentAmount": null
+    },
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "SALE",
+          "party": "Sharma Kirana Store",
+          "isNew": false,
+          "total": "5200.00",
+          "paid": "5200.00",
+          "credit": "0.00",
+          "mode": "CASH",
+          "lines": [["G1", "Chana", "2.000", "bori", "80.000", "2600.00", "bori", "5200.00"]]
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
+  },
+  "r2-21": {
+    "id": "r2-21",
+    "text": "Gupta Traders ko 10 bori chana G1 se 2600 rupaye bori becha, total 25000",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "SALE",
+          "party": "Gupta Traders",
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "10",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "2600",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "G1",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": "25000",
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "SALE",
+          "party": "Gupta Traders",
+          "isNew": false,
+          "total": "26000.00",
+          "paid": "0.00",
+          "credit": "26000.00",
+          "mode": null,
+          "lines": [["G1", "Chana", "10.000", "bori", "400.000", "2600.00", "bori", "26000.00"]]
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
+  },
+  "r2-22": {
+    "id": "r2-22",
+    "text": "Sharma Kirana Store ne 2000 cash aur 3000 UPI se diye",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "PAYMENT_IN",
+          "party": "Sharma Kirana Store",
+          "lines": [],
+          "totalAmount": null,
+          "payment": {
+            "status": "FULL",
+            "amount": "5000",
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "unclear": ["Multiple payment modes mentioned: 2000 cash and 3000 UPI"]
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": ["0:paymentMode:MISSING"],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "PAYMENT_IN",
+          "party": "Sharma Kirana Store",
+          "isNew": false,
+          "total": "5000.00",
+          "paid": "5000.00",
+          "credit": "0.00",
+          "mode": "CASH",
+          "lines": []
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
+  },
+  "r2-23": {
+    "id": "r2-23",
+    "text": "Om Dal Mill se 10 bori moong G1 mein 3100 bori kharida aur poora paisa UPI se de diya",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "PURCHASE",
+          "party": "Om Dal Mill",
+          "lines": [
+            {
+              "item": "moong dal",
+              "quantity": "10",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "3100",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "G1",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "FULL",
+            "amount": null,
+            "mode": "UPI"
+          }
+        }
+      ],
+      "question": "NONE",
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "PURCHASE",
+          "party": "Om Dal Mill",
+          "isNew": false,
+          "total": "31000.00",
+          "paid": "31000.00",
+          "credit": "0.00",
+          "mode": "UPI",
+          "lines": [["G1", "Moong Dal", "10.000", "bori", "300.000", "3100.00", "bori", "31000.00"]]
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
+  },
+  "r2-24": {
+    "id": "r2-24",
+    "text": "Kisan Mandi Traders se 20 bori gehun G2 mein 2300 bori, 20000 cash diya baaki baad mein",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "PURCHASE",
+          "party": "Kisan Mandi Traders",
+          "lines": [
+            {
+              "item": "gehun",
+              "quantity": "20",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "2300",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "G2",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "PARTIAL",
+            "amount": "20000",
+            "mode": "CASH"
+          }
+        }
+      ],
+      "question": "NONE",
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "PURCHASE",
+          "party": "Kisan Mandi Traders",
+          "isNew": false,
+          "total": "46000.00",
+          "paid": "20000.00",
+          "credit": "26000.00",
+          "mode": "CASH",
+          "lines": [["G2", "Gehun", "20.000", "bori", "1000.000", "2300.00", "bori", "46000.00"]]
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
+  },
+  "r2-25": {
+    "id": "r2-25",
+    "text": "Transfer 3 bags of moong dal from godown 2 to godown 1",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "STOCK_TRANSFER",
+          "party": null,
+          "lines": [
+            {
+              "item": "moong dal",
+              "quantity": "3",
+              "unit": "bags",
+              "unitSize": null,
+              "rate": null,
+              "rateUnit": null,
+              "amount": null,
+              "godown": "godown 2",
+              "toGodown": "godown 1",
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": ["0:unit:NOT_FOUND"],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "STOCK_TRANSFER",
+          "party": null,
+          "isNew": false,
+          "total": "0.00",
+          "paid": "0.00",
+          "credit": "0.00",
+          "mode": null,
+          "lines": [["G2>G1", "Moong Dal", "3.000", "bori", "90.000", null, null, "0.00"]]
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
+  },
+  "r2-26": {
+    "id": "r2-26",
+    "text": "Gupta Traders ko 5 bori gehun becha, 3 bori G1 se aur 2 bori G2 se, 2450 rupaye bori",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "SALE",
+          "party": "Gupta Traders",
+          "lines": [
+            {
+              "item": "gehun",
+              "quantity": "5",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "2450",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": null,
+              "toGodown": null,
+              "allocations": [
+                {
+                  "quantity": "3",
+                  "godown": "G1"
+                },
+                {
+                  "quantity": "2",
+                  "godown": "G2"
+                }
+              ]
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "SALE",
+          "party": "Gupta Traders",
+          "isNew": false,
+          "total": "12250.00",
+          "paid": "0.00",
+          "credit": "12250.00",
+          "mode": null,
+          "lines": [
+            ["G1", "Gehun", "3.000", "bori", "150.000", "2450.00", "bori", "7350.00"],
+            ["G2", "Gehun", "2.000", "bori", "100.000", "2450.00", "bori", "4900.00"]
+          ]
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
+  },
+  "r2-27": {
+    "id": "r2-27",
+    "text": "Om Dal Mill se 10 bori toor 3300 bori aur 10 bori moong 3100 bori, dono 5-5 bori G1 aur G2 mein",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "PURCHASE",
+          "party": "Om Dal Mill",
+          "lines": [
+            {
+              "item": "toor dal",
+              "quantity": "10",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "3300",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": null,
+              "toGodown": null,
+              "allocations": [
+                {
+                  "quantity": "5",
+                  "godown": "G1"
+                },
+                {
+                  "quantity": "5",
+                  "godown": "G2"
+                }
+              ]
+            },
+            {
+              "item": "moong dal",
+              "quantity": "10",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "3100",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": null,
+              "toGodown": null,
+              "allocations": [
+                {
+                  "quantity": "5",
+                  "godown": "G1"
+                },
+                {
+                  "quantity": "5",
+                  "godown": "G2"
+                }
+              ]
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "PURCHASE",
+          "party": "Om Dal Mill",
+          "isNew": false,
+          "total": "64000.00",
+          "paid": "0.00",
+          "credit": "64000.00",
+          "mode": null,
+          "lines": [
+            ["G1", "Toor Dal", "5.000", "bori", "150.000", "3300.00", "bori", "16500.00"],
+            ["G2", "Toor Dal", "5.000", "bori", "150.000", "3300.00", "bori", "16500.00"],
+            ["G1", "Moong Dal", "5.000", "bori", "150.000", "3100.00", "bori", "15500.00"],
+            ["G2", "Moong Dal", "5.000", "bori", "150.000", "3100.00", "bori", "15500.00"]
+          ]
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
+  },
+  "r2-28": {
+    "id": "r2-28",
+    "text": "Godown 1 se 10 bori gehun nikal ke 4 Godown 2 mein rakho",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "STOCK_TRANSFER",
+          "party": null,
+          "lines": [
+            {
+              "item": "gehun",
+              "quantity": "10",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": null,
+              "rateUnit": null,
+              "amount": null,
+              "godown": "Godown 1",
+              "toGodown": "Godown 2",
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "unclear": [
+        "Quantity mismatch in stock transfer command: 10 bori mentioned overall but 4 bori mentioned for Godown 2."
+      ]
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "STOCK_TRANSFER",
+          "party": null,
+          "isNew": false,
+          "total": "0.00",
+          "paid": "0.00",
+          "credit": "0.00",
+          "mode": null,
+          "lines": [["G1>G2", "Gehun", "10.000", "bori", "500.000", null, null, "0.00"]]
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
+  },
+  "r2-29": {
+    "id": "r2-29",
+    "text": "Gupta Traders ko 2 bori chana becha G1 se 2600 bori, phir Om Dal Mill se 5 bori chana 2300 bori liya G1 mein. Kitna munafa hua?",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "SALE",
+          "party": "Gupta Traders",
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "2",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "2600",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "G1",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        },
+        {
+          "intent": "PURCHASE",
+          "party": "Om Dal Mill",
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "5",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "2300",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "G1",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        }
+      ],
+      "question": "PROFIT",
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "SALE",
+          "party": "Gupta Traders",
+          "isNew": false,
+          "total": "5200.00",
+          "paid": "0.00",
+          "credit": "5200.00",
+          "mode": null,
+          "lines": [["G1", "Chana", "2.000", "bori", "80.000", "2600.00", "bori", "5200.00"]]
+        },
+        {
+          "type": "PURCHASE",
+          "party": "Om Dal Mill",
+          "isNew": false,
+          "total": "11500.00",
+          "paid": "0.00",
+          "credit": "11500.00",
+          "mode": null,
+          "lines": [["G1", "Chana", "5.000", "bori", "200.000", "2300.00", "bori", "11500.00"]]
+        }
+      ],
+      "count": null,
+      "summary": {
+        "purchases": "11500.00",
+        "sales": "5200.00",
+        "costOfGoodsSold": "0.00",
+        "grossProfit": null,
+        "cashReceived": "0.00",
+        "udhaarGiven": "5200.00",
+        "udhaarTaken": "11500.00",
+        "complete": false
+      }
+    }
+  },
+  "r2-30": {
+    "id": "r2-30",
+    "text": "Sharma Anaj Bhandar se 10 bori chana 2300 bori G2 mein liya, Sharma Kirana Store ko usme se 4 bori 2600 bori becha G2 se, aur Sharma Kirana Store ne 5000 UPI kiye. Munafa?",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "PURCHASE",
+          "party": "Sharma Anaj Bhandar",
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "10",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "2300",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "G2",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        },
+        {
+          "intent": "SALE",
+          "party": "Sharma Kirana Store",
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "4",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "2600",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "G2",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "PARTIAL",
+            "amount": "5000",
+            "mode": "UPI"
+          }
+        }
+      ],
+      "question": "PROFIT",
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "PURCHASE",
+          "party": "Sharma Anaj Bhandar",
+          "isNew": false,
+          "total": "23000.00",
+          "paid": "0.00",
+          "credit": "23000.00",
+          "mode": null,
+          "lines": [["G2", "Chana", "10.000", "bori", "400.000", "2300.00", "bori", "23000.00"]]
+        },
+        {
+          "type": "SALE",
+          "party": "Sharma Kirana Store",
+          "isNew": false,
+          "total": "10400.00",
+          "paid": "5000.00",
+          "credit": "5400.00",
+          "mode": "UPI",
+          "lines": [["G2", "Chana", "4.000", "bori", "160.000", "2600.00", "bori", "10400.00"]]
+        }
+      ],
+      "count": null,
+      "summary": {
+        "purchases": "23000.00",
+        "sales": "10400.00",
+        "costOfGoodsSold": "9200.00",
+        "grossProfit": "1200.00",
+        "cashReceived": "5000.00",
+        "udhaarGiven": "5400.00",
+        "udhaarTaken": "23000.00",
+        "complete": true
+      }
+    }
+  },
+  "r2-31": {
+    "id": "r2-31",
+    "text": "Kisan Mandi Traders se 8 bori gehun, har bori 45 kilo, 2200 rupaye bori, G1 mein. Phir Gupta Traders ko G1 se wahi 3 bori 2500 bori becho.",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "PURCHASE",
+          "party": "Kisan Mandi Traders",
+          "lines": [
+            {
+              "item": "gehun",
+              "quantity": "8",
+              "unit": "bori",
+              "unitSize": {
+                "quantity": "45",
+                "unit": "kilo"
+              },
+              "rate": "2200",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "G1",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        },
+        {
+          "intent": "SALE",
+          "party": "Gupta Traders",
+          "lines": [
+            {
+              "item": "gehun",
+              "quantity": "3",
+              "unit": "bori",
+              "unitSize": {
+                "quantity": "45",
+                "unit": "kilo"
+              },
+              "rate": "2500",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "G1",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "PURCHASE",
+          "party": "Kisan Mandi Traders",
+          "isNew": false,
+          "total": "17600.00",
+          "paid": "0.00",
+          "credit": "17600.00",
+          "mode": null,
+          "lines": [["G1", "Gehun", "8.000", "bori", "360.000", "2200.00", "bori", "17600.00"]]
+        },
+        {
+          "type": "SALE",
+          "party": "Gupta Traders",
+          "isNew": false,
+          "total": "7500.00",
+          "paid": "0.00",
+          "credit": "7500.00",
+          "mode": null,
+          "lines": [["G1", "Gehun", "3.000", "bori", "135.000", "2500.00", "bori", "7500.00"]]
+        }
+      ],
+      "count": null,
+      "summary": {
+        "purchases": "17600.00",
+        "sales": "7500.00",
+        "costOfGoodsSold": "6600.00",
+        "grossProfit": "900.00",
+        "cashReceived": "0.00",
+        "udhaarGiven": "7500.00",
+        "udhaarTaken": "17600.00",
+        "complete": true
+      }
+    }
+  },
+  "r2-32": {
+    "id": "r2-32",
+    "text": "Godown 1 mein chana 70 bori gin liya aur Sharma Kirana Store ko 2 bori chana 2600 bori becha G1 se",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "STOCK_COUNT",
+          "party": null,
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "70",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": null,
+              "rateUnit": null,
+              "amount": null,
+              "godown": "Godown 1",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        },
+        {
+          "intent": "SALE",
+          "party": "Sharma Kirana Store",
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "2",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "2600",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "G1",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "SALE",
+          "party": "Sharma Kirana Store",
+          "isNew": false,
+          "total": "5200.00",
+          "paid": "0.00",
+          "credit": "5200.00",
+          "mode": null,
+          "lines": [["G1", "Chana", "2.000", "bori", "80.000", "2600.00", "bori", "5200.00"]]
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
+  },
+  "r2-33": {
+    "id": "r2-33",
+    "text": "Pehle G2 se 10 bori gehun G1 mein bhejo. Phir G1 se 105 bori gehun Bansal Traders ko 2450 bori becho",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "STOCK_TRANSFER",
+          "party": null,
+          "lines": [
+            {
+              "item": "gehun",
+              "quantity": "10",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": null,
+              "rateUnit": null,
+              "amount": null,
+              "godown": "G2",
+              "toGodown": "G1",
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        },
+        {
+          "intent": "SALE",
+          "party": "Bansal Traders",
+          "lines": [
+            {
+              "item": "gehun",
+              "quantity": "105",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "2450",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "G1",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "STOCK_TRANSFER",
+          "party": null,
+          "isNew": false,
+          "total": "0.00",
+          "paid": "0.00",
+          "credit": "0.00",
+          "mode": null,
+          "lines": [["G2>G1", "Gehun", "10.000", "bori", "500.000", null, null, "0.00"]]
+        },
+        {
+          "type": "SALE",
+          "party": "Bansal Traders",
+          "isNew": false,
+          "total": "257250.00",
+          "paid": "0.00",
+          "credit": "257250.00",
+          "mode": null,
+          "lines": [["G1", "Gehun", "105.000", "bori", "5250.000", "2450.00", "bori", "257250.00"]]
+        }
+      ],
+      "count": null,
+      "summary": {
+        "purchases": "0.00",
+        "sales": "257250.00",
+        "costOfGoodsSold": "0.00",
+        "grossProfit": null,
+        "cashReceived": "0.00",
+        "udhaarGiven": "257250.00",
+        "udhaarTaken": "0.00",
+        "complete": false
+      }
+    }
+  },
+  "r2-34": {
+    "id": "r2-34",
+    "text": "G1 se 101 bori gehun Bansal Traders ko 2450 bori becho",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "SALE",
+          "party": "Bansal Traders",
+          "lines": [
+            {
+              "item": "gehun",
+              "quantity": "101",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "2450",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "G1",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": false,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "SALE",
+          "party": "Bansal Traders",
+          "isNew": false,
+          "total": "247450.00",
+          "paid": "0.00",
+          "credit": "247450.00",
+          "mode": null,
+          "lines": [["G1", "Gehun", "101.000", "bori", "5050.000", "2450.00", "bori", "247450.00"]]
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
+  },
+  "r2-35": {
+    "id": "r2-35",
+    "text": "aaj ka munafa kitna hai",
+    "extraction": {
+      "operations": [],
+      "question": "PROFIT",
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "ANSWER",
+      "firstAsks": [],
+      "canPost": null,
+      "newParties": null,
+      "ops": null,
+      "count": null,
+      "summary": null
+    }
+  },
+  "r2-36": {
+    "id": "r2-36",
+    "text": "Sharma ne kal 2 bori chana wapas kiye",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "SALE",
+          "party": "Sharma",
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "2",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": null,
+              "rateUnit": null,
+              "amount": null,
+              "godown": null,
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "unclear": ["return of goods treated as reverse sale based on terminology"]
+    },
+    "answers": {
+      "party": null
+    },
+    "snapshot": {
+      "status": "NEEDS_CLARIFICATION",
+      "firstAsks": ["0:godown:MISSING", "0:rate:MISSING"],
+      "canPost": null,
+      "newParties": null,
+      "ops": null,
+      "count": null,
+      "summary": null
+    }
+  },
+  "r2-37": {
+    "id": "r2-37",
+    "text": "hello",
+    "extraction": {
+      "operations": [],
+      "question": "NONE",
+      "unclear": ["No business operations found in the command"]
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "UNSUPPORTED",
+      "firstAsks": [],
+      "canPost": null,
+      "newParties": null,
+      "ops": null,
+      "count": null,
+      "summary": null
+    }
+  },
+  "r2-38": {
+    "id": "r2-38",
+    "text": "Sharma Kirana Store ka balance kitna hai?",
+    "extraction": {
+      "operations": [],
+      "question": "NONE",
+      "unclear": ["Sharma Kirana Store ka balance kitna hai?"]
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "UNSUPPORTED",
+      "firstAsks": [],
+      "canPost": null,
+      "newParties": null,
+      "ops": null,
+      "count": null,
+      "summary": null
+    }
+  },
+  "r2-39": {
+    "id": "r2-39",
+    "text": "chana",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "UNKNOWN",
+          "party": null,
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": null,
+              "unit": null,
+              "unitSize": null,
+              "rate": null,
+              "rateUnit": null,
+              "amount": null,
+              "godown": null,
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "unclear": ["Only product name was given with no operation or quantity"]
+    },
+    "answers": {
+      "party": null,
+      "quantity": null,
+      "rate": null,
+      "godown": null
+    },
+    "snapshot": {
+      "status": "UNSUPPORTED",
+      "firstAsks": [],
+      "canPost": null,
+      "newParties": null,
+      "ops": null,
+      "count": null,
+      "summary": null
+    }
+  },
+  "r2-40": {
+    "id": "r2-40",
+    "text": "गुप्ता ट्रेडर्स ने पाँच हज़ार रुपये यूपीआई से दिए",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "PAYMENT_IN",
+          "party": "गुप्ता ट्रेडर्स",
+          "lines": [],
+          "totalAmount": null,
+          "payment": {
+            "status": "FULL",
+            "amount": "5000",
+            "mode": "UPI"
+          }
+        }
+      ],
+      "question": "NONE",
+      "unclear": []
+    },
+    "answers": {
+      "party": "Gupta Traders"
+    },
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "PAYMENT_IN",
+          "party": "Gupta Traders",
+          "isNew": false,
+          "total": "5000.00",
+          "paid": "5000.00",
+          "credit": "0.00",
+          "mode": "UPI",
+          "lines": []
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
+  },
+  "r2-41": {
+    "id": "r2-41",
+    "text": "गोदाम 2 से 3 बोरी मूंग दाल गोदाम 1 में भेजो",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "STOCK_TRANSFER",
+          "party": null,
+          "lines": [
+            {
+              "item": "moong dal",
+              "quantity": "3",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": null,
+              "rateUnit": null,
+              "amount": null,
+              "godown": "गोदाम 2",
+              "toGodown": "गोदाम 1",
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "STOCK_TRANSFER",
+          "party": null,
+          "isNew": false,
+          "total": "0.00",
+          "paid": "0.00",
+          "credit": "0.00",
+          "mode": null,
+          "lines": [["G2>G1", "Moong Dal", "3.000", "bori", "90.000", null, null, "0.00"]]
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
+  },
+  "r2-42": {
+    "id": "r2-42",
+    "text": "किसान मंडी ट्रेडर्स से 10 बोरी चना गोदाम 1 में आया, 2350 रुपये बोरी, आधा पैसा नकद दिया",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "PURCHASE",
+          "party": "किसान मंडी ट्रेडर्स",
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "10",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "2350",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "गोदाम 1",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "PARTIAL",
+            "amount": null,
+            "mode": "CASH"
+          }
+        }
+      ],
+      "question": "NONE",
+      "unclear": []
+    },
+    "answers": {
+      "paymentAmount": "11750"
+    },
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": ["0:paymentAmount:MISSING"],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "PURCHASE",
+          "party": "Kisan Mandi Traders",
+          "isNew": false,
+          "total": "23500.00",
+          "paid": "11750.00",
+          "credit": "11750.00",
+          "mode": "CASH",
+          "lines": [["G1", "Chana", "10.000", "bori", "400.000", "2350.00", "bori", "23500.00"]]
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
+  },
+  "r2-44": {
+    "id": "r2-44",
+    "text": "Gupta Traders ko 2.5 quintal gehun G1 se 2450 quintal",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "SALE",
+          "party": "Gupta Traders",
+          "lines": [
+            {
+              "item": "gehun",
+              "quantity": "2.5",
+              "unit": "quintal",
+              "unitSize": null,
+              "rate": "2450",
+              "rateUnit": "quintal",
+              "amount": null,
+              "godown": "G1",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "SALE",
+          "party": "Gupta Traders",
+          "isNew": false,
+          "total": "6125.00",
+          "paid": "0.00",
+          "credit": "6125.00",
+          "mode": null,
+          "lines": [["G1", "Gehun", "2.500", "quintal", "250.000", "2450.00", "quintal", "6125.00"]]
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
+  },
+  "r2-45": {
+    "id": "r2-45",
+    "text": "Om Dal Mill se 5 bori toor ki purchase G2 mein, rate wahi purana 3300",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "PURCHASE",
+          "party": "Om Dal Mill",
+          "lines": [
+            {
+              "item": "toor dal",
+              "quantity": "5",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "3300",
+              "rateUnit": null,
+              "amount": null,
+              "godown": "G2",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "unclear": []
+    },
+    "answers": {
+      "rate": "bori"
+    },
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": ["0:rate:AMBIGUOUS"],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "PURCHASE",
+          "party": "Om Dal Mill",
+          "isNew": false,
+          "total": "16500.00",
+          "paid": "0.00",
+          "credit": "16500.00",
+          "mode": null,
+          "lines": [["G2", "Toor Dal", "5.000", "bori", "150.000", "3300.00", "bori", "16500.00"]]
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
+  },
+  "r3-01": {
+    "id": "r3-01",
+    "text": "Mandi wale godown se 2 bori chana Sharma Kirana Store ko 2600 bori becha",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "SALE",
+          "party": "Sharma Kirana Store",
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "2",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "2600",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "Mandi wale godown",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "about": null,
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "SALE",
+          "party": "Sharma Kirana Store",
+          "isNew": false,
+          "total": "5200.00",
+          "paid": "0.00",
+          "credit": "5200.00",
+          "mode": null,
+          "lines": [["G1", "Chana", "2.000", "bori", "80.000", "2600.00", "bori", "5200.00"]]
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
+  },
+  "r3-02": {
+    "id": "r3-02",
+    "text": "Station Road godown se 1 bori cheeni Gupta Traders ko 2200 bori",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "SALE",
+          "party": "Gupta Traders",
+          "lines": [
+            {
+              "item": "cheeni",
+              "quantity": "1",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "2200",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "Station Road",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "about": null,
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "SALE",
+          "party": "Gupta Traders",
+          "isNew": false,
+          "total": "2200.00",
+          "paid": "0.00",
+          "credit": "2200.00",
+          "mode": null,
+          "lines": [["G2", "Cheeni", "1.000", "bori", "50.000", "2200.00", "bori", "2200.00"]]
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
+  },
+  "r3-03": {
+    "id": "r3-03",
+    "text": "Godown 3 se 2 bori chana Gupta Traders ko 2600 bori",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "SALE",
+          "party": "Gupta Traders",
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "2",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "2600",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "Godown 3",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "about": null,
+      "unclear": []
+    },
+    "answers": {
+      "godown": null
+    },
+    "snapshot": {
+      "status": "NEEDS_CLARIFICATION",
+      "firstAsks": ["0:godown:NOT_FOUND"],
+      "canPost": null,
+      "newParties": null,
+      "ops": null,
+      "count": null,
+      "summary": null
+    }
+  },
+  "r3-04": {
+    "id": "r3-04",
+    "text": "Kisan Mandi Traders se 2 man chana liya G1 mein 2500 rupaye man",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "PURCHASE",
+          "party": "Kisan Mandi Traders",
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "2",
+              "unit": "man",
+              "unitSize": null,
+              "rate": "2500",
+              "rateUnit": "man",
+              "amount": null,
+              "godown": "G1",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "about": null,
+      "unclear": []
+    },
+    "answers": {
+      "unit": null,
+      "rate": null
+    },
+    "snapshot": {
+      "status": "NEEDS_CLARIFICATION",
+      "firstAsks": ["0:unit:NOT_FOUND"],
+      "canPost": null,
+      "newParties": null,
+      "ops": null,
+      "count": null,
+      "summary": null
+    }
+  },
+  "r3-05": {
+    "id": "r3-05",
+    "text": "Gupta Traders ko 60 kilo chana G1 se 2600 rupaye bori ke bhaav se becha",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "SALE",
+          "party": "Gupta Traders",
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "60",
+              "unit": "kilo",
+              "unitSize": null,
+              "rate": "2600",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "G1",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "about": null,
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "SALE",
+          "party": "Gupta Traders",
+          "isNew": false,
+          "total": "3900.00",
+          "paid": "0.00",
+          "credit": "3900.00",
+          "mode": null,
+          "lines": [["G1", "Chana", "60.000", "kg", "60.000", "2600.00", "bori", "3900.00"]]
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
+  },
+  "r3-06": {
+    "id": "r3-06",
+    "text": "Sold 3 bags chana @2600 to Gupta Traders from G1",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "SALE",
+          "party": "Gupta Traders",
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "3",
+              "unit": "bags",
+              "unitSize": null,
+              "rate": "2600",
+              "rateUnit": null,
+              "amount": null,
+              "godown": "G1",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "about": null,
+      "unclear": []
+    },
+    "answers": {
+      "rate": "bori"
+    },
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": ["0:unit:NOT_FOUND"],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "SALE",
+          "party": "Gupta Traders",
+          "isNew": false,
+          "total": "7800.00",
+          "paid": "0.00",
+          "credit": "7800.00",
+          "mode": null,
+          "lines": [["G1", "Chana", "3.000", "bori", "120.000", "2600.00", "bori", "7800.00"]]
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
+  },
+  "r3-07": {
+    "id": "r3-07",
+    "text": "Gupta Traders ko aadha quintal cheeni G1 se 4300 quintal",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "SALE",
+          "party": "Gupta Traders",
+          "lines": [
+            {
+              "item": "cheeni",
+              "quantity": "0.5",
+              "unit": "quintal",
+              "unitSize": null,
+              "rate": "4300",
+              "rateUnit": "quintal",
+              "amount": null,
+              "godown": "G1",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "about": null,
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "SALE",
+          "party": "Gupta Traders",
+          "isNew": false,
+          "total": "2150.00",
+          "paid": "0.00",
+          "credit": "2150.00",
+          "mode": null,
+          "lines": [["G1", "Cheeni", "0.500", "quintal", "50.000", "4300.00", "quintal", "2150.00"]]
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
+  },
+  "r3-08": {
+    "id": "r3-08",
+    "text": "Sharma Kirana Store ko do bori moong teen hazaar ek sau pachaas rupaye bori G2 se",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "SALE",
+          "party": "Sharma Kirana Store",
+          "lines": [
+            {
+              "item": "moong dal",
+              "quantity": "2",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "3150",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "G2",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "about": null,
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "SALE",
+          "party": "Sharma Kirana Store",
+          "isNew": false,
+          "total": "6300.00",
+          "paid": "0.00",
+          "credit": "6300.00",
+          "mode": null,
+          "lines": [["G2", "Moong Dal", "2.000", "bori", "60.000", "3150.00", "bori", "6300.00"]]
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
+  },
+  "r3-09": {
+    "id": "r3-09",
+    "text": "Kal Sharma Kirana Store ko 2 bori chana G1 se 2600 bori becha tha",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "SALE",
+          "party": "Sharma Kirana Store",
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "2",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "2600",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "G1",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "daysAgo": "1",
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "about": null,
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "SALE",
+          "party": "Sharma Kirana Store",
+          "isNew": false,
+          "total": "5200.00",
+          "paid": "0.00",
+          "credit": "5200.00",
+          "mode": null,
+          "lines": [["G1", "Chana", "2.000", "bori", "80.000", "2600.00", "bori", "5200.00"]]
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
+  },
+  "r3-10": {
+    "id": "r3-10",
+    "text": "Is hafte ka kitna profit hua?",
+    "extraction": {
+      "operations": [],
+      "question": "PROFIT",
+      "about": null,
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "ANSWER",
+      "firstAsks": [],
+      "canPost": null,
+      "newParties": null,
+      "ops": null,
+      "count": null,
+      "summary": null
+    }
+  },
+  "r3-11": {
+    "id": "r3-11",
+    "text": "Advaita Stores ko G1 se 2 bori chana 2600 bori becha aur Advaita Stores ne 2000 rupaye cash diye",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "SALE",
+          "party": "Advaita Stores",
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "2",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "2600",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "G1",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "daysAgo": null,
+          "payment": {
+            "status": "PARTIAL",
+            "amount": "2000",
+            "mode": "CASH"
+          }
+        }
+      ],
+      "question": "NONE",
+      "about": null,
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": ["Advaita Stores:CUSTOMER"],
+      "ops": [
+        {
+          "type": "SALE",
+          "party": "Advaita Stores",
+          "isNew": true,
+          "total": "5200.00",
+          "paid": "2000.00",
+          "credit": "3200.00",
+          "mode": "CASH",
+          "lines": [["G1", "Chana", "2.000", "bori", "80.000", "2600.00", "bori", "5200.00"]]
+        }
+      ],
+      "count": null,
+      "summary": {
+        "purchases": "0.00",
+        "sales": "5200.00",
+        "costOfGoodsSold": "0.00",
+        "grossProfit": null,
+        "cashReceived": "2000.00",
+        "udhaarGiven": "3200.00",
+        "udhaarTaken": "0.00",
+        "complete": false
+      }
+    }
+  },
+  "r3-12": {
+    "id": "r3-12",
+    "text": "Ganesh Traders se 5 bori gehun G1 mein 2300 bori liya aur Ganesh Traders ko 3 bori cheeni G1 se 2200 bori becha",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "PURCHASE",
+          "party": "Ganesh Traders",
+          "lines": [
+            {
+              "item": "gehun",
+              "quantity": "5",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "2300",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "G1",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        },
+        {
+          "intent": "SALE",
+          "party": "Ganesh Traders",
+          "lines": [
+            {
+              "item": "cheeni",
+              "quantity": "3",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "2200",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "G1",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "about": null,
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": ["Ganesh Traders:BOTH"],
+      "ops": [
+        {
+          "type": "PURCHASE",
+          "party": "Ganesh Traders",
+          "isNew": true,
+          "total": "11500.00",
+          "paid": "0.00",
+          "credit": "11500.00",
+          "mode": null,
+          "lines": [["G1", "Gehun", "5.000", "bori", "250.000", "2300.00", "bori", "11500.00"]]
+        },
+        {
+          "type": "SALE",
+          "party": "Ganesh Traders",
+          "isNew": true,
+          "total": "6600.00",
+          "paid": "0.00",
+          "credit": "6600.00",
+          "mode": null,
+          "lines": [["G1", "Cheeni", "3.000", "bori", "150.000", "2200.00", "bori", "6600.00"]]
+        }
+      ],
+      "count": null,
+      "summary": {
+        "purchases": "11500.00",
+        "sales": "6600.00",
+        "costOfGoodsSold": "0.00",
+        "grossProfit": null,
+        "cashReceived": "0.00",
+        "udhaarGiven": "6600.00",
+        "udhaarTaken": "11500.00",
+        "complete": false
+      }
+    }
+  },
+  "r3-13": {
+    "id": "r3-13",
+    "text": "G2 mein basmati chawal 100 katta gine aur G1 mein toor 99 bori",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "STOCK_COUNT",
+          "party": null,
+          "lines": [
+            {
+              "item": "basmati chawal",
+              "quantity": "100",
+              "unit": "katta",
+              "unitSize": null,
+              "rate": null,
+              "rateUnit": null,
+              "amount": null,
+              "godown": "G2",
+              "toGodown": null,
+              "allocations": null
+            },
+            {
+              "item": "toor dal",
+              "quantity": "99",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": null,
+              "rateUnit": null,
+              "amount": null,
+              "godown": "G1",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "about": null,
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "STOCK_COUNT",
+      "firstAsks": [],
+      "canPost": null,
+      "newParties": null,
+      "ops": null,
+      "count": ["G2 Basmati Chawal 100.000 katta MATCH", "G1 Toor Dal 99.000 bori SHORT"],
+      "summary": null
+    }
+  },
+  "r3-14": {
+    "id": "r3-14",
+    "text": "Gupta Traders ko 1 bori chana G1 se 2600 bori, Sharma Kirana Store ko 1 bori chana G1 se 2600 bori, Verma Provision Store ko 1 bori chana G1 se 2600 bori, Bansal Traders ko 1 bori chana G1 se 2600 bori, Ramesh Kirana ko 1 bori chana G1 se 2600 bori",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "SALE",
+          "party": "Gupta Traders",
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "1",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "2600",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "G1",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        },
+        {
+          "intent": "SALE",
+          "party": "Sharma Kirana Store",
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "1",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "2600",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "G1",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        },
+        {
+          "intent": "SALE",
+          "party": "Verma Provision Store",
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "1",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "2600",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "G1",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        },
+        {
+          "intent": "SALE",
+          "party": "Bansal Traders",
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "1",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "2600",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "G1",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        },
+        {
+          "intent": "SALE",
+          "party": "Ramesh Kirana",
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "1",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "2600",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "G1",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "about": null,
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "SALE",
+          "party": "Gupta Traders",
+          "isNew": false,
+          "total": "2600.00",
+          "paid": "0.00",
+          "credit": "2600.00",
+          "mode": null,
+          "lines": [["G1", "Chana", "1.000", "bori", "40.000", "2600.00", "bori", "2600.00"]]
+        },
+        {
+          "type": "SALE",
+          "party": "Sharma Kirana Store",
+          "isNew": false,
+          "total": "2600.00",
+          "paid": "0.00",
+          "credit": "2600.00",
+          "mode": null,
+          "lines": [["G1", "Chana", "1.000", "bori", "40.000", "2600.00", "bori", "2600.00"]]
+        },
+        {
+          "type": "SALE",
+          "party": "Verma Provision Store",
+          "isNew": false,
+          "total": "2600.00",
+          "paid": "0.00",
+          "credit": "2600.00",
+          "mode": null,
+          "lines": [["G1", "Chana", "1.000", "bori", "40.000", "2600.00", "bori", "2600.00"]]
+        },
+        {
+          "type": "SALE",
+          "party": "Bansal Traders",
+          "isNew": false,
+          "total": "2600.00",
+          "paid": "0.00",
+          "credit": "2600.00",
+          "mode": null,
+          "lines": [["G1", "Chana", "1.000", "bori", "40.000", "2600.00", "bori", "2600.00"]]
+        },
+        {
+          "type": "SALE",
+          "party": "Ramesh Kirana",
+          "isNew": false,
+          "total": "2600.00",
+          "paid": "0.00",
+          "credit": "2600.00",
+          "mode": null,
+          "lines": [["G1", "Chana", "1.000", "bori", "40.000", "2600.00", "bori", "2600.00"]]
+        }
+      ],
+      "count": null,
+      "summary": {
+        "purchases": "0.00",
+        "sales": "13000.00",
+        "costOfGoodsSold": "0.00",
+        "grossProfit": null,
+        "cashReceived": "0.00",
+        "udhaarGiven": "13000.00",
+        "udhaarTaken": "0.00",
+        "complete": false
+      }
+    }
+  },
+  "r3-15": {
+    "id": "r3-15",
+    "text": "Om Dal Mill se toor dal 10 bori, rate 3300 bori, G1 aur G2 mein aadha aadha",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "PURCHASE",
+          "party": "Om Dal Mill",
+          "lines": [
+            {
+              "item": "toor dal",
+              "quantity": "10",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "3300",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": null,
+              "toGodown": null,
+              "allocations": [
+                {
+                  "quantity": "5",
+                  "godown": "G1"
+                },
+                {
+                  "quantity": "5",
+                  "godown": "G2"
+                }
+              ]
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "about": null,
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "PURCHASE",
+          "party": "Om Dal Mill",
+          "isNew": false,
+          "total": "33000.00",
+          "paid": "0.00",
+          "credit": "33000.00",
+          "mode": null,
+          "lines": [
+            ["G1", "Toor Dal", "5.000", "bori", "150.000", "3300.00", "bori", "16500.00"],
+            ["G2", "Toor Dal", "5.000", "bori", "150.000", "3300.00", "bori", "16500.00"]
+          ]
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
+  },
+  "r3-16": {
+    "id": "r3-16",
+    "text": "Sharma Kirana Store ko 3 bori gehun G1 se 2400 bori. Usne 7200 poore cash diye.",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "SALE",
+          "party": "Sharma Kirana Store",
+          "lines": [
+            {
+              "item": "gehun",
+              "quantity": "3",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "2400",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "G1",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "FULL",
+            "amount": "7200",
+            "mode": "CASH"
+          }
+        }
+      ],
+      "question": "NONE",
+      "about": null,
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "SALE",
+          "party": "Sharma Kirana Store",
+          "isNew": false,
+          "total": "7200.00",
+          "paid": "7200.00",
+          "credit": "0.00",
+          "mode": "CASH",
+          "lines": [["G1", "Gehun", "3.000", "bori", "150.000", "2400.00", "bori", "7200.00"]]
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
+  },
+  "r3-17": {
+    "id": "r3-17",
+    "text": "G1 mein chana 70 bori hai ya nahi check karo",
+    "extraction": {
+      "operations": [],
+      "question": "STOCK",
+      "about": {
+        "party": null,
+        "item": "chana",
+        "godown": "G1"
+      },
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "ANSWER",
+      "firstAsks": [],
+      "canPost": null,
+      "newParties": null,
+      "ops": null,
+      "count": null,
+      "summary": null
+    }
+  },
+  "r3-18": {
+    "id": "r3-18",
+    "text": "Bansal Traders ka 7600 udhaar baaki hai, unhone aaj 7600 UPI se chuka diya",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "PAYMENT_IN",
+          "party": "Bansal Traders",
+          "lines": [],
+          "totalAmount": null,
+          "payment": {
+            "status": "FULL",
+            "amount": "7600",
+            "mode": "UPI"
+          }
+        }
+      ],
+      "question": "NONE",
+      "about": null,
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "PAYMENT_IN",
+          "party": "Bansal Traders",
+          "isNew": false,
+          "total": "7600.00",
+          "paid": "7600.00",
+          "credit": "0.00",
+          "mode": "UPI",
+          "lines": []
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
+  },
+  "r3-19": {
+    "id": "r3-19",
+    "text": "ओम दाल मिल को ११७००० रुपये बैंक से भेजे",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "PAYMENT_OUT",
+          "party": "ओम दाल मिल",
+          "lines": [],
+          "totalAmount": null,
+          "payment": {
+            "status": "FULL",
+            "amount": "117000",
+            "mode": "BANK"
+          }
+        }
+      ],
+      "question": "NONE",
+      "about": null,
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "PAYMENT_OUT",
+          "party": "Om Dal Mill",
+          "isNew": false,
+          "total": "117000.00",
+          "paid": "117000.00",
+          "credit": "0.00",
+          "mode": "BANK",
+          "lines": []
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
+  },
+  "r3-20": {
+    "id": "r3-20",
+    "text": "Sharma Anaj Bhandar se 50 kg cheeni aur 50 kg chana, dono 42 rupaye kilo, G2 mein, cash payment",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "PURCHASE",
+          "party": "Sharma Anaj Bhandar",
+          "lines": [
+            {
+              "item": "cheeni",
+              "quantity": "50",
+              "unit": "kg",
+              "unitSize": null,
+              "rate": "42",
+              "rateUnit": "kilo",
+              "amount": null,
+              "godown": "G2",
+              "toGodown": null,
+              "allocations": null
+            },
+            {
+              "item": "chana",
+              "quantity": "50",
+              "unit": "kg",
+              "unitSize": null,
+              "rate": "42",
+              "rateUnit": "kilo",
+              "amount": null,
+              "godown": "G2",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "payment": {
+            "status": "FULL",
+            "amount": null,
+            "mode": "CASH"
+          }
+        }
+      ],
+      "question": "NONE",
+      "about": null,
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "PURCHASE",
+          "party": "Sharma Anaj Bhandar",
+          "isNew": false,
+          "total": "4200.00",
+          "paid": "4200.00",
+          "credit": "0.00",
+          "mode": "CASH",
+          "lines": [
+            ["G2", "Cheeni", "50.000", "kg", "50.000", "42.00", "kg", "2100.00"],
+            ["G2", "Chana", "50.000", "kg", "50.000", "42.00", "kg", "2100.00"]
+          ]
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
+  },
+  "r3-21": {
+    "id": "r3-21",
+    "text": "Sharma Kirana Store ka balance kitna hai?",
+    "extraction": {
+      "operations": [],
+      "question": "BALANCE",
+      "about": {
+        "party": "Sharma Kirana Store",
+        "item": null,
+        "godown": null
+      },
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "ANSWER",
+      "firstAsks": [],
+      "canPost": null,
+      "newParties": null,
+      "ops": null,
+      "count": null,
+      "summary": null
+    }
+  },
+  "r3-22": {
+    "id": "r3-22",
+    "text": "Kiska kitna udhaar baaki hai?",
+    "extraction": {
+      "operations": [],
+      "question": "BALANCE",
+      "about": {
+        "party": null,
+        "item": null,
+        "godown": null
+      },
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "ANSWER",
+      "firstAsks": [],
+      "canPost": null,
+      "newParties": null,
+      "ops": null,
+      "count": null,
+      "summary": null
+    }
+  },
+  "r3-23": {
+    "id": "r3-23",
+    "text": "G1 mein kitna chana hai?",
+    "extraction": {
+      "operations": [],
+      "question": "STOCK",
+      "about": {
+        "party": null,
+        "item": "chana",
+        "godown": "G1"
+      },
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "ANSWER",
+      "firstAsks": [],
+      "canPost": null,
+      "newParties": null,
+      "ops": null,
+      "count": null,
+      "summary": null
+    }
+  },
+  "r3-24": {
+    "id": "r3-24",
+    "text": "Kitni bori cheeni bachi hai?",
+    "extraction": {
+      "operations": [],
+      "question": "STOCK",
+      "about": {
+        "party": null,
+        "item": "cheeni",
+        "godown": null
+      },
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "ANSWER",
+      "firstAsks": [],
+      "canPost": null,
+      "newParties": null,
+      "ops": null,
+      "count": null,
+      "summary": null
+    }
+  },
+  "r3-25": {
+    "id": "r3-25",
+    "text": "शर्मा जी का कितना बाकी है",
+    "extraction": {
+      "operations": [],
+      "question": "BALANCE",
+      "about": {
+        "party": "शर्मा जी",
+        "item": null,
+        "godown": null
+      },
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "ANSWER",
+      "firstAsks": [],
+      "canPost": null,
+      "newParties": null,
+      "ops": null,
+      "count": null,
+      "summary": null
+    }
+  },
+  "r3-26": {
+    "id": "r3-26",
+    "text": "Om Dal Mill ko kitna dena hai?",
+    "extraction": {
+      "operations": [],
+      "question": "BALANCE",
+      "about": {
+        "party": "Om Dal Mill",
+        "item": null,
+        "godown": null
+      },
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "ANSWER",
+      "firstAsks": [],
+      "canPost": null,
+      "newParties": null,
+      "ops": null,
+      "count": null,
+      "summary": null
+    }
+  },
+  "r3-27": {
+    "id": "r3-27",
+    "text": "Sharma Kirana Store ko 2 bori chana G1 se 2600 bori, bill 5200 ka, 6000 cash diye",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "SALE",
+          "party": "Sharma Kirana Store",
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "2",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "2600",
+              "rateUnit": "bori",
+              "amount": "5200",
+              "godown": "G1",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": "5200",
+          "daysAgo": null,
+          "payment": {
+            "status": "FULL",
+            "amount": "6000",
+            "mode": "CASH"
+          }
+        }
+      ],
+      "question": "NONE",
+      "about": null,
+      "unclear": ["bill amount 5200 doesn't match cash paid 6000"]
+    },
+    "answers": {
+      "paymentAmount": null
+    },
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "SALE",
+          "party": "Sharma Kirana Store",
+          "isNew": false,
+          "total": "5200.00",
+          "paid": "5200.00",
+          "credit": "0.00",
+          "mode": "CASH",
+          "lines": [["G1", "Chana", "2.000", "bori", "80.000", "2600.00", "bori", "5200.00"]]
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
+  },
+  "r3-28": {
+    "id": "r3-28",
+    "text": "Sharma Kirana Store ko 2 bori chana G1 se 2600 bori becha, 6000 rupaye mile",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "SALE",
+          "party": "Sharma Kirana Store",
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "2",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "2600",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "G1",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "daysAgo": null,
+          "payment": {
+            "status": "PARTIAL",
+            "amount": "6000",
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "about": null,
+      "unclear": []
+    },
+    "answers": {
+      "paymentAmount": null
+    },
+    "snapshot": {
+      "status": "NEEDS_CLARIFICATION",
+      "firstAsks": ["0:paymentMode:MISSING", "0:paymentAmount:NOT_EXACT"],
+      "canPost": null,
+      "newParties": null,
+      "ops": null,
+      "count": null,
+      "summary": null
+    }
+  },
+  "r3-29": {
+    "id": "r3-29",
+    "text": "Sharma ne kal 2 bori chana wapas kiye",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "UNKNOWN",
+          "party": "Sharma",
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "2",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": null,
+              "rateUnit": null,
+              "amount": null,
+              "godown": null,
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "daysAgo": "1",
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "about": null,
+      "unclear": ["Sharma ne kal 2 bori chana wapas kiye"]
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "UNSUPPORTED",
+      "firstAsks": [],
+      "canPost": null,
+      "newParties": null,
+      "ops": null,
+      "count": null,
+      "summary": null
+    }
+  },
+  "r3-30": {
+    "id": "r3-30",
+    "text": "Gupta Traders ne 1 bori cheeni return kar di",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "UNKNOWN",
+          "party": "Gupta Traders",
+          "lines": [
+            {
+              "item": "cheeni",
+              "quantity": "1",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": null,
+              "rateUnit": null,
+              "amount": null,
+              "godown": null,
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "daysAgo": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "about": null,
+      "unclear": ["Gupta Traders ne 1 bori cheeni return kar di"]
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "UNSUPPORTED",
+      "firstAsks": [],
+      "canPost": null,
+      "newParties": null,
+      "ops": null,
+      "count": null,
+      "summary": null
+    }
+  },
+  "r3-31": {
+    "id": "r3-31",
+    "text": "Parson Gupta ji ne 3000 rupaye cash diye the",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "PAYMENT_IN",
+          "party": "Gupta ji",
+          "lines": [],
+          "totalAmount": null,
+          "daysAgo": "2",
+          "payment": {
+            "status": "FULL",
+            "amount": "3000",
+            "mode": "CASH"
+          }
+        }
+      ],
+      "question": "NONE",
+      "about": null,
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "PAYMENT_IN",
+          "party": "Gupta General Store",
+          "isNew": false,
+          "total": "3000.00",
+          "paid": "3000.00",
+          "credit": "0.00",
+          "mode": "CASH",
+          "lines": []
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
+  },
+  "r3-32": {
+    "id": "r3-32",
+    "text": "Gupta Traders ko kal 5000 rupaye dene hain",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "PAYMENT_OUT",
+          "party": "Gupta Traders",
+          "lines": [],
+          "totalAmount": "5000",
+          "daysAgo": null,
+          "payment": {
+            "status": "FULL",
+            "amount": "5000",
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "about": null,
+      "unclear": []
+    },
+    "answers": {
+      "party": null
+    },
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": ["0:paymentMode:MISSING"],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "PAYMENT_OUT",
+          "party": "Gupta Traders",
+          "isNew": false,
+          "total": "5000.00",
+          "paid": "5000.00",
+          "credit": "0.00",
+          "mode": "CASH",
+          "lines": []
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
   }
 }

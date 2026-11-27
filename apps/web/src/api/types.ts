@@ -270,7 +270,7 @@ export type VoiceResult = {
   /** Several steps, or a party to add: the whole plan. */
   plan?: PlanPreview;
   stockCount?: StockCountLine[];
-  answer?: { kind: 'PROFIT_TODAY'; report: ProfitReport };
+  answer?: VoiceAnswer;
 };
 
 export type TransactionSummary = {
@@ -400,3 +400,37 @@ export type Movement = {
   quantityBase: string;
   transaction: { id: string; voucherNo: number; type: TxnType; status: string; party: Ref | null };
 };
+
+export type BalanceAnswer = {
+  kind: 'BALANCE';
+  /** The party asked about, as spoken; null for "everyone". */
+  party: string | null;
+  match: 'unique' | 'ambiguous' | 'none' | 'all';
+  totalReceivable?: string;
+  totalPayable?: string;
+  rows: {
+    id: string;
+    name: string;
+    type: 'CUSTOMER' | 'SUPPLIER' | 'BOTH';
+    balance: string;
+    direction: BalanceDirection;
+  }[];
+};
+
+export type StockAnswer = {
+  kind: 'STOCK';
+  item: string | null;
+  godown: string | null;
+  notFound: { item: boolean; godown: boolean };
+  rows: {
+    godown: GodownRef;
+    item: { id: string; name: string; nameHi: string | null };
+    quantityBase: string;
+    baseUnit: string;
+    inUnit: string | null;
+    unit: string | null;
+  }[];
+};
+
+export type VoiceAnswer =
+  { kind: 'PROFIT_TODAY'; report: ProfitReport } | BalanceAnswer | StockAnswer;

@@ -40,11 +40,12 @@ const CORPUS = JSON.parse(
   readFileSync(new URL('./voice-corpus.json', import.meta.url), 'utf8'),
 ) as Record<string, Entry>;
 
+/** Returns exactly one entry's recording (the same prompt text may be recorded twice). */
 class Replay implements TransactionExtractor {
+  constructor(private readonly entry: Entry) {}
   async extract(text: string) {
-    const hit = Object.values(CORPUS).find((e) => e.text === text);
-    if (!hit) throw new AppError('AI_PARSE_FAILED', 'no recording');
-    return aiPlanSchema.parse(hit.extraction);
+    if (text !== this.entry.text) throw new AppError('AI_PARSE_FAILED', 'no recording');
+    return aiPlanSchema.parse(this.entry.extraction);
   }
 }
 
@@ -210,7 +211,6 @@ let owner: Agent;
 beforeEach(async () => {
   await resetAllData(db);
   await seedDemo(db);
-  owner = await loginAs(buildApp(db, { extractor: new Replay() }), DEMO.owner.phone);
 });
 afterAll(async () => {
   await db.$disconnect();
@@ -221,6 +221,7 @@ const counts = async () => ({ t: await db.transaction.count(), p: await db.party
 describe('voice replay corpus (recorded live Gemini extractions)', () => {
   for (const entry of Object.values(CORPUS)) {
     it(`${entry.id}: ${entry.text.slice(0, 70)}`, async () => {
+      owner = await loginAs(buildApp(db, { extractor: new Replay(entry) }), DEMO.owner.phone);
       const before = await counts();
       let res = await owner.post('/api/v1/voice/interpret').send({ text: entry.text });
       expect(res.status, JSON.stringify(res.body)).toBe(200);

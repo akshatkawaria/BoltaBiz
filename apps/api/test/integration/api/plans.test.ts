@@ -73,7 +73,7 @@ const EXACT: AiPlan = aiPlanSchema.parse({
 const PROFIT_QUESTION = 'Ab batao kitna profit hua?';
 const RECORDED: Record<string, AiPlan> = {
   [COMMAND]: EXACT,
-  [PROFIT_QUESTION]: { operations: [], question: 'PROFIT', unclear: [] },
+  [PROFIT_QUESTION]: { operations: [], question: 'PROFIT', about: null, unclear: [] },
 };
 
 class RecordedExtractor implements TransactionExtractor {

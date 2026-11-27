@@ -1,6 +1,6 @@
 import type { AiExtraction, AiLine } from '@boltabiz/shared';
 import { describe, expect, it } from 'vitest';
-import { matchPartyName, type Candidate } from '../../src/domain/matching.js';
+import { isWalkInCustomer, matchPartyName, type Candidate } from '../../src/domain/matching.js';
 import { phoneticKey, toLatin } from '../../src/domain/transliterate.js';
 import { resolveExtraction, type CatalogSnapshot } from '../../src/modules/voice/resolve.js';
 
@@ -208,6 +208,7 @@ const extraction = (over: Partial<AiExtraction>): AiExtraction => ({
   party: null,
   lines: [line],
   totalAmount: null,
+  daysAgo: null,
   payment: { status: 'NONE', amount: null, mode: null },
   unclear: [],
   ...over,
@@ -269,5 +270,28 @@ describe('resolver with Hindi party names', () => {
     expect(c?.options[0]?.id).toBe('__new_party__');
     expect(c?.options[1]?.id).toBe('ramesh');
     expect(c?.options).toHaveLength(customers.length + 1);
+  });
+});
+
+describe('walk-in customers are nobody in particular', () => {
+  it('recognises unnamed customers in Hinglish, English and Hindi', () => {
+    for (const m of [
+      'Ek walk-in customer',
+      'walk in customer',
+      'cash customer',
+      'koi grahak',
+      'नकद ग्राहक',
+      'ग्राहक',
+    ])
+      expect(isWalkInCustomer(m), m).toBe(true);
+  });
+  it('never treats a named business as walk-in', () => {
+    for (const m of [
+      'Customer Point Traders',
+      'Sharma Kirana Store',
+      'Grahak Seva Kendra',
+      'Ramesh',
+    ])
+      expect(isWalkInCustomer(m), m).toBe(false);
   });
 });

@@ -284,6 +284,29 @@ describe('numbers the AI reports must have been said', () => {
   });
 });
 
+describe('entries for an earlier day', () => {
+  it('"kal becha tha" is dated yesterday and flagged; nothing beyond 30 days or in the future', () => {
+    const sale = (daysAgo: string | null) =>
+      resolvePlan(
+        plan([
+          op({
+            party: 'Sharma Kirana Store',
+            daysAgo,
+            lines: [line({ quantity: '1', rate: '85', rateUnit: 'bori', godown: 'G1' })],
+          }),
+        ]),
+        snapshot,
+      );
+    const yesterday = sale('1');
+    const at = Date.parse(draftOf(yesterday, 0)!.occurredAt as string);
+    expect(Math.round((Date.now() - at) / 3600_000)).toBe(24);
+    expect(yesterday.warnings.map((w) => w.code)).toContain('BACKDATED');
+    expect(draftOf(sale(null), 0)!.occurredAt).toBeUndefined();
+    expect(draftOf(sale('0'), 0)!.occurredAt).toBeUndefined();
+    expect(draftOf(sale('45'), 0)!.occurredAt).toBeUndefined();
+  });
+});
+
 describe('several operations in one command', () => {
   const exact = () =>
     plan(

@@ -344,3 +344,52 @@ export function partyNameFromMention(mention: string): { name: string; alias: st
   const devanagari = /[\u0900-\u097F]/.test(kept.join(' ')) ? kept.join(' ').toLowerCase() : null;
   return { name: (latin || spoken).slice(0, 120), alias: devanagari };
 }
+
+/** Words that only say "some customer" ("ek walk-in customer", "koi grahak", "नकद ग्राहक"). */
+const ANONYMOUS_WORDS = new Set([
+  'ek',
+  'koi',
+  'a',
+  'an',
+  'the',
+  'kisi',
+  'walk',
+  'in',
+  'walkin',
+  'cash',
+  'nakad',
+  'naqad',
+  'grahak',
+  'customer',
+  'customers',
+  'counter',
+  'retail',
+  'anjaan',
+  'unknown',
+  'sale',
+  'wala',
+  'wale',
+]);
+const ANONYMOUS_CORE = new Set([
+  'walk',
+  'walkin',
+  'grahak',
+  'customer',
+  'counter',
+  'anjaan',
+  'unknown',
+]);
+
+/** True when the "party" named is just an unnamed / walk-in customer, not a business. */
+export function isWalkInCustomer(mention: string): boolean {
+  const ws = toLatin(mention)
+    .toLowerCase()
+    .replace(/aa/g, 'a')
+    .split(/[^a-z]+/)
+    .filter(Boolean);
+  return (
+    ws.length > 0 &&
+    ws.every((w) => ANONYMOUS_WORDS.has(w)) &&
+    ws.some((w) => ANONYMOUS_CORE.has(w))
+  );
+}
