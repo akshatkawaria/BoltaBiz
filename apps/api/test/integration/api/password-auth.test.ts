@@ -220,9 +220,13 @@ describe('team (owner only)', () => {
     expect(choose.status).toBe(400);
     const names = choose.body.error.details.businesses.map((b: { name: string }) => b.name).sort();
     expect(names).toEqual(['Lakshmi Dal Mill', 'Lakshmi Grain Store']);
-    const mill = choose.body.error.details.businesses.find((b: { name: string }) => b.name === 'Lakshmi Dal Mill');
+    const mill = choose.body.error.details.businesses.find(
+      (b: { name: string }) => b.name === 'Lakshmi Dal Mill',
+    );
     const agent = request.agent(app());
-    const ok = await agent.post('/api/v1/auth/login').send({ phone: '9123456780', password: PASSWORD, businessId: mill.id });
+    const ok = await agent
+      .post('/api/v1/auth/login')
+      .send({ phone: '9123456780', password: PASSWORD, businessId: mill.id });
     expect(ok.status).toBe(200);
     expect(ok.body.data.business.name).toBe('Lakshmi Dal Mill');
   });

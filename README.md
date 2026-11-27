@@ -167,19 +167,34 @@ The web dev server proxies `/api` to the API, so the browser only talks to one o
 
 ## Using the web app
 
-Open http://localhost:5173 and pick a demo account (owner `9000000001`). The interface is
-Hindi-first; the **English** button switches language and is remembered on that device.
+Open http://localhost:5173 and pick a demo account (owner `9000000001`), or log in with a phone
+number and password (production; see [Deployment](docs/DEPLOYMENT.md#first-owner-and-logins)).
+The interface is Hindi-first; the **English** button switches language and is remembered on that
+device.
 
 - **डैशबोर्ड**: today's sales, purchases, money in/out by mode, total udhaar and payables,
   stock by godown, recent transactions.
 - **बोलकर दर्ज करें**: dictate with Wispr Flow (or type), answer any questions, check the
   preview, then **पक्का करें** (confirm), **बदलें** (edit and preview again) or cancel.
+  - **Several steps in one command** ("Ramesh se 5 bori chana kharida, 3 G2 mein 2 G1 mein,
+    1 bori Advik ko becha … kitna profit hua?"): one plan with every step, godown splits that must
+    add up, stated bag sizes used for stock _and_ price, new parties proposed (created only on
+    confirm), stock and udhaar projected step by step, and a summary with revenue, cost of goods
+    sold, gross profit, cash and udhaar kept apart. **सब पक्का करें** posts every step in one
+    database transaction; any step can be edited first.
+  - **Questions answered from your records** (never by the AI): "aaj kitna profit hua?",
+    "Sharma ka kitna udhaar hai?", "G1 mein kitna chana hai?". Profit uses each product's latest
+    purchase price per kg before the sale; sales with no purchase price are reported, not guessed.
+  - **Past entries**: "kal Sharma ko becha tha" is dated yesterday and shown as such.
 - **स्टॉक ऑडिट**: pick a godown, count by voice (Wispr Flow) or by hand, compare with the
   records in bori, kg and quintal, investigate a difference with **जाँचें**, and (owner only)
   give reasons and approve. The approved audit is a printable reconciliation report. A count
   dictated on the voice screen can also be sent to an audit with **स्टॉक ऑडिट में जोड़ें**.
 - **स्टॉक**: godown-wise stock in bori/katta and kg. **लेन-देन**: history with filters.
   **उधार**: who owes what, with each party's statement.
+- **सेटअप**: parties (with the names people actually say, in Hindi or English), products with
+  their bag sizes, godowns, and **Team & passwords** (owner adds staff; everyone can change their
+  own password).
 
 ## Scripts (run from the repo root)
 
@@ -236,6 +251,16 @@ Schema: [`apps/api/prisma/schema.prisma`](apps/api/prisma/schema.prisma).
 
 - `apps/api/test/unit`: unit conversion, posting calculations, stock projection, name matching,
   the AI-output resolver (never inventing values), Gemini error mapping (no database).
+- `apps/api/test/integration/api/voice-corpus.test.ts`: **replay corpus** of ~180 prompts
+  (Hinglish, Devanagari, English; single entries, multi-step plans, questions, mistakes) that were
+  run live against Gemini during QA. The recorded extractions are replayed through the real API
+  and database with the same answers to the app's questions, and every ready plan is confirmed
+  once (and retried with the same key). No AI calls, no quota.
+- `apps/api/test/integration/api/plans.test.ts`, `voice-qa.test.ts`: multi-step plans end to end
+  (purchase split across godowns, two sales, ₹62 profit), new parties, atomic rollback,
+  idempotency, permissions, and the 10-scenario QA suite.
+- `apps/api/test/integration/api/password-auth.test.ts`: password login, team management,
+  first-owner bootstrap, and protection against cross-business account takeover.
 - `apps/api/test/integration/api/voice.test.ts`: the three reference commands end to end
   (recorded Gemini output → resolver → preview → confirm → database), clarifications, safety.
 - `apps/api/test/unit/audit.test.ts` and `apps/api/test/integration/api/audits.test.ts`:
