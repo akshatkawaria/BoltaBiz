@@ -50,7 +50,7 @@ function Field({ label, children, hint }: { label: string; children: ReactNode; 
   );
 }
 
-type Tab = 'parties' | 'products' | 'godowns';
+type Tab = 'parties' | 'products' | 'godowns' | 'team';
 
 /**
  * Master data: parties (anyone at the counter may add one), products and godowns (owner).
@@ -59,10 +59,11 @@ type Tab = 'parties' | 'products' | 'godowns';
 export function SetupPage() {
   const { t } = useI18n();
   const [tab, setTab] = useState<Tab>('parties');
-  const tabs: { id: Tab; icon: 'user' | 'box' | 'warehouse' }[] = [
+  const tabs: { id: Tab; icon: 'user' | 'box' | 'warehouse' | 'lock' }[] = [
     { id: 'parties', icon: 'user' },
     { id: 'products', icon: 'box' },
     { id: 'godowns', icon: 'warehouse' },
+    { id: 'team', icon: 'lock' },
   ];
   return (
     <div className="flex flex-col gap-4">
@@ -85,6 +86,7 @@ export function SetupPage() {
       {tab === 'parties' && <Parties />}
       {tab === 'products' && <Products />}
       {tab === 'godowns' && <Godowns />}
+      {tab === 'team' && <Team />}
     </div>
   );
 }
@@ -633,5 +635,234 @@ function Godowns() {
         </Card>
       )}
     </div>
+  );
+}
+
+// ───────────── Team and passwords ─────────────
+
+type Member = {
+  userId: string;
+  name: string;
+  phone: string;
+  role: 'OWNER' | 'STAFF';
+  hasPassword: boolean;
+};
+
+function Team() {
+  const { t } = useI18n();
+  const { session } = useSession();
+  const isOwner = session.role === 'OWNER';
+  return (
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+      {isOwner ? (
+        <Members />
+      ) : (
+        <Card>
+          <p className="flex items-center gap-2 text-sm text-stone-600">
+            <Icon name="lock" size={16} />
+            {t('setup.ownerOnly')}
+          </p>
+        </Card>
+      )}
+      <MyPassword />
+    </div>
+  );
+}
+
+function Members() {
+  const { t } = useI18n();
+  const list = useAsync((signal) => get<Member[]>('/team', signal).then((r) => r.data), []);
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [password, setPassword] = useState('');
+  const [resetFor, setResetFor] = useState<Member | null>(null);
+  const [resetTo, setResetTo] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  async function act(run: () => Promise<unknown>, done: string) {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await run();
+      setNotice(done);
+      list.reload();
+    } catch (err) {
+      setError(err);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card title={t('setup.team')} icon="user">
+      {list.status === 'loading' && <Spinner label={t('common.loading')} />}
+      {list.status === 'error' && <ErrorBanner error={list.error} onRetry={list.reload} />}
+      <ul className="-mx-2 mb-4 flex flex-col">
+        {list.data?.map((m) => (
+          <li key={m.userId} className="flex flex-wrap items-center gap-3 rounded-xl px-2 py-2.5">
+            <Avatar name={m.name} tone={m.role === 'OWNER' ? 'green' : 'blue'} />
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold text-stone-900">{m.name}</span>
+              <span className="block text-xs text-stone-500">
+                {m.phone}
+                {!m.hasPassword && ` · ${t('setup.noPassword')}`}
+              </span>
+            </span>
+            <Badge tone={m.role === 'OWNER' ? 'green' : 'blue'}>{t(`role.${m.role}`)}</Badge>
+            {m.role === 'STAFF' && (
+              <Button variant="ghost" onClick={() => setResetFor(m)}>
+                {t('setup.resetPassword')}
+              </Button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {resetFor && (
+        <form
+          className="mb-4 flex flex-wrap items-end gap-2 rounded-xl bg-stone-50 p-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void act(
+              () => post(`/team/${resetFor.userId}/password`, { password: resetTo }),
+              t('setup.passwordSet'),
+            ).then(() => {
+              setResetFor(null);
+              setResetTo('');
+            });
+          }}
+        >
+          <Field
+            label={t('setup.newPasswordFor', { name: resetFor.name })}
+            hint={t('setup.passwordRule')}
+          >
+            <input
+              className={input}
+              type="password"
+              autoComplete="new-password"
+              value={resetTo}
+              onChange={(e) => setResetTo(e.target.value)}
+            />
+          </Field>
+          <Button type="submit" disabled={busy || resetTo.length < 8}>
+            {t('setup.save')}
+          </Button>
+          <Button variant="ghost" onClick={() => setResetFor(null)}>
+            {t('common.cancel')}
+          </Button>
+        </form>
+      )}
+      <form
+        className="flex flex-col gap-3 border-t border-stone-100 pt-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void act(
+            () =>
+              post('/team', { name: name.trim(), phone: phone.trim(), role: 'STAFF', password }),
+            t('setup.memberAdded'),
+          ).then(() => {
+            setName('');
+            setPhone('');
+            setPassword('');
+          });
+        }}
+      >
+        <h3 className="text-sm font-semibold text-stone-700">{t('setup.addStaff')}</h3>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Field label={t('setup.name')}>
+            <input className={input} value={name} onChange={(e) => setName(e.target.value)} />
+          </Field>
+          <Field label={t('setup.phone')}>
+            <input
+              className={input}
+              inputMode="numeric"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+            />
+          </Field>
+          <Field label={t('auth.password')} hint={t('setup.passwordRule')}>
+            <input
+              className={input}
+              type="password"
+              autoComplete="new-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </Field>
+        </div>
+        {error !== null && <ErrorBanner error={error} />}
+        {notice && !error && <p className="text-brand-800 text-sm font-semibold">{notice}</p>}
+        <div>
+          <Button
+            type="submit"
+            disabled={busy || !name.trim() || phone.trim().length !== 10 || password.length < 8}
+          >
+            <Icon name="plus" size={16} />
+            {t('setup.addStaff')}
+          </Button>
+        </div>
+      </form>
+    </Card>
+  );
+}
+
+function MyPassword() {
+  const { t } = useI18n();
+  const [current, setCurrent] = useState('');
+  const [next, setNext] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const [done, setDone] = useState(false);
+  return (
+    <Card title={t('setup.myPassword')} icon="lock" iconTone="peach">
+      <form
+        className="flex flex-col gap-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setBusy(true);
+          setError(null);
+          setDone(false);
+          post('/auth/password', { currentPassword: current || undefined, newPassword: next })
+            .then(() => {
+              setDone(true);
+              setCurrent('');
+              setNext('');
+            })
+            .catch(setError)
+            .finally(() => setBusy(false));
+        }}
+      >
+        <Field label={t('setup.currentPassword')} hint={t('setup.currentPasswordHint')}>
+          <input
+            className={input}
+            type="password"
+            autoComplete="current-password"
+            value={current}
+            onChange={(e) => setCurrent(e.target.value)}
+          />
+        </Field>
+        <Field label={t('setup.newPassword')} hint={t('setup.passwordRule')}>
+          <input
+            className={input}
+            type="password"
+            autoComplete="new-password"
+            value={next}
+            onChange={(e) => setNext(e.target.value)}
+          />
+        </Field>
+        {error !== null && <ErrorBanner error={error} />}
+        {done && !error && (
+          <p className="text-brand-800 text-sm font-semibold">{t('setup.passwordSet')}</p>
+        )}
+        <div>
+          <Button type="submit" disabled={busy || next.length < 8}>
+            <Icon name="check" size={16} />
+            {t('setup.save')}
+          </Button>
+        </div>
+      </form>
+    </Card>
   );
 }

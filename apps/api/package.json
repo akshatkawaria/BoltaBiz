@@ -19,7 +19,8 @@
     "start:demo": "node dist/server.js --serve-web",
     "db:reset": "prisma migrate reset --force && prisma generate",
     "db:studio": "prisma studio",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "create-owner": "tsx --conditions=source prisma/create-owner.ts"
   },
   "dependencies": {
     "@boltabiz/shared": "workspace:*",

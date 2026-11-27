@@ -14,6 +14,42 @@ export const demoLoginSchema = z.object({
 });
 export type DemoLoginInput = z.input<typeof demoLoginSchema>;
 
+const phoneSchema = z
+  .string()
+  .trim()
+  .regex(/^[0-9]{10}$/, 'Enter a 10-digit phone number');
+/** At least 8 characters; long passphrases welcome. */
+export const passwordSchema = z
+  .string()
+  .min(8, 'Use at least 8 characters')
+  .max(128, 'Use at most 128 characters');
+
+export const passwordLoginSchema = z.object({
+  phone: phoneSchema,
+  password: z.string().min(1, 'Enter your password').max(128),
+  businessId: idSchema.optional(),
+});
+export type PasswordLoginInput = z.input<typeof passwordLoginSchema>;
+
+export const changePasswordSchema = z.object({
+  /** Required when a password is already set. */
+  currentPassword: z.string().max(128).optional(),
+  newPassword: passwordSchema,
+});
+export type ChangePasswordInput = z.input<typeof changePasswordSchema>;
+
+export const ROLES = ['OWNER', 'STAFF'] as const;
+
+export const addMemberSchema = z.object({
+  name: nameSchema,
+  phone: phoneSchema,
+  role: z.enum(ROLES).default('STAFF'),
+  password: passwordSchema,
+});
+export type AddMemberInput = z.input<typeof addMemberSchema>;
+
+export const resetMemberPasswordSchema = z.object({ password: passwordSchema });
+
 // ───────────── Pagination ─────────────
 
 export const paginationSchema = z.object({

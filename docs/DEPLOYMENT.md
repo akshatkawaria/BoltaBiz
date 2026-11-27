@@ -36,6 +36,26 @@ docker run -p 4000:4000 -e DATABASE_URL=... -e JWT_SECRET=... -e GEMINI_API_KEY=
 - Responses are gzip-compressed; fingerprinted `/assets/*` are cached for a year (immutable) and
   `index.html` is always revalidated, so a new deploy shows up immediately.
 
+### First owner and logins
+
+Production uses **phone + password** login; demo login is off unless `DEMO_LOGIN_ENABLED=true`.
+Create the first business and its owner once, against the production database:
+
+```bash
+BUSINESS_NAME="Lakshmi Grain Store" OWNER_NAME="Lakshmi Devi" OWNER_PHONE=9123456780 \
+OWNER_PASSWORD='a long passphrase' pnpm --filter @boltabiz/api create-owner
+```
+
+In a container: `docker exec -e BUSINESS_NAME=... -e OWNER_PASSWORD=... <container> sh -c
+"cd apps/api && npx tsx --conditions=source prisma/create-owner.ts"`. It applies migrations, creates
+the business with the standard units (kg, quintal, bori, katta) and one godown, and is safe to run
+again. The password is read from the environment so it stays out of shell history.
+
+Then, in the app: **Setup → Products / Parties / Godowns** for master data, and **Setup → Team &
+passwords** to add staff (each with their own password) and to change passwords. Passwords are
+stored as scrypt hashes; a wrong phone and a wrong password get the same answer, and login attempts
+are rate-limited.
+
 ### Everything on one machine with Docker Compose
 
 ```bash

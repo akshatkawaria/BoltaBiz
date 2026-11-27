@@ -1,7 +1,8 @@
-import { demoLoginSchema } from '@boltabiz/shared';
+import { changePasswordSchema, demoLoginSchema, passwordLoginSchema } from '@boltabiz/shared';
 import type { ActorContext } from '../../lib/context.js';
 import { AppError } from '../../lib/errors.js';
 import type { Db } from '../../lib/prisma.js';
+import { hashPassword, verifyPassword } from '../../lib/password.js';
 import { parseInput } from '../../lib/validation.js';
 
 /**
@@ -31,6 +32,66 @@ export async function demoLogin(db: Db, raw: unknown): Promise<ActorContext> {
     );
   }
   return { userId: user.id, businessId: membership.businessId, role: membership.role };
+}
+
+function chooseMembership(
+  memberships: { businessId: string; role: ActorContext['role'] }[],
+  businessId: string | undefined,
+) {
+  const membership = businessId
+    ? memberships.find((m) => m.businessId === businessId)
+    : memberships.length === 1
+      ? memberships[0]
+      : undefined;
+  if (!membership) {
+    throw new AppError(
+      'VALIDATION_ERROR',
+      businessId ? 'You are not a member of that business' : 'Choose a business to log in to',
+      { businessIds: memberships.map((m) => m.businessId) },
+    );
+  }
+  return membership;
+}
+
+/**
+ * Phone + password login. The same error (and the same hashing work) for an unknown phone and a
+ * wrong password, so the response does not reveal which phone numbers have accounts.
+ */
+export async function passwordLogin(db: Db, raw: unknown): Promise<ActorContext> {
+  const input = parseInput(passwordLoginSchema, raw);
+  const user = await db.user.findUnique({
+    where: { phone: input.phone },
+    select: {
+      id: true,
+      passwordHash: true,
+      memberships: { select: { businessId: true, role: true } },
+    },
+  });
+  const ok = await verifyPassword(input.password, user?.passwordHash ?? null);
+  if (!user || !ok || user.memberships.length === 0) {
+    throw new AppError('UNAUTHENTICATED', 'Wrong phone number or password');
+  }
+  const membership = chooseMembership(user.memberships, input.businessId);
+  return { userId: user.id, businessId: membership.businessId, role: membership.role };
+}
+
+/** Sets the signed-in user's own password; the current one is required once one exists. */
+export async function changeOwnPassword(db: Db, actor: ActorContext, raw: unknown): Promise<void> {
+  const input = parseInput(changePasswordSchema, raw);
+  const user = await db.user.findUniqueOrThrow({
+    where: { id: actor.userId },
+    select: { passwordHash: true },
+  });
+  if (
+    user.passwordHash &&
+    !(await verifyPassword(input.currentPassword ?? '', user.passwordHash))
+  ) {
+    throw new AppError('FORBIDDEN', 'The current password is wrong');
+  }
+  await db.user.update({
+    where: { id: actor.userId },
+    data: { passwordHash: await hashPassword(input.newPassword) },
+  });
 }
 
 /** Accounts offered on the demo login screen. */
