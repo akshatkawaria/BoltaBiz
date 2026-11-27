@@ -22,6 +22,7 @@ import {
   matchPartyName,
   isWalkInCustomer,
   mentionedIn,
+  nounBaseForm,
   partyNameFromMention,
   type Candidate,
   type MatchResult,
@@ -593,7 +594,7 @@ class Resolver {
     const matchItem = (m: string): MatchResult => {
       const direct = matchByName(m, candidates);
       if (direct.kind !== 'none') return direct;
-      const base = m.replace(/e(?=\s|$)/g, 'a').replace(/े(?=\s|$)/g, 'ा');
+      const base = nounBaseForm(m);
       return base === m ? direct : matchByName(base, candidates);
     };
     return this.pick('item', line.item, matchItem, this.items, (it) => it.name, i);

@@ -446,3 +446,8 @@ export function mentionedIn(mention: string, text: string): boolean {
   if (named.length === 0) return true;
   return named.every((w) => said.some((t) => wordSimilarity(w, t) >= CONFIDENT));
 }
+
+/** Hindi inflects nouns: "chane" / "चने" are chana / चना. The dictionary form of a word. */
+export function nounBaseForm(mention: string): string {
+  return mention.replace(/e(?=\s|$)/g, 'a').replace(/े(?=\s|$)/g, 'ा');
+}

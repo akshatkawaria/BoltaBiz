@@ -17,6 +17,25 @@ Gemini.
 | 3:30–4:40 | **स्टॉक ऑडिट** (as Ramu, then Suresh) | As Ramu: start an audit of G1, dictate **"chana 48 bori aur cheeni 34 bori gin liya"**, press **ये गिनती ऑडिट में जोड़ें**; add gehun **50 quintal** by hand. Show Ramu has no approve button. Switch to Suresh: open the audit, press **जाँचें** on chana, type reasons, **मंज़ूर करें**. | Chana **+8 bori (+320 kg, +3.2 quintal)**, cheeni **−1 bori (−50 kg)**, gehun matches. Investigation shows the sale and transfer. Report: before → after, reasons, **सुधार वाउचर नं. 15**.                 |
 | 4:40–5:00 | **लेन-देन**, **English**               | Show vouchers 12–15 in history. Toggle English. Close: "Voice in, verified books out: every entry previewed, confirmed once, and traceable to what was said."                                                                                                                | History with the adjustment voucher; same app in English.                                                                                                                                                |
 
+## Optional 60-second showcase: one sentence, the whole deal
+
+Works at any point after `demo:reset` (the profit figures belong to the sentence itself).
+
+1. On **बोलकर दर्ज करें**, dictate:
+   **"Aaj Ramesh se chane ki 5 bori kharido. Har bori 20 kilo ki hai aur rate 71 rupaye per bori
+   hai. 2 bori First Godown mein aur 3 bori Second Godown mein rakho. Phir Advik ko Second Godown
+   se 1 bori 85 rupaye per bori becho aur Akshat ko First Godown se 2 bori 95 rupaye per bori
+   becho. Batao total kitna profit hua?"**
+2. The app asks about **Ramesh**: the only Ramesh on file is _Ramesh Kirana_, a customer, so it
+   will not book a purchase against him. Choose **+ नई पार्टी जोड़ें: Ramesh** (a new supplier).
+3. The plan shows three steps: purchase **₹355** (5 bori × 20 kg = 100 kg, split G1 2 / G2 3),
+   sales **₹85** (Advik, G2) and **₹190** (Akshat, G1), the three new parties (created only on
+   confirm), stock after the plan, and the summary: revenue **₹275**, cost of goods sold
+   **₹213**, gross profit **₹62**, cash ₹0 and udhaar shown separately, 2 bori / 40 kg left.
+4. **सब पक्का करें** posts all three vouchers in one database transaction.
+5. Then ask: **"Sharma Kirana Store ka balance kitna hai?"** or **"G1 mein kitna chana hai?"**:
+   answered from the books, not by the AI.
+
 ## If something goes wrong
 
 - **AI slow or "busy":** use **AI के बिना एंट्री करें** on the same screen and enter the same
@@ -33,3 +52,6 @@ Gemini.
 - Stock and money are posted together in one database transaction; history is append-only;
   corrections are reversals or audit adjustment vouchers, never edits.
 - Every confirmation carries an idempotency key, so double taps never duplicate an entry.
+- A command with several steps is one plan: either every step is saved or none is.
+- About 200 real prompts (Hinglish, Devanagari, English, noisy dictation, mistakes) were run
+  against the live model during QA and are replayed in the test suite on every change.

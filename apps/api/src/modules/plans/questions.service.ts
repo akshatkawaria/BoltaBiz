@@ -1,5 +1,11 @@
 import { dec, ZERO } from '../../domain/decimal.js';
-import { matchByName, matchGodown, matchPartyName } from '../../domain/matching.js';
+import {
+  matchByName,
+  matchGodown,
+  matchPartyName,
+  nounBaseForm,
+  type Candidate,
+} from '../../domain/matching.js';
 import { buildItemUnitFactors, fromBaseQuantity } from '../../domain/units.js';
 import type { Db } from '../../lib/prisma.js';
 import { balanceDirection, money, qty } from '../catalog/catalog.dto.js';
@@ -10,6 +16,12 @@ import type { CatalogSnapshot } from '../voice/resolve.js';
  *   BALANCE — "Sharma ka kitna udhaar hai?" (one party) or "kiska kitna baaki hai?" (everyone)
  *   STOCK   — "G1 mein kitna chana hai?" (any product and/or godown)
  */
+
+/** As spoken, else its dictionary form ("चने" → "चना", "chane" → "chana"). */
+const matchItem = (mention: string, candidates: Candidate[]) => {
+  const direct = matchByName(mention, candidates);
+  return direct.kind === 'none' ? matchByName(nounBaseForm(mention), candidates) : direct;
+};
 
 export async function answerBalance(
   db: Db,
@@ -78,9 +90,7 @@ export async function answerStock(
   const items = snapshot.items.filter((i) => i.isActive);
   const godowns = snapshot.godowns.filter((g) => g.isActive);
   const candidates = items.map((i) => ({ id: i.id, names: [i.name, i.nameHi, ...i.aliases] }));
-  const itemMatch = itemMention
-    ? matchByName(itemMention.replace(/e(?=\s|$)/g, 'a'), candidates)
-    : null;
+  const itemMatch = itemMention ? matchItem(itemMention, candidates) : null;
   const itemIds =
     itemMatch?.kind === 'unique'
       ? [itemMatch.id]
