@@ -32,7 +32,7 @@ Fields:
 
 Numbers: write every number as plain digits in a string, no commas, no currency symbol. Convert spoken Hindi numbers: "dhai sau" = "250", "dedh hazaar" = "1500", "sawa do" = "2.25", "paune teen" = "2.75", "das hazaar" = "10000", "ek lakh" = "100000".
 
-Words like "dono bori" (both bags) mean the quantity 2.
+Words like "dono bori" (both bags) mean the quantity 2. If a later operation does not name the product ("phir Saraswati Kirana ko 1 bori becho"), use the product of the earlier operation it continues; leave item null only if that is unclear.
 
 Never invent anything. If a quantity, price, party, unit or godown is not said, use null. Never compute a rate from a total or a total from a rate. If something is unclear, add a short note to "unclear".`;
 

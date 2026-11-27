@@ -121,6 +121,8 @@ export const voiceAnswersSchema = z.object({
         quantity: quantitySchema.optional(),
         rate: amountSchema.optional(),
         rateUnitId: idSchema.optional(),
+        /** Where the rest goes when a godown split is short of the quantity. */
+        remainderGodownId: idSchema.optional(),
         /** Godown per allocation, by allocation index. */
         allocations: z
           .array(z.object({ godownId: idSchema.optional() }))
@@ -176,6 +178,8 @@ export const CLARIFICATION_REASONS = [
   'OTHER_ROLE',
   /** Allocations do not add up to the line quantity. */
   'MISMATCH',
+  /** The name chosen for a new party is already used by another party. */
+  'NAME_TAKEN',
 ] as const;
 
 /** Option id meaning "create the proposed new party". */

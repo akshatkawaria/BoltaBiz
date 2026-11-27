@@ -246,6 +246,10 @@ export const hi = {
     '“{mention}” आपकी सूची में दूसरी भूमिका में है ({other}) — नई पार्टी जोड़ें या सही पार्टी चुनें।',
   'clarify.MISMATCH':
     'गोदामों का बँटवारा {allocated} बनता है, कुल {quantity} नहीं — सही कुल मात्रा लिखें या दोबारा बोलें।',
+  'clarify.remainder':
+    '{quantity} में से सिर्फ़ {allocated} का गोदाम बताया गया — बाकी {remaining} किस गोदाम में रखें?',
+  'clarify.rateMissing': 'हर {unit} का भाव (₹) क्या है?',
+  'clarify.NAME_TAKEN': '“{name}” नाम की पार्टी पहले से है — नई पार्टी के लिए दूसरा नाम रखें।',
   'clarify.rateUnit': '₹{mention} किस इकाई का भाव है?',
   'clarify.allocation': 'बँटवारा {n}',
   'clarify.step': 'कदम {n}',
@@ -259,6 +263,7 @@ export const hi = {
   'warning.UNIT_SIZE_APPLIED': 'बोरी का बताया गया वज़न लगाया गया — स्टॉक और भाव दोनों इसी से।',
   'warning.TOTAL_MISMATCH': 'बताई गई कुल रकम, रेट × मात्रा से मेल नहीं खाती।',
   'warning.UNIT_SIZE_REUSED': 'इसी आदेश में बताया गया बोरी का वज़न लगाया गया।',
+  'warning.ITEM_FROM_COMMAND': 'माल का नाम नहीं बोला गया — इसी आदेश में बताया गया माल लिया गया।',
   'warning.RATE_UNIT_FROM_COMMAND': 'भाव उसी इकाई में माना गया जो इसी आदेश में इस माल के लिए कही गई।',
   'warning.NEW_PARTY': 'नई पार्टी — पक्का करने पर ही जोड़ी जाएगी।',
   'warning.INSUFFICIENT_STOCK': 'गोदाम में स्टॉक कम है।',
@@ -268,6 +273,7 @@ export const hi = {
   'warningDetail.RATE_FROM_TOTAL': '₹{amount} ÷ मात्रा = ₹{rate} प्रति {unit}',
   'warningDetail.TOTAL_MISMATCH': 'हिसाब से ₹{calculated}, बताया गया ₹{stated}',
   'warningDetail.UNIT_SIZE_REUSED': '{quantity} {unit} × {size} kg = {base} kg',
+  'warningDetail.ITEM_FROM_COMMAND': '{item}',
   'warningDetail.RATE_UNIT_FROM_COMMAND': 'भाव प्रति {unit}',
   'warningDetail.NEW_PARTY': '{name}',
   'warningDetail.INSUFFICIENT_STOCK': '{godown} में {item}: {available} उपलब्ध, {required} चाहिए',
@@ -553,6 +559,11 @@ export const en: Messages = {
     '“{mention}” is on your list with another role ({other}) — add a new party or choose one.',
   'clarify.MISMATCH':
     'The godown split adds up to {allocated}, not {quantity} — enter the correct total or say it again.',
+  'clarify.remainder':
+    'Only {allocated} of {quantity} were given a godown — where do the remaining {remaining} go?',
+  'clarify.rateMissing': 'What is the rate per {unit} (₹)?',
+  'clarify.NAME_TAKEN':
+    'A party called “{name}” already exists — give the new party a different name.',
   'clarify.rateUnit': 'Is ₹{mention} the price per which unit?',
   'clarify.allocation': 'split {n}',
   'clarify.step': 'Step {n}',
@@ -566,6 +577,8 @@ export const en: Messages = {
   'warning.UNIT_SIZE_APPLIED': 'The stated bag weight is used for both stock and price.',
   'warning.TOTAL_MISMATCH': 'The stated total does not match rate × quantity.',
   'warning.UNIT_SIZE_REUSED': 'The bag weight said earlier in this command was applied.',
+  'warning.ITEM_FROM_COMMAND':
+    'Product not named — the product said earlier in this command was used.',
   'warning.RATE_UNIT_FROM_COMMAND':
     'Price taken per the unit said earlier in this command for this product.',
   'warning.NEW_PARTY': 'New party — added only when you confirm.',
@@ -576,6 +589,7 @@ export const en: Messages = {
   'warningDetail.RATE_FROM_TOTAL': '₹{amount} ÷ quantity = ₹{rate} per {unit}',
   'warningDetail.TOTAL_MISMATCH': 'Calculated ₹{calculated}, stated ₹{stated}',
   'warningDetail.UNIT_SIZE_REUSED': '{quantity} {unit} × {size} kg = {base} kg',
+  'warningDetail.ITEM_FROM_COMMAND': '{item}',
   'warningDetail.RATE_UNIT_FROM_COMMAND': 'Price per {unit}',
   'warningDetail.NEW_PARTY': '{name}',
   'warningDetail.INSUFFICIENT_STOCK':

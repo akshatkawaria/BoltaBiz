@@ -174,6 +174,38 @@ const MARGIN = 0.1;
 
 type Word = { keys: string[]; skel: string[] };
 
+/** Words that describe a kind of business rather than which one it is. */
+const GENERIC_WORDS = [
+  'traders',
+  'trader',
+  'trading',
+  'store',
+  'stores',
+  'kirana',
+  'general',
+  'mill',
+  'mills',
+  'enterprises',
+  'enterprise',
+  'and',
+  'sons',
+  'brothers',
+  'company',
+  'co',
+  'agency',
+  'agencies',
+  'shop',
+  'mart',
+  'foods',
+  'provision',
+  'provisions',
+  'centre',
+  'center',
+  'industries',
+  'bhandar',
+];
+const GENERIC_KEYS = new Set(GENERIC_WORDS.flatMap((w) => [phoneticKey(w), phoneticKey(w, true)]));
+
 const NAME_HONORIFICS = new Set([
   'ji',
   'bhai',
@@ -254,7 +286,12 @@ function nameScore(spoken: Word[], name: Word[]): { score: number; confidence: n
     weakest = Math.min(weakest, best);
   }
   // Confidence is the weakest word: one sloppy word is never carried by a perfect one.
-  const confidence = weakest;
+  // A partial name is only confident when the words left out are generic ("Bansal" for
+  // Bansal Traders); leaving out a distinctive word ("Kisan Traders" for Kisan MANDI
+  // Traders) may be a different business, so it is only a suggestion.
+  const skipped = name.filter((_, i) => !used.has(i));
+  const distinctiveSkipped = skipped.some((n) => !n.keys.some((k) => GENERIC_KEYS.has(k)));
+  const confidence = distinctiveSkipped ? Math.min(weakest, CONFIDENT - 0.05) : weakest;
   const whole = used.size === name.length ? 1 : 0;
   return { score: 1 + whole + total / spoken.length, confidence };
 }

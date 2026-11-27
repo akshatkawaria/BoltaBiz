@@ -112,6 +112,18 @@ describe('partial names', () => {
   });
 });
 
+describe('partial names that skip a distinctive word', () => {
+  it('"Kisan Traders" is only a suggestion for Kisan MANDI Traders, never picked', () => {
+    const r = matchPartyName('Kisan Traders', suppliers);
+    expect(r.kind).toBe('none');
+    expect(r).toMatchObject({ suggestions: ['kisanMandi'] });
+  });
+  it('skipping only generic words is still confident', () => {
+    expect(matchPartyName('Kisan Mandi', suppliers)).toEqual({ kind: 'unique', id: 'kisanMandi' });
+    expect(matchPartyName('Om Dal', suppliers)).toEqual({ kind: 'unique', id: 'omDalMill' });
+  });
+});
+
 describe('similar names and multiple matches', () => {
   it('asks between parties with the same alias', () => {
     // Both Sharma parties are aliased "sharma"; without a role filter it is a tie.

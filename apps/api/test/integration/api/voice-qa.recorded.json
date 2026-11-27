@@ -1,0 +1,520 @@
+{
+  "1": {
+    "text": "Aaj Ramesh se chane ki 5 bori kharido. Har bori 20 kilo ki hai aur rate 71 rupaye per bori hai. 2 bori First Godown mein aur 3 bori Second Godown mein rakho. Phir Advik ko Second Godown se 1 bori 85 rupaye per bori becho aur Akshat ko First Godown se 2 bori 95 rupaye per bori becho. Batao total kitna profit hua?",
+    "plan": {
+      "question": "PROFIT",
+      "unclear": [],
+      "operations": [
+        {
+          "intent": "PURCHASE",
+          "party": "Ramesh",
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          },
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "5",
+              "unit": "bori",
+              "unitSize": {
+                "quantity": "20",
+                "unit": "kilo"
+              },
+              "rate": "71",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": null,
+              "toGodown": null,
+              "allocations": [
+                {
+                  "quantity": "2",
+                  "godown": "First Godown"
+                },
+                {
+                  "quantity": "3",
+                  "godown": "Second Godown"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "intent": "SALE",
+          "party": "Advik",
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          },
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "1",
+              "unit": "bori",
+              "unitSize": {
+                "quantity": "20",
+                "unit": "kilo"
+              },
+              "rate": "85",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "Second Godown",
+              "toGodown": null,
+              "allocations": null
+            }
+          ]
+        },
+        {
+          "intent": "SALE",
+          "party": "Akshat",
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          },
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "2",
+              "unit": "bori",
+              "unitSize": {
+                "quantity": "20",
+                "unit": "kilo"
+              },
+              "rate": "95",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "First Godown",
+              "toGodown": null,
+              "allocations": null
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "2": {
+    "text": "Mohan Traders se chane ki 4 bori kharido, har bori 25 kilo ki hai aur rate 1000 rupaye per bori hai. Ek bori First Godown mein aur 3 bori Second Godown mein rakho. Phir Neha Stores ko Second Godown se 1 bori 1300 rupaye per bori becho. 800 rupaye cash mile aur baaki udhaar likho.",
+    "plan": {
+      "question": "NONE",
+      "unclear": [],
+      "operations": [
+        {
+          "intent": "PURCHASE",
+          "party": "Mohan Traders",
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          },
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "4",
+              "unit": "bori",
+              "unitSize": {
+                "quantity": "25",
+                "unit": "kilo"
+              },
+              "rate": "1000",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": null,
+              "toGodown": null,
+              "allocations": [
+                {
+                  "quantity": "1",
+                  "godown": "First Godown"
+                },
+                {
+                  "quantity": "3",
+                  "godown": "Second Godown"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "intent": "SALE",
+          "party": "Neha Stores",
+          "totalAmount": null,
+          "payment": {
+            "status": "PARTIAL",
+            "amount": "800",
+            "mode": "CASH"
+          },
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "1",
+              "unit": "bori",
+              "unitSize": {
+                "quantity": "25",
+                "unit": "kilo"
+              },
+              "rate": "1300",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "Second Godown",
+              "toGodown": null,
+              "allocations": null
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "3": {
+    "text": "Ratan Traders se 3 bori chana 900 rupaye per bori ke hisaab se First Godown mein kharido. Uske baad Kaveri Traders se 2 bori chana 1100 rupaye per bori ke hisaab se First Godown mein kharido. Phir Dev Stores ko 2 bori 1400 rupaye per bori ke hisaab se becho. Kitna gross profit hua?",
+    "plan": {
+      "question": "PROFIT",
+      "unclear": [],
+      "operations": [
+        {
+          "intent": "PURCHASE",
+          "party": "Ratan Traders",
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          },
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "3",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "900",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "First Godown",
+              "toGodown": null,
+              "allocations": null
+            }
+          ]
+        },
+        {
+          "intent": "PURCHASE",
+          "party": "Kaveri Traders",
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          },
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "2",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "1100",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "First Godown",
+              "toGodown": null,
+              "allocations": null
+            }
+          ]
+        },
+        {
+          "intent": "SALE",
+          "party": "Dev Stores",
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          },
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "2",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "1400",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": null,
+              "toGodown": null,
+              "allocations": null
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "4": {
+    "text": "Narmada Foods se 2 bori chana 650 rupaye per bori ke rate se First Godown mein kharido. Phir Saraswati Kirana ko 1 bori 900 rupaye per bori mein becho. Dono party agar pehle se available nahi hain toh unhe naye party ke roop mein add karna.",
+    "plan": {
+      "question": "NONE",
+      "unclear": [],
+      "operations": [
+        {
+          "intent": "PURCHASE",
+          "party": "Narmada Foods",
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          },
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "2",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "650",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "First Godown",
+              "toGodown": null,
+              "allocations": null
+            }
+          ]
+        },
+        {
+          "intent": "SALE",
+          "party": "Saraswati Kirana",
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          },
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "1",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "900",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": null,
+              "toGodown": null,
+              "allocations": null
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "5": {
+    "text": "Ramesh Kirana se chana ki 2 bori 700 rupaye per bori ke rate se kharido aur First Godown mein rakho.",
+    "plan": {
+      "question": "NONE",
+      "unclear": [],
+      "operations": [
+        {
+          "intent": "PURCHASE",
+          "party": "Ramesh Kirana",
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          },
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "2",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "700",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "First Godown",
+              "toGodown": null,
+              "allocations": null
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "6": {
+    "text": "Suresh Traders se chana ki 3 bori 700 rupaye per bori mein First Godown mein kharido. Phir Pooja Stores ko 2 bori 950 rupaye per bori ke hisaab se becho. Is sale mein 1000 rupaye cash mile aur baaki udhaar likho.",
+    "plan": {
+      "question": "NONE",
+      "unclear": [],
+      "operations": [
+        {
+          "intent": "PURCHASE",
+          "party": "Suresh Traders",
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          },
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "3",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "700",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "First Godown",
+              "toGodown": null,
+              "allocations": null
+            }
+          ]
+        },
+        {
+          "intent": "SALE",
+          "party": "Pooja Stores",
+          "totalAmount": null,
+          "payment": {
+            "status": "PARTIAL",
+            "amount": "1000",
+            "mode": "CASH"
+          },
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "2",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "950",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": null,
+              "toGodown": null,
+              "allocations": null
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "7": {
+    "text": "Shyam Traders se chana ki 3 bori kharido. Har bori 40 kilo ki hai aur rate 80 rupaye hai. First Godown mein rakhna.",
+    "plan": {
+      "question": "NONE",
+      "unclear": [],
+      "operations": [
+        {
+          "intent": "PURCHASE",
+          "party": "Shyam Traders",
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          },
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "3",
+              "unit": "bori",
+              "unitSize": {
+                "quantity": "40",
+                "unit": "kilo"
+              },
+              "rate": "80",
+              "rateUnit": null,
+              "amount": null,
+              "godown": "First Godown",
+              "toGodown": null,
+              "allocations": null
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "8": {
+    "text": "Kisan Traders se chana ki 5 bori 700 rupaye per bori ke rate se kharido. 2 bori First Godown mein aur 2 bori Second Godown mein rakho.",
+    "plan": {
+      "question": "NONE",
+      "unclear": [],
+      "operations": [
+        {
+          "intent": "PURCHASE",
+          "party": "Kisan Traders",
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          },
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "5",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "700",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": null,
+              "toGodown": null,
+              "allocations": [
+                {
+                  "quantity": "2",
+                  "godown": "First Godown"
+                },
+                {
+                  "quantity": "2",
+                  "godown": "Second Godown"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "9": {
+    "text": "Aaj ka total gross profit batao. Total sales revenue, cost of goods sold, cash received aur udhaar alag-alag dikhao.",
+    "plan": {
+      "question": "PROFIT",
+      "unclear": [],
+      "operations": []
+    }
+  },
+  "10": {
+    "text": "Ravi Traders se chana ki 4 bori kharido aur First Godown mein rakho.",
+    "plan": {
+      "question": "NONE",
+      "unclear": [],
+      "operations": [
+        {
+          "intent": "PURCHASE",
+          "party": "Ravi Traders",
+          "totalAmount": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          },
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "4",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": null,
+              "rateUnit": null,
+              "amount": null,
+              "godown": "First Godown",
+              "toGodown": null,
+              "allocations": null
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -62,6 +62,9 @@ export function toAnswers(
         // With options the question is "which unit is the price in"; without, the rate itself.
         if (c.options.length > 0) line.rateUnitId = value;
         else line.rate = value;
+      } else if (c.field === 'allocation' && c.options.length > 0) {
+        // "Where do the remaining bori go?"
+        line.remainderGodownId = value;
       } else if (c.field === 'godown' && c.allocationIndex !== undefined) {
         const splits = [...(line.allocations ?? [])];
         while (splits.length <= c.allocationIndex) splits.push({});
@@ -104,6 +107,10 @@ export function ClarificationForm({
   const question = (c: Clarification) => {
     const vars = { field: t(`field.${c.field}`), mention: c.mention ?? '', ...c.params };
     if (c.field === 'rate' && c.reason === 'AMBIGUOUS') return t('clarify.rateUnit', vars);
+    if (c.field === 'rate' && c.reason === 'MISSING' && c.params?.unit)
+      return t('clarify.rateMissing', vars);
+    if (c.field === 'allocation' && c.reason === 'MISMATCH' && c.params?.remaining)
+      return t('clarify.remainder', vars);
     return t(`clarify.${c.reason}`, vars);
   };
   const optionLabel = (c: Clarification, o: { id: string; label: string }) =>

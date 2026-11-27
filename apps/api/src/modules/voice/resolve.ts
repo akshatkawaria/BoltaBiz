@@ -71,6 +71,7 @@ export type ResolutionWarning = {
     | 'RATE_FROM_TOTAL'
     | 'UNIT_SIZE_APPLIED'
     | 'UNIT_SIZE_REUSED'
+    | 'ITEM_FROM_COMMAND'
     | 'NEW_PARTY'
     | 'TOTAL_MISMATCH';
   message: string;
@@ -146,6 +147,8 @@ export class PlanState {
   readonly bagSizes = new Map<string, Dec>();
   /** itemId → the price unit explicitly stated for it in this command. */
   readonly rateUnits = new Map<string, string>();
+  /** Products named so far in this command, in order. */
+  readonly items: string[] = [];
 
   /** Adds (or reuses) a proposed party; a name used as both customer and supplier is BOTH. */
   proposeParty(name: string, type: PartyType, alias: string | null): NewPartyDraft {
@@ -347,7 +350,21 @@ class Resolver {
     const newRole = NEW_ROLE[type] ?? 'CUSTOMER';
     if (this.answers.newParty && mention) {
       const proposed = partyNameFromMention(mention);
-      return this.newParty(this.answers.newPartyName ?? proposed.name, newRole, proposed.alias);
+      const chosen = this.answers.newPartyName ?? this.freeName(proposed.name, newRole);
+      if (this.nameTaken(chosen)) {
+        // Party names are unique: never create a second "Ramesh Kirana".
+        const suggestion = this.freeName(chosen, newRole);
+        this.ask({
+          field: 'party',
+          reason: 'NAME_TAKEN',
+          mention,
+          message: `A party called "${chosen}" already exists; choose a different name`,
+          options: [{ id: NEW_PARTY_OPTION, label: suggestion }],
+          params: { name: chosen },
+        });
+        return null;
+      }
+      return this.newParty(chosen, newRole, proposed.alias);
     }
     if (!mention && !required) return null;
 
@@ -369,7 +386,10 @@ class Resolver {
     }
 
     const proposed = partyNameFromMention(mention);
-    const newOption: Option = { id: NEW_PARTY_OPTION, label: proposed.name };
+    const newOption: Option = {
+      id: NEW_PARTY_OPTION,
+      label: this.freeName(proposed.name, newRole),
+    };
     const isPayment = type === 'PAYMENT_IN' || type === 'PAYMENT_OUT';
 
     const m = matchPartyName(mention, candidates(preferred));
@@ -457,7 +477,23 @@ class Resolver {
 
     // Nobody by that name: propose a new party. It is shown in the preview and only
     // created when the user confirms.
-    return this.newParty(proposed.name, newRole, proposed.alias);
+    return this.newParty(this.freeName(proposed.name, newRole), newRole, proposed.alias);
+  }
+
+  private nameTaken(name: string): boolean {
+    const n = name.trim().toLowerCase();
+    return this.s.parties.some((p) => p.name.toLowerCase() === n);
+  }
+
+  /** The name itself if free; otherwise with the role added: "Ramesh Kirana (Supplier)". */
+  private freeName(name: string, role: PartyType): string {
+    if (!this.nameTaken(name)) return name;
+    const label = role === 'SUPPLIER' ? 'Supplier' : role === 'CUSTOMER' ? 'Customer' : 'Party';
+    for (let n = 1; n < 50; n++) {
+      const candidate = n === 1 ? `${name} (${label})` : `${name} (${label} ${n})`;
+      if (!this.nameTaken(candidate)) return candidate;
+    }
+    return `${name} (${label} ${Date.now()})`;
   }
 
   private newParty(name: string, type: PartyType, alias: string | null): { id: string } {
@@ -471,8 +507,28 @@ class Resolver {
   }
 
   item(line: AiLine, i: number) {
+    const found = this.findItem(line, i);
+    if (found && !this.plan.items.includes(found.id)) this.plan.items.push(found.id);
+    return found;
+  }
+
+  private findItem(line: AiLine, i: number) {
     const answered = this.byId(this.items, this.lineAnswer(i).itemId);
     if (answered) return answered;
+    // "Phir Saraswati Kirana ko 1 bori becho": no product named, but only one product has
+    // been talked about in this command, so it is that one (shown as a note in the preview).
+    if (!line.item && this.plan.items.length === 1) {
+      const only = this.byId(this.items, this.plan.items[0]);
+      if (only) {
+        this.warnings.push({
+          code: 'ITEM_FROM_COMMAND',
+          lineIndex: i,
+          params: { item: only.name },
+          message: `Product not named; ${only.name} from earlier in this command`,
+        });
+        return only;
+      }
+    }
     const candidates = this.items.map((it) => ({
       id: it.id,
       names: [it.name, it.nameHi, ...it.aliases],
@@ -672,7 +728,9 @@ class Resolver {
       }
       if (!rateUnitId) {
         const fromCommand = this.plan.rateUnits.get(item.id);
-        if (qu.unitId === item.baseUnitId) {
+        // Typed in answer to "what is the rate per <unit>?": that unit.
+        const answeredPerSpokenUnit = Boolean(ans.rate) && !line.rateUnit;
+        if (qu.unitId === item.baseUnitId || answeredPerSpokenUnit) {
           rateUnitId = qu.unitId;
         } else if (fromCommand) {
           rateUnitId = fromCommand;
@@ -734,7 +792,13 @@ class Resolver {
       });
       return null;
     }
-    this.ask({ field: 'rate', reason: 'MISSING', lineIndex: i, message: 'What is the rate?' });
+    this.ask({
+      field: 'rate',
+      reason: 'MISSING',
+      lineIndex: i,
+      message: `What is the rate per ${this.unitCode(qu.unitId)}?`,
+      params: { unit: this.unitCode(qu.unitId) },
+    });
     return null;
   }
 
@@ -772,7 +836,30 @@ class Resolver {
       return null;
     }
     const allocated = sum(parts as Dec[]);
-    if (quantity && !allocated.eq(quantity)) {
+    const result = resolved.map((g, j) => ({ godownId: g?.id ?? '', quantity: parts[j]! }));
+    if (quantity && allocated.lt(quantity)) {
+      // "5 bori … 2 First Godown, 2 Second Godown": ask where the remaining 1 bori goes.
+      const remaining = quantity.minus(allocated);
+      const to = this.byId(this.godowns, ans.remainderGodownId);
+      if (!to) {
+        this.ask({
+          field: 'allocation',
+          reason: 'MISMATCH',
+          lineIndex: i,
+          message: `Only ${allocated.toString()} of ${quantity.toString()} were given a godown; where do the remaining ${remaining.toString()} go?`,
+          params: {
+            allocated: allocated.toString(),
+            quantity: quantity.toString(),
+            remaining: remaining.toString(),
+          },
+          options: this.godowns.map((g) => ({ id: g.id, label: `${g.code} · ${g.name}` })),
+        });
+        return null;
+      }
+      const same = result.find((r) => r.godownId === to.id);
+      if (same) same.quantity = same.quantity.plus(remaining);
+      else result.push({ godownId: to.id, quantity: remaining });
+    } else if (quantity && !allocated.eq(quantity)) {
       this.ask({
         field: 'allocation',
         reason: 'MISMATCH',
@@ -783,7 +870,7 @@ class Resolver {
       return null;
     }
     if (resolved.some((g) => !g)) return null;
-    return resolved.map((g, j) => ({ godownId: g!.id, quantity: parts[j]! }));
+    return result;
   }
 
   /**
