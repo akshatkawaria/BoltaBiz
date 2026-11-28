@@ -61,3 +61,26 @@ export const assistantSessionRequestSchema = z.object({
   lang: z.enum(['hi', 'en']).default('hi'),
 });
 export type AssistantSessionRequest = z.input<typeof assistantSessionRequestSchema>;
+
+// ───────────── Text chat assistant (Wispr Flow types the owner's words) ─────────────
+
+const conversationId = z.string().regex(/^[A-Za-z0-9_-]{8,64}$/, 'Invalid conversation');
+
+/** One message to the assistant: typed or dictated text, or a tapped answer chip. */
+export const assistantChatRequestSchema = z.object({
+  conversationId: conversationId.optional(),
+  text: z.string().trim().min(1, 'Say or type something').max(2000),
+  /** A tapped chip answers the current question exactly. */
+  chip: z
+    .object({ questionKey: z.string().min(1).max(200), optionId: z.string().min(1).max(200) })
+    .optional(),
+});
+export type AssistantChatRequest = z.input<typeof assistantChatRequestSchema>;
+
+/** Records the pending preview — only this exact, current plan. */
+export const assistantConfirmRequestSchema = z.object({
+  conversationId,
+  planId: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/, 'Invalid plan'),
+});
+
+export const assistantCancelRequestSchema = z.object({ conversationId });

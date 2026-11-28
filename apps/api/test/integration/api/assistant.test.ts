@@ -197,7 +197,7 @@ describe('live session tokens', () => {
       'confirm_transactions',
       'cancel_transactions',
     ]);
-    const instructions = String(config.systemInstruction);
+    const instructions = config.systemInstruction as string;
     expect(instructions).toContain('Annapurna Grain Traders');
     expect(instructions).toContain('Chana / चना');
     expect(instructions).toContain('1 bori = 40 kg');
@@ -234,7 +234,7 @@ describe('live session tokens', () => {
       ).status,
     ).toBe(200);
     await other.post('/api/v1/assistant/session').send({});
-    const instructions = String(minter.calls.at(-1)!.config.systemInstruction);
+    const instructions = minter.calls.at(-1)!.config.systemInstruction as string;
     expect(instructions).toContain('Lakshmi Grain Store');
     expect(instructions).not.toMatch(/Annapurna/);
     // Its own business section lists none of the demo business's products, parties or godowns.

@@ -174,6 +174,9 @@ export function createApp({
       model: assistant?.model ?? null,
       voice: assistant?.voice ?? null,
       sessionsPerMinute: assistant?.sessionsPerMinute ?? 6,
+      chatModel: assistant?.chatModel ?? null,
+      ...(assistant?.store && { store: assistant.store }),
+      chatPerMinute: assistant?.chatPerMinute ?? voicePerMinute,
       secret: auth.jwtSecret,
     }),
   );

@@ -12,6 +12,8 @@ export default tseslint.config(
       '**/coverage/**',
       '**/node_modules/**',
       'apps/api/src/generated/**',
+      // Static files served as-is (the unused Gemini Live audio worklet).
+      'apps/web/public/**',
       'scripts/**',
     ],
   },

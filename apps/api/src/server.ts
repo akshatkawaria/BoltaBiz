@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { loadRootEnvFile, REPO_ROOT } from './config/loadEnvFile.js';
 import { createLogger } from './lib/logger.js';
 import { createPrismaClient } from './lib/prisma.js';
+import { createGeminiChatModel } from './modules/assistant/chatModel.js';
 import { createLiveTokenMinter } from './modules/assistant/live.js';
 import { createGeminiExtractor } from './modules/voice/extractor.js';
 
@@ -67,6 +68,15 @@ const app = createApp({
     model: liveEnabled ? (env.GEMINI_LIVE_MODEL ?? null) : null,
     voice: env.GEMINI_LIVE_VOICE ?? null,
     sessionsPerMinute: env.ASSISTANT_SESSIONS_PER_MINUTE,
+    // The text assistant (Wispr Flow): regular Gemini chat on the same model and fallbacks.
+    chatModel: env.GEMINI_API_KEY
+      ? createGeminiChatModel({
+          apiKey: env.GEMINI_API_KEY,
+          model: env.GEMINI_MODEL,
+          fallbackModels: env.GEMINI_FALLBACK_MODELS,
+          timeoutMs: env.GEMINI_TIMEOUT_MS,
+        })
+      : null,
   },
   auth: {
     jwtSecret: env.JWT_SECRET,

@@ -179,7 +179,20 @@ export function VoicePage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title={t('voice.title')} subtitle={t('voice.heroSubtitle')} icon="mic" />
+      <PageHeader
+        title={t('voice.title')}
+        subtitle={t('voice.heroSubtitle')}
+        icon="mic"
+        actions={
+          <a
+            href={hrefFor('assistant')}
+            className="border-brand-200 text-brand-800 hover:bg-brand-50 inline-flex items-center gap-1.5 rounded-full border bg-white px-3 py-1.5 text-sm font-semibold"
+          >
+            <Icon name="chat" size={16} />
+            {t('voice.tryAssistant')}
+          </a>
+        }
+      />
       <WisprGuide />
 
       <Card className="border-brand-100">

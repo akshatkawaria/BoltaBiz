@@ -1,4 +1,7 @@
 /**
+ * NOT USED by the text assistant (Wispr Flow is the only speech input). Kept for the Gemini
+ * Live mode, which is off (GEMINI_LIVE_ENABLED=false) and not wired into any page.
+ *
  * Browser audio for the live assistant: the microphone as 16 kHz PCM chunks (sent to Gemini
  * Live) and the assistant's 24 kHz PCM speech, played gap-free and stoppable mid-sentence when
  * the user interrupts. Nothing is recorded or stored.
@@ -23,7 +26,7 @@ export function fromBase64(data: string): Uint8Array {
 }
 
 /** 16-bit little-endian PCM → floats in [-1, 1]. */
-export function pcm16ToFloat(bytes: Uint8Array): Float32Array {
+export function pcm16ToFloat(bytes: Uint8Array): Float32Array<ArrayBuffer> {
   const samples = new Float32Array(Math.floor(bytes.length / 2));
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   for (let i = 0; i < samples.length; i++) samples[i] = view.getInt16(i * 2, true) / 0x8000;
@@ -36,7 +39,7 @@ export function audioSupported(): boolean {
   return (
     typeof window !== 'undefined' &&
     window.isSecureContext &&
-    Boolean(navigator.mediaDevices?.getUserMedia) &&
+    typeof navigator.mediaDevices?.getUserMedia === 'function' &&
     typeof AudioWorkletNode !== 'undefined'
   );
 }
@@ -45,15 +48,23 @@ export type Microphone = { setMuted(muted: boolean): void; stop(): void };
 
 /** Opens the microphone; `onChunk` gets base64 PCM (16 kHz mono) about ten times a second. */
 export async function openMicrophone(onChunk: (base64: string) => void): Promise<Microphone> {
-  if (!audioSupported()) throw Object.assign(new Error('unsupported'), { mic: 'UNSUPPORTED' as MicError });
+  if (!audioSupported()) throw Object.assign(new Error('unsupported'), { mic: 'UNSUPPORTED' });
   let stream: MediaStream;
   try {
     stream = await navigator.mediaDevices.getUserMedia({
-      audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      audio: {
+        channelCount: 1,
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true,
+      },
     });
   } catch (e) {
-    const denied = e instanceof DOMException && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
-    throw Object.assign(new Error('microphone'), { mic: (denied ? 'DENIED' : 'FAILED') as MicError });
+    const denied =
+      e instanceof DOMException && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
+    throw Object.assign(new Error('microphone'), {
+      mic: denied ? 'DENIED' : 'FAILED',
+    });
   }
   const ctx = new AudioContext();
   try {
@@ -61,7 +72,7 @@ export async function openMicrophone(onChunk: (base64: string) => void): Promise
   } catch {
     stream.getTracks().forEach((t) => t.stop());
     void ctx.close();
-    throw Object.assign(new Error('worklet'), { mic: 'FAILED' as MicError });
+    throw Object.assign(new Error('worklet'), { mic: 'FAILED' });
   }
   const source = ctx.createMediaStreamSource(stream);
   const node = new AudioWorkletNode(ctx, 'pcm-capture');

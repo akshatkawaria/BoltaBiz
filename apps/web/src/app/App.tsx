@@ -2,6 +2,7 @@ import { Icon, type IconName } from '../components/icons';
 import { Logo } from '../components/Logo';
 import { ErrorBanner, Spinner } from '../components/ui';
 import { LoginPage } from '../features/auth/LoginPage';
+import { AssistantPage } from '../features/assistant/AssistantPage';
 import { AuditPage } from '../features/audit/AuditPage';
 import { DashboardPage } from '../features/dashboard/DashboardPage';
 import { HistoryPage } from '../features/history/HistoryPage';
@@ -15,6 +16,7 @@ import { SessionGate, useSession } from './session';
 
 const ROUTE_ICONS: Record<Route, IconName> = {
   dashboard: 'home',
+  assistant: 'chat',
   voice: 'mic',
   stock: 'box',
   audit: 'clipboard',
@@ -45,6 +47,7 @@ function Shell() {
 
   const pages: Record<Route, React.ReactNode> = {
     dashboard: <DashboardPage />,
+    assistant: <AssistantPage />,
     voice: <VoicePage />,
     stock: <InventoryPage />,
     audit: <AuditPage />,
@@ -71,6 +74,14 @@ function Shell() {
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
+            <a
+              href={hrefFor('assistant')}
+              aria-label={t('nav.assistant')}
+              aria-current={route === 'assistant' ? 'page' : undefined}
+              className={`inline-grid h-9 w-9 place-items-center rounded-full transition-colors md:hidden ${route === 'assistant' ? 'bg-brand-50 text-brand-800' : 'text-stone-500 hover:bg-stone-100'}`}
+            >
+              <Icon name="chat" size={18} />
+            </a>
             <a
               href={hrefFor('setup')}
               aria-label={t('nav.setup')}

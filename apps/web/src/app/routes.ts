@@ -3,6 +3,7 @@ import type { MessageKey } from '../lib/i18n/messages';
 
 export const ROUTES = [
   'dashboard',
+  'assistant',
   'voice',
   'stock',
   'audit',
@@ -14,6 +15,7 @@ export type Route = (typeof ROUTES)[number];
 
 export const ROUTE_LABELS: Record<Route, MessageKey> = {
   dashboard: 'nav.dashboard',
+  assistant: 'nav.assistant',
   voice: 'nav.voice',
   stock: 'nav.stock',
   audit: 'nav.audit',
@@ -22,8 +24,8 @@ export const ROUTE_LABELS: Record<Route, MessageKey> = {
   setup: 'nav.setup',
 };
 
-/** The phone tab bar has room for six; Setup is reached from the header there. */
-export const MOBILE_TAB_ROUTES = ROUTES.filter((r) => r !== 'setup');
+/** The phone tab bar has room for six; Setup and the assistant are reached from the header. */
+export const MOBILE_TAB_ROUTES = ROUTES.filter((r) => r !== 'setup' && r !== 'assistant');
 
 /** "#/history" → "history". Unknown or empty hashes go to the dashboard. */
 export function parseRoute(hash: string): Route {

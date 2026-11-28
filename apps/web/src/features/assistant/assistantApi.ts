@@ -21,7 +21,10 @@ export type PostedResult = {
 
 export type AssistantApi = {
   config(): Promise<{ enabled: boolean; model: string | null }>;
-  session(body: { resumeHandle?: string; lang: 'hi' | 'en' }): Promise<{ token: string; model: string }>;
+  session(body: {
+    resumeHandle?: string;
+    lang: 'hi' | 'en';
+  }): Promise<{ token: string; model: string }>;
   tool(name: string, args: Record<string, unknown>): Promise<ToolResult>;
   /** Posts a previewed entry through the normal confirm endpoint, once per preview. */
   confirm(preview: PendingPreview): Promise<PostedResult>;
@@ -43,7 +46,8 @@ export const assistantApi: AssistantApi = {
     const d = res.data;
     return {
       replayed: Boolean(d.replayed),
-      vouchers: d.transactions?.map((t) => t.voucherNo) ?? (d.transaction ? [d.transaction.voucherNo] : []),
+      vouchers:
+        d.transactions?.map((t) => t.voucherNo) ?? (d.transaction ? [d.transaction.voucherNo] : []),
     };
   },
 };

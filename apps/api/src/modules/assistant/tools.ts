@@ -127,6 +127,17 @@ export const TOOL_DECLARATIONS: FunctionDeclaration[] = [
   },
 ];
 
+/** The text chat's tools: read the books and prepare entries — nothing that posts or edits. */
+export const CHAT_TOOL_DECLARATIONS = TOOL_DECLARATIONS.filter((d) =>
+  [
+    'prepare_transactions',
+    'get_stock',
+    'get_party_balance',
+    'get_business_summary',
+    'get_recent_transactions',
+  ].includes(d.name ?? ''),
+);
+
 export type ToolDeps = { secret: string };
 export type ToolResult = {
   /** What the model sees: compact facts, never tokens. */
@@ -358,7 +369,7 @@ type PreviewOp = {
   paymentMode: string | null;
   warnings?: { code: string; message: string }[];
 };
-type PreviewView = {
+export type PreviewView = {
   canPost: boolean;
   confirm: unknown;
   operations?: PreviewOp[];
@@ -389,7 +400,7 @@ export function bagsText(l: {
   return parts.join(' + ') || `0 ${unit}`;
 }
 
-function describePreview(kind: 'plan' | 'transaction', view: PreviewView) {
+export function describePreview(kind: 'plan' | 'transaction', view: PreviewView) {
   const ops =
     kind === 'plan' ? (view.operations ?? []) : view.transaction ? [view.transaction] : [];
   const steps = ops.map((o, i) => ({
