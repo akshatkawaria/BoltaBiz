@@ -79,6 +79,7 @@ export type ResolutionWarning = {
     | 'NEW_PARTY'
     | 'TOTAL_MISMATCH'
     | 'PAID_DIFFERS'
+    | 'HALF_PAID'
     | 'BACKDATED'
     | 'DUPLICATE_STEP';
   message: string;
@@ -96,7 +97,14 @@ export type ResolveContext = {
   godownId?: string | undefined;
   /** The command as typed/dictated, to cross-check numbers the AI reports. */
   text?: string | undefined;
+  /** How many operations the command has; "aadha" is only unambiguous in a single one. */
+  operationCount?: number | undefined;
 };
+
+/** "aadha cash aadha udhaar", "आधा पैसा दिया", "half payment": half the bill was paid. */
+export function saysHalfPaid(text: string): boolean {
+  return /(^|[^\p{L}])(aadha|aadhe|adha|adhe|aadhaa|आधा|आधे|half)(?=$|[^\p{L}])/iu.test(text);
+}
 
 /** Every number written in the text (Devanagari digits and thousands commas included). */
 export function numbersIn(text: string): Set<string> {
@@ -261,7 +269,13 @@ export function resolvePlan(
   const byOp = answersByOperation(answers);
   const state = new PlanState();
   const operations = plan.operations.map((op, index) => {
-    const r = new Resolver(snapshot, byOp[index] ?? {}, context, state, index);
+    const r = new Resolver(
+      snapshot,
+      byOp[index] ?? {},
+      { ...context, operationCount: plan.operations.length },
+      state,
+      index,
+    );
     return { ...resolveOperation(r, op), index, intent: op.intent };
   });
   const clarifications = operations.flatMap((o) =>
@@ -452,12 +466,28 @@ class Resolver {
 
     // A name the AI reports but that was not said (garbled or invented) is never used as is.
     if (this.context.text && !mentionedIn(mention, this.context.text)) {
+      // The full name of a party may still be in what was said: use it when only one is.
+      const text = this.context.text;
+      const said = (list: typeof preferred) =>
+        list.filter((p) => p.name.trim().split(/\s+/).length > 1 && mentionedIn(p.name, text));
+      const inText = said(preferred);
+      if (inText.length === 1) return inText[0]!;
+      // Payments may come from any party (as below).
+      const isPayment = type === 'PAYMENT_IN' || type === 'PAYMENT_OUT';
+      const anyRole = isPayment && inText.length === 0 ? said(others) : [];
+      if (anyRole.length === 1) return anyRole[0]!;
       this.ask({
         field: 'party',
         reason: 'NOT_FOUND',
         mention,
         message: `The party name was not clearly heard ("${mention}")`,
-        options: [newOption, ...preferred.map((p) => ({ id: p.id, label: label(p) }))],
+        options: [
+          ...inText.map((p) => ({ id: p.id, label: label(p) })),
+          newOption,
+          ...preferred
+            .filter((p) => !inText.includes(p))
+            .map((p) => ({ id: p.id, label: label(p) })),
+        ],
         params: { name: proposed.name },
       });
       return null;
@@ -1048,7 +1078,21 @@ class Resolver {
 
     const total = this.clarifications.length === 0 ? this.planTotal(draft) : null;
     if (this.answers.paymentAmount || status === 'PARTIAL') {
-      const amount = positive(this.answers.paymentAmount ?? x.payment.amount);
+      let amount = positive(this.answers.paymentAmount ?? x.payment.amount);
+      if (
+        !amount &&
+        total &&
+        this.context.operationCount === 1 &&
+        this.context.text &&
+        saysHalfPaid(this.context.text)
+      ) {
+        amount = total.div(2).toFixed(2);
+        this.warnings.push({
+          code: 'HALF_PAID',
+          params: { paid: amount, total: total.toFixed(2) },
+          message: `Half paid: Rs ${amount} of Rs ${total.toFixed(2)}; the rest is on credit`,
+        });
+      }
       if (!amount)
         this.ask({ field: 'paymentAmount', reason: 'MISSING', message: 'How much was paid?' });
       const mode = this.paymentMode(x.payment.mode);

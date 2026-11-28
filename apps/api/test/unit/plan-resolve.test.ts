@@ -547,3 +547,68 @@ describe('R: gross profit', () => {
     expect(p.profitOnCostedSales.toFixed(2)).toBe('14.00'); // 85 − 20 × 3.55
   });
 });
+
+describe('"aadha cash aadha udhaar"', () => {
+  const halfPaid = (count: number) =>
+    plan(
+      Array.from({ length: count }, () =>
+        op({
+          party: 'Sharma Kirana Store',
+          lines: [line({ quantity: '4', rate: '2600', rateUnit: 'bori', godown: 'G1' })],
+          payment: { status: 'PARTIAL', amount: null, mode: 'CASH' },
+        }),
+      ),
+    );
+  const text = 'Sharma Kirana Store ko G1 se 4 bori chana 2600 bori, aadha cash aadha udhaar';
+
+  it('records half the bill as paid, with a warning, in a single-entry command', () => {
+    const r = resolvePlan(halfPaid(1), snapshot, undefined, { text });
+    expect(asks(r)).toEqual([]);
+    const o = r.operations[0]!;
+    expect(o.kind === 'TRANSACTION' && o.draft.payment).toEqual({
+      amount: '5200.00',
+      mode: 'CASH',
+    });
+    expect(o.kind === 'TRANSACTION' && o.warnings.map((w) => w.code)).toContain('HALF_PAID');
+  });
+
+  it('still asks when it is unclear which entry was half paid, or half was never said', () => {
+    expect(asks(resolvePlan(halfPaid(2), snapshot, undefined, { text }))).toEqual([
+      '0:paymentAmount:MISSING',
+      '1:paymentAmount:MISSING',
+    ]);
+    expect(
+      asks(
+        resolvePlan(halfPaid(1), snapshot, undefined, {
+          text: 'Sharma Kirana Store ko 4 bori chana, thoda cash diya',
+        }),
+      ),
+    ).toEqual(['0:paymentAmount:MISSING']);
+  });
+});
+
+describe('a garbled party name from the AI', () => {
+  const garbled = (intent: string) =>
+    plan([
+      op({
+        intent,
+        party: 'शरृडशरृणशरृड',
+        lines: [line({ quantity: '3', rate: '2600', rateUnit: 'bori', godown: 'G1' })],
+      }),
+    ]);
+
+  it('uses the one party whose full name was said', () => {
+    const r = resolvePlan(garbled('SALE'), snapshot, undefined, {
+      text: 'शर्मा किराना स्टोर को जी1 से 3 बोरी चना 2600 रुपये बोरी बेचा',
+    });
+    expect(asks(r)).toEqual([]);
+    expect(draftOf(r, 0)).toMatchObject({ partyId: 'sharma' });
+  });
+
+  it('still asks when no full party name was said', () => {
+    const r = resolvePlan(garbled('SALE'), snapshot, undefined, {
+      text: 'शर्मा जी को जी1 से 3 बोरी चना 2600 रुपये बोरी बेचा',
+    });
+    expect(asks(r)).toEqual(['0:party:NOT_FOUND']);
+  });
+});
