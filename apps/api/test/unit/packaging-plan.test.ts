@@ -221,3 +221,41 @@ describe('where sales come from', () => {
     ]);
   });
 });
+
+describe('an unclear product said in several steps', () => {
+  const withBasmati = (chawal: { factor: string }[]): CatalogSnapshot => {
+    const s = snapshotWith(chawal);
+    return {
+      ...s,
+      items: [
+        ...s.items,
+        { ...item('basmati', 'Basmati Chawal', [{ factor: '25' }]), aliases: ['chawal', 'rice'] },
+      ],
+    };
+  };
+
+  it('"chawal" is the product named Chawal, not one that only has it as an alias', () => {
+    const r = resolvePlan(suraj('G1'), withBasmati([{ factor: '50' }]));
+    expect(asks(r)).toEqual([]);
+    expect(lines(r, 2)![0]).toMatchObject({ itemId: 'chawal' });
+  });
+
+  it('a product that is still unclear is asked about ONCE for every step', () => {
+    const rice = plan([
+      op('PURCHASE', 'Suraj', [line({ item: 'rice', quantity: '5', rate: '2400', godown: 'G1' })]),
+      op('SALE', 'Advik', [line({ item: 'rice', quantity: '3', rate: '2600', godown: 'G1' })]),
+    ]);
+    const s = withBasmati([{ factor: '50' }]);
+    s.items = s.items.map((i) => (i.id === 'chawal' ? { ...i, aliases: ['rice'] } : i));
+    const r = resolvePlan(rice, s);
+    expect(asks(r)).toEqual(['0:item:AMBIGUOUS']);
+    expect(r.clarifications[0]!.appliesTo).toEqual([
+      { operationIndex: 0, lineIndex: 0 },
+      { operationIndex: 1, lineIndex: 0 },
+    ]);
+    const answered = resolvePlan(rice, s, {
+      operations: [{ lines: [{ itemId: 'chawal' }] }, { lines: [{ itemId: 'chawal' }] }],
+    });
+    expect(asks(answered)).toEqual([]);
+  });
+});

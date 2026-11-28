@@ -12747,5 +12747,475 @@
         "complete": false
       }
     }
+  },
+  "r9-05": {
+    "id": "r9-05",
+    "text": "Advik ko 3 bori chana 2600 rupaye bori aur Akshat ko 1 bori chana 2650 rupaye bori becha, dono ne cash diya",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "SALE",
+          "party": "Advik",
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "3",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "2600",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": null,
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "daysAgo": null,
+          "payment": {
+            "status": "FULL",
+            "amount": null,
+            "mode": "CASH"
+          }
+        },
+        {
+          "intent": "SALE",
+          "party": "Akshat",
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "1",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "2650",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": null,
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "daysAgo": null,
+          "payment": {
+            "status": "FULL",
+            "amount": null,
+            "mode": "CASH"
+          }
+        }
+      ],
+      "question": "NONE",
+      "about": null,
+      "unclear": []
+    },
+    "answers": {
+      "0:godown": "G1",
+      "1:godown": "G2"
+    },
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": ["0:godown:MISSING"],
+      "canPost": true,
+      "newParties": ["Advik:CUSTOMER", "Akshat:CUSTOMER"],
+      "ops": [
+        {
+          "type": "SALE",
+          "party": "Advik",
+          "isNew": true,
+          "total": "7800.00",
+          "paid": "7800.00",
+          "credit": "0.00",
+          "mode": "CASH",
+          "lines": [["G1", "Chana", "3.000", "bori", "120.000", "2600.00", "bori", "7800.00"]]
+        },
+        {
+          "type": "SALE",
+          "party": "Akshat",
+          "isNew": true,
+          "total": "2650.00",
+          "paid": "2650.00",
+          "credit": "0.00",
+          "mode": "CASH",
+          "lines": [["G2", "Chana", "1.000", "bori", "40.000", "2650.00", "bori", "2650.00"]]
+        }
+      ],
+      "count": null,
+      "summary": {
+        "purchases": "0.00",
+        "sales": "10450.00",
+        "costOfGoodsSold": "0.00",
+        "grossProfit": null,
+        "cashReceived": "10450.00",
+        "udhaarGiven": "0.00",
+        "udhaarTaken": "0.00",
+        "complete": false
+      }
+    }
+  },
+  "r9-06": {
+    "id": "r9-06",
+    "text": "Advik ko 3 bori chana 2600 rupaye bori aur Akshat ko 1 bori chana 2650 rupaye bori becha, dono ne cash diya",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "SALE",
+          "party": "Advik",
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "3",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "2600",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": null,
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "daysAgo": null,
+          "payment": {
+            "status": "FULL",
+            "amount": null,
+            "mode": "CASH"
+          }
+        },
+        {
+          "intent": "SALE",
+          "party": "Akshat",
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "1",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "2650",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": null,
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "daysAgo": null,
+          "payment": {
+            "status": "FULL",
+            "amount": null,
+            "mode": "CASH"
+          }
+        }
+      ],
+      "question": "NONE",
+      "about": null,
+      "unclear": []
+    },
+    "answers": {
+      "godown": "G2"
+    },
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": ["0:godown:MISSING"],
+      "canPost": true,
+      "newParties": ["Advik:CUSTOMER", "Akshat:CUSTOMER"],
+      "ops": [
+        {
+          "type": "SALE",
+          "party": "Advik",
+          "isNew": true,
+          "total": "7800.00",
+          "paid": "7800.00",
+          "credit": "0.00",
+          "mode": "CASH",
+          "lines": [["G2", "Chana", "3.000", "bori", "120.000", "2600.00", "bori", "7800.00"]]
+        },
+        {
+          "type": "SALE",
+          "party": "Akshat",
+          "isNew": true,
+          "total": "2650.00",
+          "paid": "2650.00",
+          "credit": "0.00",
+          "mode": "CASH",
+          "lines": [["G2", "Chana", "1.000", "bori", "40.000", "2650.00", "bori", "2650.00"]]
+        }
+      ],
+      "count": null,
+      "summary": {
+        "purchases": "0.00",
+        "sales": "10450.00",
+        "costOfGoodsSold": "0.00",
+        "grossProfit": null,
+        "cashReceived": "10450.00",
+        "udhaarGiven": "0.00",
+        "udhaarTaken": "0.00",
+        "complete": false
+      }
+    }
+  },
+  "r9-07": {
+    "id": "r9-07",
+    "text": "Advik ko 10 bori moong dal 3200 rupaye bori aur Akshat ko 15 bori moong dal 3200 rupaye bori becha, cash",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "SALE",
+          "party": "Advik",
+          "lines": [
+            {
+              "item": "moong dal",
+              "quantity": "10",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "3200",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": null,
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "daysAgo": null,
+          "payment": {
+            "status": "FULL",
+            "amount": null,
+            "mode": "CASH"
+          }
+        },
+        {
+          "intent": "SALE",
+          "party": "Akshat",
+          "lines": [
+            {
+              "item": "moong dal",
+              "quantity": "15",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "3200",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": null,
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "daysAgo": null,
+          "payment": {
+            "status": "FULL",
+            "amount": null,
+            "mode": "CASH"
+          }
+        }
+      ],
+      "question": "NONE",
+      "about": null,
+      "unclear": []
+    },
+    "answers": {
+      "godown": "G1"
+    },
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": ["0:godown:MISSING"],
+      "canPost": false,
+      "newParties": ["Advik:CUSTOMER", "Akshat:CUSTOMER"],
+      "ops": [
+        {
+          "type": "SALE",
+          "party": "Advik",
+          "isNew": true,
+          "total": "32000.00",
+          "paid": "32000.00",
+          "credit": "0.00",
+          "mode": "CASH",
+          "lines": [["G1", "Moong Dal", "10.000", "bori", "300.000", "3200.00", "bori", "32000.00"]]
+        },
+        {
+          "type": "SALE",
+          "party": "Akshat",
+          "isNew": true,
+          "total": "48000.00",
+          "paid": "48000.00",
+          "credit": "0.00",
+          "mode": "CASH",
+          "lines": [["G1", "Moong Dal", "15.000", "bori", "450.000", "3200.00", "bori", "48000.00"]]
+        }
+      ],
+      "count": null,
+      "summary": {
+        "purchases": "0.00",
+        "sales": "80000.00",
+        "costOfGoodsSold": "0.00",
+        "grossProfit": null,
+        "cashReceived": "80000.00",
+        "udhaarGiven": "0.00",
+        "udhaarTaken": "0.00",
+        "complete": false
+      }
+    }
+  },
+  "r9-10": {
+    "id": "r9-10",
+    "text": "Gupta Traders ko G1 se 2 bori chana 2600 rupaye per bori becha, cash",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "SALE",
+          "party": "Gupta Traders",
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "2",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "2600",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "G1",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "daysAgo": null,
+          "payment": {
+            "status": "FULL",
+            "amount": null,
+            "mode": "CASH"
+          }
+        }
+      ],
+      "question": "NONE",
+      "about": null,
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "SALE",
+          "party": "Gupta Traders",
+          "isNew": false,
+          "total": "5200.00",
+          "paid": "5200.00",
+          "credit": "0.00",
+          "mode": "CASH",
+          "lines": [["G1", "Chana", "2.000", "bori", "80.000", "2600.00", "bori", "5200.00"]]
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
+  },
+  "r9-11": {
+    "id": "r9-11",
+    "text": "Gupta Traders ko 2 bori chana 2600 rupaye bori becha aur Sharma Kirana Store ko G2 se 1 bori cheeni 2200 rupaye bori becha",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "SALE",
+          "party": "Gupta Traders",
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "2",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "2600",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": null,
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "daysAgo": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        },
+        {
+          "intent": "SALE",
+          "party": "Sharma Kirana Store",
+          "lines": [
+            {
+              "item": "cheeni",
+              "quantity": "1",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "2200",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "G2",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "daysAgo": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "about": null,
+      "unclear": []
+    },
+    "answers": {
+      "godown": "G1"
+    },
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": ["0:godown:MISSING"],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "SALE",
+          "party": "Gupta Traders",
+          "isNew": false,
+          "total": "5200.00",
+          "paid": "0.00",
+          "credit": "5200.00",
+          "mode": null,
+          "lines": [["G1", "Chana", "2.000", "bori", "80.000", "2600.00", "bori", "5200.00"]]
+        },
+        {
+          "type": "SALE",
+          "party": "Sharma Kirana Store",
+          "isNew": false,
+          "total": "2200.00",
+          "paid": "0.00",
+          "credit": "2200.00",
+          "mode": null,
+          "lines": [["G2", "Cheeni", "1.000", "bori", "50.000", "2200.00", "bori", "2200.00"]]
+        }
+      ],
+      "count": null,
+      "summary": {
+        "purchases": "0.00",
+        "sales": "7400.00",
+        "costOfGoodsSold": "0.00",
+        "grossProfit": null,
+        "cashReceived": "0.00",
+        "udhaarGiven": "7400.00",
+        "udhaarTaken": "0.00",
+        "complete": false
+      }
+    }
   }
 }

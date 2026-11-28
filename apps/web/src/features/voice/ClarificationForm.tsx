@@ -29,6 +29,7 @@ export const targetKeyOf = (c: Clarification, t: { operationIndex: number; lineI
 const PLAN_LINE_KEY: Partial<Record<Clarification['field'], keyof LineAnswer>> = {
   godown: 'godownId',
   unitSize: 'unitSize',
+  item: 'itemId',
 };
 
 /**
@@ -176,8 +177,16 @@ export function ClarificationForm({
             {planLevel.map((c) =>
               c.field === 'godown' ? (
                 <SaleSourceQuestion key={keyOf(c)} c={c} values={values} setValues={setValues} />
-              ) : (
+              ) : c.field === 'unitSize' ? (
                 <PackageSizeQuestion key={keyOf(c)} c={c} values={values} setValues={setValues} />
+              ) : (
+                <SharedChoice
+                  key={keyOf(c)}
+                  c={c}
+                  values={values}
+                  setValues={setValues}
+                  label={question(c)}
+                />
               ),
             )}
           </fieldset>
@@ -435,6 +444,42 @@ function SaleSourceQuestion({ c, values, setValues }: QuestionProps) {
               `${id}-${target.operationIndex}-${target.lineIndex}`,
             ),
           )}
+    </div>
+  );
+}
+
+/** Any other question shared by several steps (e.g. which product "rice" is): one choice for all. */
+function SharedChoice({ c, values, setValues, label }: QuestionProps & { label: string }) {
+  const { t } = useI18n();
+  const targets = c.appliesTo ?? [];
+  const id = `clarify-${keyOf(c)}`;
+  const value = targets[0] ? (values[targetKeyOf(c, targets[0])] ?? '') : '';
+  return (
+    <div className="bg-peach-50/60 flex flex-col gap-1.5 rounded-xl p-3">
+      <label htmlFor={id} className="text-sm font-semibold text-stone-800">
+        {label}
+      </label>
+      <select
+        id={id}
+        value={value}
+        onChange={(e) =>
+          setValues((v) => ({
+            ...v,
+            ...Object.fromEntries(
+              targets.map((target) => [targetKeyOf(c, target), e.target.value]),
+            ),
+          }))
+        }
+        className="rounded-xl border border-stone-300 bg-white px-3 py-2"
+      >
+        <option value="">{t('common.choose')}</option>
+        {c.options.map((o) => (
+          <option key={o.id} value={o.id}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+      <p className="text-xs text-stone-500">{t('clarify.appliesToSteps', { steps: stepsOf(c) })}</p>
     </div>
   );
 }

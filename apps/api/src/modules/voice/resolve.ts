@@ -23,6 +23,7 @@ import {
   isWalkInCustomer,
   mentionedIn,
   nounBaseForm,
+  normalizeForMatch,
   partyNameFromMention,
   type Candidate,
   type MatchResult,
@@ -195,6 +196,8 @@ export class PlanState {
   readonly items: string[] = [];
   /** itemId:unitId → the one package-weight question asked for those goods in this command. */
   readonly sizeQuestions = new Map<string, Clarification>();
+  /** Questions that later steps share instead of asking again (e.g. the same unclear product). */
+  readonly sharedQuestions = new Map<string, Clarification>();
   /** Sale lines whose source godown was not said, gathered into one question for the plan. */
   readonly saleSources: { operationIndex: number; lineIndex: number; party: string | null }[] = [];
   /** Package sizes used that are not set up for the product: offered to save after posting. */
@@ -755,11 +758,37 @@ class Resolver {
     // Hindi inflects nouns: "chane ki kharidi" / "चने" is चना / chana.
     const matchItem = (m: string): MatchResult => {
       const direct = matchByName(m, candidates);
+      if (direct.kind === 'ambiguous') {
+        // "chawal" is the product named Chawal, not Basmati Chawal (which only has it as an
+        // alias): a product whose own name is what was said wins.
+        const said = normalizeForMatch(m);
+        const named = this.items.filter(
+          (it) =>
+            direct.ids.includes(it.id) &&
+            [it.name, it.nameHi].some((n) => n && normalizeForMatch(n) === said),
+        );
+        if (named.length === 1) return { kind: 'unique', id: named[0]!.id };
+      }
       if (direct.kind !== 'none') return direct;
       const base = nounBaseForm(m);
       return base === m ? direct : matchByName(base, candidates);
     };
-    return this.pick('item', line.item, matchItem, this.items, (it) => it.name, i);
+    // The same unclear product in several steps is asked about once for all of them.
+    const key = line.item ? `item:${normalizeForMatch(line.item)}` : null;
+    const asked = key ? this.plan.sharedQuestions.get(key) : undefined;
+    if (asked && matchItem(line.item!).kind !== 'unique') {
+      asked.appliesTo ??= [{ operationIndex: asked.operationIndex!, lineIndex: asked.lineIndex! }];
+      asked.appliesTo.push({ operationIndex: this.operationIndex, lineIndex: i });
+      return null;
+    }
+    const before = this.clarifications.length;
+    const found = this.pick('item', line.item, matchItem, this.items, (it) => it.name, i);
+    const question = this.clarifications[before];
+    if (!found && key && question?.field === 'item') {
+      question.operationIndex = this.operationIndex;
+      this.plan.sharedQuestions.set(key, question);
+    }
+    return found;
   }
 
   godown(
