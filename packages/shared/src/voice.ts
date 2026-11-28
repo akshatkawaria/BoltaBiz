@@ -140,6 +140,11 @@ export const voiceAnswersSchema = z.object({
   newPartyName: nameSchema.optional(),
   paymentMode: z.enum(PAYMENT_MODES).optional(),
   paymentAmount: amountSchema.optional(),
+  /** When it happened, in days before today (India time): "0" = today. */
+  daysAgo: z
+    .string()
+    .regex(/^\d{1,3}$/)
+    .optional(),
   lines: z
     .array(
       z.object({
@@ -199,6 +204,7 @@ export const CLARIFICATION_FIELDS = [
   'paymentMode',
   'paymentAmount',
   'allocation',
+  'date',
 ] as const;
 export type ClarificationField = (typeof CLARIFICATION_FIELDS)[number];
 
@@ -214,6 +220,8 @@ export const CLARIFICATION_REASONS = [
   'MISMATCH',
   /** The name chosen for a new party is already used by another party. */
   'NAME_TAKEN',
+  /** A date further back than voice entries may be dated. */
+  'TOO_OLD',
 ] as const;
 
 export { NEW_PARTY_OPTION } from './constants.js';

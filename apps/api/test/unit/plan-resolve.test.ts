@@ -4,7 +4,11 @@ import { dec } from '../../src/domain/decimal.js';
 import { buildPostingPlan, type PostingCatalog } from '../../src/domain/posting.js';
 import { grossProfit, purchaseCost } from '../../src/domain/profit.js';
 import { buildItemUnitFactors } from '../../src/domain/units.js';
-import { resolvePlan, type CatalogSnapshot } from '../../src/modules/voice/resolve.js';
+import {
+  mentionsDate,
+  resolvePlan,
+  type CatalogSnapshot,
+} from '../../src/modules/voice/resolve.js';
 
 // Chana: 1 bori = 40 kg, 1 katta = 30 kg, 1 quintal = 100 kg (base unit kg).
 const snapshot: CatalogSnapshot = {
@@ -610,5 +614,62 @@ describe('a garbled party name from the AI', () => {
       text: 'शर्मा जी को जी1 से 3 बोरी चना 2600 रुपये बोरी बेचा',
     });
     expect(asks(r)).toEqual(['0:party:NOT_FOUND']);
+  });
+});
+
+describe('dates', () => {
+  const dated = (daysAgo: string | null) =>
+    plan([
+      op({
+        party: 'Sharma Kirana Store',
+        daysAgo,
+        lines: [line({ quantity: '1', rate: '2600', rateUnit: 'bori', godown: 'G1' })],
+      }),
+    ]);
+  const warnings = (r: ReturnType<typeof resolvePlan>) => {
+    const o = r.operations[0]!;
+    return o.kind === 'TRANSACTION' ? o.warnings.map((w) => w.code) : [];
+  };
+
+  it('never records a date older than 30 days as today: it asks', () => {
+    const r = resolvePlan(dated('45'), snapshot);
+    expect(asks(r)).toEqual(['0:date:TOO_OLD']);
+    expect(r.clarifications[0]!.params).toEqual({ days: '45', max: '30' });
+    const answered = resolvePlan(dated('45'), snapshot, { operations: [{ daysAgo: '3' }] });
+    expect(asks(answered)).toEqual([]);
+    expect(warnings(answered)).toContain('BACKDATED');
+    const today = resolvePlan(dated('45'), snapshot, { operations: [{ daysAgo: '0' }] });
+    expect(asks(today)).toEqual([]);
+    expect(draftOf(today, 0)).not.toHaveProperty('occurredAt');
+  });
+
+  it('asks when a date was said but the AI did not count it', () => {
+    const text = 'pichhle mahine 2 tarikh ko Sharma Kirana Store ko G1 se 1 bori chana 2600 bori';
+    expect(asks(resolvePlan(dated(null), snapshot, undefined, { text }))).toEqual([
+      '0:date:MISSING',
+    ]);
+    expect(asks(resolvePlan(dated('26'), snapshot, undefined, { text }))).toEqual([]);
+  });
+
+  it('notices spoken dates, not ordinary commands', () => {
+    for (const said of [
+      '2 tarikh ko becha',
+      '15 November ko',
+      'pichhle somvaar',
+      '3 din pehle',
+      'पिछले हफ्ते',
+      '5 दिन पहले',
+      '2nd ko',
+      'last week',
+    ])
+      expect(mentionsDate(said), said).toBe(true);
+    for (const said of [
+      'Sharma Kirana Store ko 2 bori chana becha',
+      'kal paise dega',
+      'Gupta ji ne 5000 diye',
+      'G1 se G2 mein 10 bori gehun',
+      'शर्मा जी को 3 बोरी चना',
+    ])
+      expect(mentionsDate(said), said).toBe(false);
   });
 });

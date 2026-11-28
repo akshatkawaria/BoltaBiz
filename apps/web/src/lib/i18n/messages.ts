@@ -296,6 +296,11 @@ export const hi = {
   'field.toGodown': 'किस गोदाम में',
   'field.paymentMode': 'भुगतान का तरीका',
   'field.paymentAmount': 'भुगतान की रकम',
+  'field.date': 'तारीख',
+  'clarify.TOO_OLD': 'यह तारीख बहुत पुरानी है — कितने दिन पहले हुआ? (0 = आज)',
+  'clarify.date': 'तारीख समझ नहीं आई — यह कितने दिन पहले हुआ? (0 = आज, ज़्यादा से ज़्यादा {max})',
+  'clarify.dateTooOld':
+    '{days} दिन पुरानी एंट्री बोलकर नहीं हो सकती (ज़्यादा से ज़्यादा {max} दिन) — कितने दिन पहले हुआ? (0 = आज)',
   'field.allocation': 'गोदामों में बँटवारा',
   'clarify.MISSING': '{field} नहीं बताया गया।',
   'clarify.AMBIGUOUS': '“{mention}” से एक से ज़्यादा {field} मिले — सही चुनें।',
@@ -688,6 +693,12 @@ export const en: Messages = {
   'field.toGodown': 'destination godown',
   'field.paymentMode': 'payment mode',
   'field.paymentAmount': 'payment amount',
+  'field.date': 'date',
+  'clarify.TOO_OLD': 'That date is too far back — how many days ago was it? (0 = today)',
+  'clarify.date':
+    'The date was not understood — how many days ago was it? (0 = today, at most {max})',
+  'clarify.dateTooOld':
+    'An entry {days} days old cannot be made by voice (at most {max} days) — how many days ago was it? (0 = today)',
   'field.allocation': 'godown split',
   'clarify.MISSING': 'The {field} was not mentioned.',
   'clarify.AMBIGUOUS': '“{mention}” matches more than one {field} — pick the right one.',

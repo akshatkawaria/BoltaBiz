@@ -3,6 +3,7 @@ import { dec, ZERO } from '../../domain/decimal.js';
 import { buildItemUnitFactors, fromBaseQuantity, toBaseQuantity } from '../../domain/units.js';
 import type { ActorContext } from '../../lib/context.js';
 import { AppError } from '../../lib/errors.js';
+import { IST_OFFSET_MS } from '../../lib/http.js';
 import type { Db } from '../../lib/prisma.js';
 import { parseInput } from '../../lib/validation.js';
 import { qty } from '../catalog/catalog.dto.js';
@@ -65,7 +66,15 @@ function hintsFrom(s: CatalogSnapshot): ExtractionHints {
       .map((i) => [i.name, i.nameHi].filter(Boolean).join(' / ')),
     units: s.units.map((u) => [u.code, u.nameHi].filter(Boolean).join(' / ')),
     godowns: s.godowns.filter((g) => g.isActive).map((g) => `${g.code} (${g.name})`),
+    today: istToday(),
   };
+}
+
+/** "Saturday 2026-11-28": the business day in India. */
+function istToday(now = new Date()): string {
+  const ist = new Date(now.getTime() + IST_OFFSET_MS);
+  const weekday = ist.toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' });
+  return `${weekday} ${ist.toISOString().slice(0, 10)}`;
 }
 
 /**

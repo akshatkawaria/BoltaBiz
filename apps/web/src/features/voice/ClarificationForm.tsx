@@ -55,6 +55,7 @@ export function toAnswers(
       }
     } else if (c.field === 'paymentMode') next.paymentMode = value as OpAnswer['paymentMode'];
     else if (c.field === 'paymentAmount') next.paymentAmount = value;
+    else if (c.field === 'date') next.daysAgo = value;
     else if (c.lineIndex !== undefined) {
       const lines = (next.lines ??= []);
       while (lines.length <= c.lineIndex) lines.push({});
@@ -116,6 +117,8 @@ export function ClarificationForm({
       return t('clarify.totalCheck', vars);
     if (c.field === 'allocation' && c.reason === 'MISMATCH' && c.params?.remaining)
       return t('clarify.remainder', vars);
+    if (c.field === 'date')
+      return t(c.reason === 'TOO_OLD' ? 'clarify.dateTooOld' : 'clarify.date', vars);
     return t(`clarify.${c.reason}`, vars);
   };
   const optionLabel = (c: Clarification, o: { id: string; label: string }) =>
@@ -179,7 +182,7 @@ export function ClarificationForm({
                   ) : (
                     <input
                       id={id}
-                      inputMode="decimal"
+                      inputMode={c.field === 'date' ? 'numeric' : 'decimal'}
                       value={value}
                       onChange={(e) => set(keyOf(c), e.target.value)}
                       className="rounded-xl border border-stone-300 bg-white px-3 py-2"

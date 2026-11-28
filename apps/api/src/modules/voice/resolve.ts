@@ -211,10 +211,21 @@ export function resolveExtraction(
 /** Entries may be dated up to this many days back ("kal becha tha"); never in the future. */
 export const MAX_DAYS_AGO = 30;
 
+/**
+ * A date said in the command beyond "kal"/"parson" (which the AI reliably counts): a calendar
+ * date, a weekday, "N din pehle", a month name. Used to notice dates the AI did not count.
+ */
+export function mentionsDate(text: string): boolean {
+  return /(tar[ie]+kh|तारीख|तारिख|\d\s*(st|nd|rd|th)\b|(pichh?le|pichhle|last)\s+(hafte|mahine|week|month|somvaa?r|mangalvaa?r|budhvaa?r|guruvaa?r|shukravaa?r|shanivaa?r|ravivaa?r|monday|tuesday|wednesday|thursday|friday|saturday|sunday)|पिछले\s+(हफ्ते|हफ़्ते|महीने|सोमवार|मंगलवार|बुधवार|गुरुवार|शुक्रवार|शनिवार|रविवार)|din\s+pe?hle|दिन\s+पहले|days?\s+ago|hafte\s+pe?hle|हफ्ते\s+पहले|\b(january|february|march|april|june|july|august|september|october|november|december|jan|feb|apr|jun|jul|aug|sept?|oct|nov|dec)\b|जनवरी|फरवरी|मार्च|अप्रैल|जून|जुलाई|अगस्त|सितंबर|अक्टूबर|नवंबर|दिसंबर)/iu.test(
+    text,
+  );
+}
+
 function resolveOperation(r: Resolver, x: AiOperation, now: Date = new Date()): Resolution {
   const res = resolveIntent(r, x);
-  const days = x.daysAgo === null ? 0 : Number(x.daysAgo);
-  if (res.kind === 'TRANSACTION' && days >= 1 && days <= MAX_DAYS_AGO) {
+  if (res.kind !== 'TRANSACTION') return res;
+  const days = r.daysAgo(x.daysAgo);
+  if (days !== null && days >= 1) {
     const when = new Date(now.getTime() - days * 24 * 3600 * 1000);
     res.draft.occurredAt = when.toISOString();
     // The business day in India, not the UTC calendar date (5½ hours behind).
@@ -342,6 +353,39 @@ class Resolver {
     this.items = s.items.filter((i) => i.isActive);
     this.units = s.units;
     this.godowns = s.godowns.filter((g) => g.isActive);
+  }
+
+  /**
+   * Days before today this operation happened, or null after asking: a date further back than
+   * MAX_DAYS_AGO, or one that was said but not understood, is never silently recorded as today.
+   */
+  daysAgo(spoken: string | null): number | null {
+    const answered = this.answers.daysAgo;
+    const days = Number(answered ?? spoken ?? 0);
+    if (days > MAX_DAYS_AGO) {
+      this.ask({
+        field: 'date',
+        reason: 'TOO_OLD',
+        message: `${days} days ago is too far back for a voice entry (up to ${MAX_DAYS_AGO}); how many days ago was it?`,
+        params: { days: String(days), max: String(MAX_DAYS_AGO) },
+      });
+      return null;
+    }
+    if (
+      answered === undefined &&
+      spoken === null &&
+      this.context.text &&
+      mentionsDate(this.context.text)
+    ) {
+      this.ask({
+        field: 'date',
+        reason: 'MISSING',
+        message: 'A date was said but not understood; how many days ago was it? (0 = today)',
+        params: { max: String(MAX_DAYS_AGO) },
+      });
+      return null;
+    }
+    return days;
   }
 
   private ask(c: Omit<Clarification, 'options'> & { options?: Option[] }) {
