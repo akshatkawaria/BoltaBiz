@@ -79,7 +79,8 @@ export type ResolutionWarning = {
     | 'NEW_PARTY'
     | 'TOTAL_MISMATCH'
     | 'PAID_DIFFERS'
-    | 'BACKDATED';
+    | 'BACKDATED'
+    | 'DUPLICATE_STEP';
   message: string;
   operationIndex?: number;
   lineIndex?: number;
@@ -266,6 +267,20 @@ export function resolvePlan(
   const clarifications = operations.flatMap((o) =>
     'clarifications' in o ? o.clarifications.map((c) => ({ ...c, operationIndex: o.index })) : [],
   );
+  // The same entry twice in one command is usually a repeated sentence: flag it, never drop it.
+  const seen = new Map<string, number>();
+  for (const o of operations) {
+    if (o.kind !== 'TRANSACTION' || o.clarifications.length > 0) continue;
+    const key = JSON.stringify({ type: o.type, draft: o.draft });
+    const first = seen.get(key);
+    if (first === undefined) seen.set(key, o.index);
+    else
+      o.warnings.push({
+        code: 'DUPLICATE_STEP',
+        params: { step: String(first + 1) },
+        message: `Same as step ${first + 1}: remove one if it was said twice by mistake`,
+      });
+  }
   const warnings = operations.flatMap((o) =>
     o.kind === 'TRANSACTION' ? o.warnings.map((w) => ({ ...w, operationIndex: o.index })) : [],
   );

@@ -312,6 +312,20 @@ describe('entries for an earlier day', () => {
   });
 });
 
+describe('the same step twice', () => {
+  it('flags a repeated sentence on the later step, keeping both for the user to decide', () => {
+    const once = op({
+      party: 'Sharma Kirana Store',
+      lines: [line({ quantity: '2', rate: '2600', rateUnit: 'bori', godown: 'G1' })],
+    });
+    const r = resolvePlan(plan([once, once]), snapshot);
+    expect(r.operations).toHaveLength(2);
+    expect(r.warnings.filter((w) => w.code === 'DUPLICATE_STEP')).toEqual([
+      expect.objectContaining({ operationIndex: 1, params: { step: '1' } }),
+    ]);
+  });
+});
+
 describe('several operations in one command', () => {
   const exact = () =>
     plan(

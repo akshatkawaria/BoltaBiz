@@ -164,6 +164,7 @@ export const hi = {
   'plan.confirmAll': 'सब पक्का करें',
   'plan.confirming': 'सेव हो रहा है…',
   'plan.editStep': 'यह कदम बदलें',
+  'plan.removeStep': 'यह कदम हटाएँ',
   'plan.cannotPost': 'किसी कदम पर गोदाम में स्टॉक कम है — उस कदम को सुधारें।',
   'plan.stockAfter': 'पूरे प्लान के बाद स्टॉक',
   'plan.summary': 'हिसाब',
@@ -325,6 +326,7 @@ export const hi = {
   'warning.TOTAL_MISMATCH': 'बताई गई कुल रकम, रेट × मात्रा से मेल नहीं खाती।',
   'warning.PAID_DIFFERS': 'पूरा भुगतान माना गया — बिल की रकम दर्ज हुई, बोली गई रकम अलग थी।',
   'warning.BACKDATED': 'पिछली तारीख की एंट्री।',
+  'warning.DUPLICATE_STEP': 'यह कदम पहले वाले जैसा ही है — गलती से दो बार बोला गया हो तो एक हटा दें।',
   'warning.UNIT_SIZE_REUSED': 'इसी आदेश में बताया गया बोरी का वज़न लगाया गया।',
   'warning.ITEM_FROM_COMMAND': 'माल का नाम नहीं बोला गया — इसी आदेश में बताया गया माल लिया गया।',
   'warning.RATE_UNIT_FROM_COMMAND': 'भाव उसी इकाई में माना गया जो इसी आदेश में इस माल के लिए कही गई।',
@@ -337,6 +339,7 @@ export const hi = {
   'warningDetail.TOTAL_MISMATCH': 'हिसाब से ₹{calculated}, बताया गया ₹{stated}',
   'warningDetail.PAID_DIFFERS': 'बोला गया ₹{said}, बिल ₹{total}',
   'warningDetail.BACKDATED': '{days} दिन पहले — {date}',
+  'warningDetail.DUPLICATE_STEP': 'कदम {step} जैसा',
   'warningDetail.UNIT_SIZE_REUSED': '{quantity} {unit} × {size} kg = {base} kg',
   'warningDetail.ITEM_FROM_COMMAND': '{item}',
   'warningDetail.RATE_UNIT_FROM_COMMAND': 'भाव प्रति {unit}',
@@ -542,6 +545,7 @@ export const en: Messages = {
   'plan.confirmAll': 'Confirm all',
   'plan.confirming': 'Saving…',
   'plan.editStep': 'Edit this step',
+  'plan.removeStep': 'Remove this step',
   'plan.cannotPost': 'A step does not have enough stock in its godown — edit that step.',
   'plan.stockAfter': 'Stock after the whole plan',
   'plan.summary': 'Summary',
@@ -708,6 +712,8 @@ export const en: Messages = {
   'warning.PAID_DIFFERS':
     'Paid in full — the bill amount was recorded; the amount said was different.',
   'warning.BACKDATED': 'Entry for an earlier date.',
+  'warning.DUPLICATE_STEP':
+    'This step is the same as an earlier one — remove one if it was said twice by mistake.',
   'warning.UNIT_SIZE_REUSED': 'The bag weight said earlier in this command was applied.',
   'warning.ITEM_FROM_COMMAND':
     'Product not named — the product said earlier in this command was used.',
@@ -722,6 +728,7 @@ export const en: Messages = {
   'warningDetail.TOTAL_MISMATCH': 'Calculated ₹{calculated}, stated ₹{stated}',
   'warningDetail.PAID_DIFFERS': 'Said ₹{said}, bill ₹{total}',
   'warningDetail.BACKDATED': '{days} day(s) ago — {date}',
+  'warningDetail.DUPLICATE_STEP': 'Same as step {step}',
   'warningDetail.UNIT_SIZE_REUSED': '{quantity} {unit} × {size} kg = {base} kg',
   'warningDetail.ITEM_FROM_COMMAND': '{item}',
   'warningDetail.RATE_UNIT_FROM_COMMAND': 'Price per {unit}',

@@ -22,6 +22,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "FULL",
             "amount": null,
@@ -30,6 +31,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -77,6 +79,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -85,6 +88,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -121,6 +125,7 @@
           "party": "Gupta ji",
           "lines": [],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "FULL",
             "amount": "5000",
@@ -129,6 +134,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -163,6 +169,7 @@
           "party": "Om Dal Mill",
           "lines": [],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "FULL",
             "amount": "20000",
@@ -171,6 +178,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -218,6 +226,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -226,6 +235,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -273,6 +283,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -281,6 +292,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -317,6 +329,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NONE",
             "amount": null,
@@ -325,6 +338,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -366,12 +380,13 @@
               "rate": "2600",
               "rateUnit": "quintal",
               "amount": null,
-              "godown": "godown 2",
+              "godown": "2",
               "toGodown": null,
               "allocations": null
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "PARTIAL",
             "amount": "3000",
@@ -380,6 +395,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -416,7 +432,7 @@
             {
               "item": "chana",
               "quantity": "250",
-              "unit": "kilo",
+              "unit": "kg",
               "unitSize": null,
               "rate": "62",
               "rateUnit": "kilo",
@@ -427,6 +443,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -435,6 +452,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -476,12 +494,13 @@
               "rate": "2600",
               "rateUnit": "bori",
               "amount": null,
-              "godown": "godown 1",
+              "godown": "Godown 1",
               "toGodown": null,
               "allocations": null
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -490,6 +509,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -537,6 +557,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "PARTIAL",
             "amount": "10000",
@@ -545,6 +566,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -592,6 +614,7 @@
             }
           ],
           "totalAmount": "9600",
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -600,6 +623,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -647,6 +671,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "FULL",
             "amount": null,
@@ -655,6 +680,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -704,6 +730,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -712,6 +739,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -759,6 +787,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -767,6 +796,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {
@@ -786,20 +816,9 @@
     "id": "r1-16",
     "text": "Aaj mausam bahut accha hai",
     "extraction": {
-      "operations": [
-        {
-          "intent": "UNKNOWN",
-          "party": null,
-          "lines": [],
-          "totalAmount": null,
-          "payment": {
-            "status": "NOT_MENTIONED",
-            "amount": null,
-            "mode": null
-          }
-        }
-      ],
+      "operations": [],
       "question": "NONE",
+      "about": null,
       "unclear": ["Aaj mausam bahut accha hai"]
     },
     "answers": {},
@@ -848,6 +867,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -856,6 +876,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -906,6 +927,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -917,7 +939,7 @@
           "party": "Gupta Traders",
           "lines": [
             {
-              "item": "toor dal",
+              "item": "toor",
               "quantity": "2",
               "unit": "bori",
               "unitSize": null,
@@ -930,6 +952,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -938,6 +961,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -1004,6 +1028,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "PARTIAL",
             "amount": "10000",
@@ -1012,6 +1037,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -1059,6 +1085,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -1070,6 +1097,7 @@
           "party": "Gupta ji",
           "lines": [],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "FULL",
             "amount": "2000",
@@ -1078,6 +1106,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {
@@ -1140,12 +1169,13 @@
               "rate": "1900",
               "rateUnit": "katta",
               "amount": null,
-              "godown": "godam 2",
+              "godown": "गोदाम 2",
               "toGodown": null,
               "allocations": null
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "FULL",
             "amount": null,
@@ -1154,6 +1184,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -1195,6 +1226,7 @@
     "extraction": {
       "operations": [],
       "question": "PROFIT",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -1234,6 +1266,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -1242,6 +1275,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -1276,6 +1310,7 @@
           "party": "Sharma Kirana Store",
           "lines": [],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "FULL",
             "amount": "3000",
@@ -1284,6 +1319,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -1331,6 +1367,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -1339,6 +1376,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {
@@ -1388,6 +1426,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -1412,6 +1451,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -1420,6 +1460,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -1495,6 +1536,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -1503,7 +1545,8 @@
         }
       ],
       "question": "NONE",
-      "unclear": ["Allocations sum to 12 bori while total quantity is 10 bori as spoken"]
+      "about": null,
+      "unclear": []
     },
     "answers": {
       "allocation": null
@@ -1541,6 +1584,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "FULL",
             "amount": null,
@@ -1549,6 +1593,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -1596,6 +1641,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -1604,6 +1650,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -1651,6 +1698,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -1659,6 +1707,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -1700,12 +1749,13 @@
               "rate": "2400",
               "rateUnit": "bori",
               "amount": null,
-              "godown": "गोदाम १",
+              "godown": "godam 1",
               "toGodown": null,
               "allocations": null
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -1714,12 +1764,13 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
     "snapshot": {
       "status": "READY",
-      "firstAsks": ["0:godown:NOT_FOUND"],
+      "firstAsks": [],
       "canPost": true,
       "newParties": [],
       "ops": [
@@ -1748,6 +1799,7 @@
           "party": "Sharma",
           "lines": [],
           "totalAmount": null,
+          "daysAgo": "1",
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -1756,7 +1808,8 @@
         }
       ],
       "question": "NONE",
-      "unclear": ["Kal wala Sharma ka bill cancel karo"]
+      "about": null,
+      "unclear": ["kal wala Sharma ka bill cancel karo"]
     },
     "answers": {},
     "snapshot": {
@@ -1804,6 +1857,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -1812,6 +1866,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -1835,6 +1890,7 @@
           "party": "Bansal Traders",
           "lines": [],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "FULL",
             "amount": "5000",
@@ -1843,6 +1899,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -1890,6 +1947,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -1898,6 +1956,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -1954,6 +2013,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -1978,6 +2038,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -2002,6 +2063,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -2013,6 +2075,7 @@
           "party": "Gupta Traders",
           "lines": [],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "FULL",
             "amount": "5000",
@@ -2021,6 +2084,7 @@
         }
       ],
       "question": "PROFIT",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -2110,6 +2174,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -2118,6 +2183,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -2165,6 +2231,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -2173,6 +2240,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -2207,6 +2275,7 @@
           "party": "मोहन",
           "lines": [],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "FULL",
             "amount": "1500",
@@ -2215,6 +2284,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -2271,6 +2341,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NONE",
             "amount": null,
@@ -2279,6 +2350,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -2309,7 +2381,8 @@
     "extraction": {
       "operations": [],
       "question": "NONE",
-      "unclear": ["Aaj kitna maal bika?"]
+      "about": null,
+      "unclear": []
     },
     "answers": {},
     "snapshot": {
@@ -2357,6 +2430,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -2365,6 +2439,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -2415,6 +2490,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -2423,6 +2499,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {
@@ -2461,6 +2538,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "FULL",
             "amount": null,
@@ -2469,6 +2547,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {
@@ -2505,6 +2584,7 @@
           "party": "Sharma Kirana Store",
           "lines": [],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "FULL",
             "amount": "12000",
@@ -2513,6 +2593,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -2560,6 +2641,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -2568,7 +2650,8 @@
         }
       ],
       "question": "NONE",
-      "unclear": []
+      "about": null,
+      "unclear": ["Quantity corrected from 5 to 6 bori"]
     },
     "answers": {},
     "snapshot": {
@@ -2615,6 +2698,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -2623,6 +2707,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -2670,6 +2755,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -2678,6 +2764,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -2725,6 +2812,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -2733,6 +2821,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -2767,6 +2856,7 @@
           "party": "Sharma Kirana Store",
           "lines": [],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "FULL",
             "amount": "125000",
@@ -2775,6 +2865,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -2809,6 +2900,7 @@
           "party": "Gupta ji",
           "lines": [],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "FULL",
             "amount": "4500",
@@ -2817,6 +2909,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -2851,6 +2944,7 @@
           "party": "Om Dal Mill",
           "lines": [],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "FULL",
             "amount": "50000",
@@ -2859,6 +2953,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -2906,6 +3001,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -2914,6 +3010,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -2948,12 +3045,12 @@
           "party": "Gupta Traders",
           "lines": [
             {
-              "item": "wheat",
+              "item": "gehun",
               "quantity": "4",
-              "unit": "bags",
+              "unit": "bori",
               "unitSize": null,
               "rate": "2450",
-              "rateUnit": "bag",
+              "rateUnit": "bori",
               "amount": null,
               "godown": "godown 1",
               "toGodown": null,
@@ -2961,6 +3058,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "FULL",
             "amount": null,
@@ -2969,12 +3067,13 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
     "snapshot": {
       "status": "READY",
-      "firstAsks": ["0:unit:NOT_FOUND"],
+      "firstAsks": [],
       "canPost": true,
       "newParties": [],
       "ops": [
@@ -3016,6 +3115,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -3024,6 +3124,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -3071,6 +3172,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -3079,6 +3181,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -3128,6 +3231,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "FULL",
             "amount": null,
@@ -3136,6 +3240,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {
@@ -3185,6 +3290,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NONE",
             "amount": null,
@@ -3193,6 +3299,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {
@@ -3231,6 +3338,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -3239,6 +3347,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -3286,6 +3395,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -3294,6 +3404,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -3341,6 +3452,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -3349,6 +3461,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -3396,6 +3509,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -3404,6 +3518,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -3451,6 +3566,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -3459,6 +3575,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -3502,6 +3619,7 @@
           "party": "Lakshmi Agro",
           "lines": [],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "FULL",
             "amount": "5000",
@@ -3510,6 +3628,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -3566,6 +3685,7 @@
             }
           ],
           "totalAmount": "5200",
+          "daysAgo": null,
           "payment": {
             "status": "FULL",
             "amount": "6000",
@@ -3574,6 +3694,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {
@@ -3623,6 +3744,7 @@
             }
           ],
           "totalAmount": "25000",
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -3631,6 +3753,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -3665,6 +3788,7 @@
           "party": "Sharma Kirana Store",
           "lines": [],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "FULL",
             "amount": "5000",
@@ -3673,7 +3797,8 @@
         }
       ],
       "question": "NONE",
-      "unclear": ["Multiple payment modes mentioned: 2000 cash and 3000 UPI"]
+      "about": null,
+      "unclear": []
     },
     "answers": {},
     "snapshot": {
@@ -3720,6 +3845,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "FULL",
             "amount": null,
@@ -3728,6 +3854,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -3775,6 +3902,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "PARTIAL",
             "amount": "20000",
@@ -3783,6 +3911,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -3830,6 +3959,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -3838,6 +3968,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -3894,6 +4025,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -3902,6 +4034,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -3982,6 +4115,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -3990,6 +4124,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -4042,6 +4177,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -4050,8 +4186,9 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": [
-        "Quantity mismatch in stock transfer command: 10 bori mentioned overall but 4 bori mentioned for Godown 2."
+        "Quantity transferred to Godown 2 (4 bori) does not match total quantity moved (10 bori)"
       ]
     },
     "answers": {},
@@ -4099,6 +4236,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -4123,6 +4261,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -4131,6 +4270,7 @@
         }
       ],
       "question": "PROFIT",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -4197,6 +4337,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -4221,14 +4362,28 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
-            "status": "PARTIAL",
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        },
+        {
+          "intent": "PAYMENT_IN",
+          "party": "Sharma Kirana Store",
+          "lines": [],
+          "totalAmount": null,
+          "daysAgo": null,
+          "payment": {
+            "status": "FULL",
             "amount": "5000",
             "mode": "UPI"
           }
         }
       ],
       "question": "PROFIT",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -4253,10 +4408,20 @@
           "party": "Sharma Kirana Store",
           "isNew": false,
           "total": "10400.00",
-          "paid": "5000.00",
-          "credit": "5400.00",
-          "mode": "UPI",
+          "paid": "0.00",
+          "credit": "10400.00",
+          "mode": null,
           "lines": [["G2", "Chana", "4.000", "bori", "160.000", "2600.00", "bori", "10400.00"]]
+        },
+        {
+          "type": "PAYMENT_IN",
+          "party": "Sharma Kirana Store",
+          "isNew": false,
+          "total": "5000.00",
+          "paid": "5000.00",
+          "credit": "0.00",
+          "mode": "UPI",
+          "lines": []
         }
       ],
       "count": null,
@@ -4266,7 +4431,7 @@
         "costOfGoodsSold": "9200.00",
         "grossProfit": "1200.00",
         "cashReceived": "5000.00",
-        "udhaarGiven": "5400.00",
+        "udhaarGiven": "10400.00",
         "udhaarTaken": "23000.00",
         "complete": true
       }
@@ -4298,6 +4463,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -4325,6 +4491,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -4333,6 +4500,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -4399,6 +4567,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -4423,6 +4592,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -4431,6 +4601,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -4478,6 +4649,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -4493,8 +4665,8 @@
               "quantity": "105",
               "unit": "bori",
               "unitSize": null,
-              "rate": "2450",
-              "rateUnit": "bori",
+              "rate": null,
+              "rateUnit": null,
               "amount": null,
               "godown": "G1",
               "toGodown": null,
@@ -4502,6 +4674,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -4510,12 +4683,15 @@
         }
       ],
       "question": "NONE",
-      "unclear": []
+      "about": null,
+      "unclear": ["Rate 2450 bori given for 105 bori sale seems contradictory"]
     },
-    "answers": {},
+    "answers": {
+      "rate": "2450"
+    },
     "snapshot": {
       "status": "READY",
-      "firstAsks": [],
+      "firstAsks": ["1:rate:MISSING"],
       "canPost": true,
       "newParties": [],
       "ops": [
@@ -4576,6 +4752,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -4584,6 +4761,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -4614,6 +4792,7 @@
     "extraction": {
       "operations": [],
       "question": "PROFIT",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -4633,7 +4812,7 @@
     "extraction": {
       "operations": [
         {
-          "intent": "SALE",
+          "intent": "UNKNOWN",
           "party": "Sharma",
           "lines": [
             {
@@ -4650,6 +4829,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": "1",
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -4658,14 +4838,15 @@
         }
       ],
       "question": "NONE",
-      "unclear": ["return of goods treated as reverse sale based on terminology"]
+      "about": null,
+      "unclear": ["wapas kiye"]
     },
     "answers": {
       "party": null
     },
     "snapshot": {
-      "status": "NEEDS_CLARIFICATION",
-      "firstAsks": ["0:godown:MISSING", "0:rate:MISSING"],
+      "status": "UNSUPPORTED",
+      "firstAsks": [],
       "canPost": null,
       "newParties": null,
       "ops": null,
@@ -4679,7 +4860,8 @@
     "extraction": {
       "operations": [],
       "question": "NONE",
-      "unclear": ["No business operations found in the command"]
+      "about": null,
+      "unclear": []
     },
     "answers": {},
     "snapshot": {
@@ -4697,12 +4879,17 @@
     "text": "Sharma Kirana Store ka balance kitna hai?",
     "extraction": {
       "operations": [],
-      "question": "NONE",
-      "unclear": ["Sharma Kirana Store ka balance kitna hai?"]
+      "question": "BALANCE",
+      "about": {
+        "party": "Sharma Kirana Store",
+        "item": null,
+        "godown": null
+      },
+      "unclear": []
     },
     "answers": {},
     "snapshot": {
-      "status": "UNSUPPORTED",
+      "status": "ANSWER",
       "firstAsks": [],
       "canPost": null,
       "newParties": null,
@@ -4715,34 +4902,10 @@
     "id": "r2-39",
     "text": "chana",
     "extraction": {
-      "operations": [
-        {
-          "intent": "UNKNOWN",
-          "party": null,
-          "lines": [
-            {
-              "item": "chana",
-              "quantity": null,
-              "unit": null,
-              "unitSize": null,
-              "rate": null,
-              "rateUnit": null,
-              "amount": null,
-              "godown": null,
-              "toGodown": null,
-              "allocations": null
-            }
-          ],
-          "totalAmount": null,
-          "payment": {
-            "status": "NOT_MENTIONED",
-            "amount": null,
-            "mode": null
-          }
-        }
-      ],
+      "operations": [],
       "question": "NONE",
-      "unclear": ["Only product name was given with no operation or quantity"]
+      "about": null,
+      "unclear": ["chana"]
     },
     "answers": {
       "party": null,
@@ -4770,6 +4933,7 @@
           "party": "गुप्ता ट्रेडर्स",
           "lines": [],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "FULL",
             "amount": "5000",
@@ -4778,6 +4942,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {
@@ -4821,12 +4986,13 @@
               "rate": null,
               "rateUnit": null,
               "amount": null,
-              "godown": "गोदाम 2",
-              "toGodown": "गोदाम 1",
+              "godown": "Godown 2",
+              "toGodown": "Godown 1",
               "allocations": null
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -4835,6 +5001,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -4876,12 +5043,13 @@
               "rate": "2350",
               "rateUnit": "bori",
               "amount": null,
-              "godown": "गोदाम 1",
+              "godown": "Godown 1",
               "toGodown": null,
               "allocations": null
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "PARTIAL",
             "amount": null,
@@ -4890,6 +5058,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {
@@ -4939,6 +5108,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -4947,6 +5117,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {},
@@ -4994,6 +5165,7 @@
             }
           ],
           "totalAmount": null,
+          "daysAgo": null,
           "payment": {
             "status": "NOT_MENTIONED",
             "amount": null,
@@ -5002,6 +5174,7 @@
         }
       ],
       "question": "NONE",
+      "about": null,
       "unclear": []
     },
     "answers": {
@@ -10326,6 +10499,938 @@
       "ops": null,
       "count": null,
       "summary": null
+    }
+  },
+  "r6-01": {
+    "id": "r6-01",
+    "text": "Kisan Mandi Traders se 2 quintal chana 6000 rupaye quintal G1 mein liya, phir Gupta Traders ko G1 se 1 bori chana 2600 bori becha. Profit?",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "PURCHASE",
+          "party": "Kisan Mandi Traders",
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "2",
+              "unit": "quintal",
+              "unitSize": null,
+              "rate": "6000",
+              "rateUnit": "quintal",
+              "amount": null,
+              "godown": "G1",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "daysAgo": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        },
+        {
+          "intent": "SALE",
+          "party": "Gupta Traders",
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "1",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "2600",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "G1",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "daysAgo": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        }
+      ],
+      "question": "PROFIT",
+      "about": {
+        "party": null,
+        "item": null,
+        "godown": null,
+        "daysAgo": null,
+        "period": "DAY"
+      },
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "PURCHASE",
+          "party": "Kisan Mandi Traders",
+          "isNew": false,
+          "total": "12000.00",
+          "paid": "0.00",
+          "credit": "12000.00",
+          "mode": null,
+          "lines": [
+            ["G1", "Chana", "2.000", "quintal", "200.000", "6000.00", "quintal", "12000.00"]
+          ]
+        },
+        {
+          "type": "SALE",
+          "party": "Gupta Traders",
+          "isNew": false,
+          "total": "2600.00",
+          "paid": "0.00",
+          "credit": "2600.00",
+          "mode": null,
+          "lines": [["G1", "Chana", "1.000", "bori", "40.000", "2600.00", "bori", "2600.00"]]
+        }
+      ],
+      "count": null,
+      "summary": {
+        "purchases": "12000.00",
+        "sales": "2600.00",
+        "costOfGoodsSold": "2400.00",
+        "grossProfit": "200.00",
+        "cashReceived": "0.00",
+        "udhaarGiven": "2600.00",
+        "udhaarTaken": "12000.00",
+        "complete": true
+      }
+    }
+  },
+  "r6-02": {
+    "id": "r6-02",
+    "text": "Gupta Traders ne 100, Sharma Kirana Store ne 200, Ramesh Kirana ne 300, Gupta ji ne 400, Bansal Traders ne 500, Verma ji ne 600, Gupta Traders ne 700, Sharma Kirana Store ne 800, Ramesh Kirana ne 900, Gupta ji ne 1000, Bansal Traders ne 1100 rupaye cash diye",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "PAYMENT_IN",
+          "party": "Gupta Traders",
+          "lines": [],
+          "totalAmount": null,
+          "daysAgo": null,
+          "payment": {
+            "status": "FULL",
+            "amount": "100",
+            "mode": "CASH"
+          }
+        },
+        {
+          "intent": "PAYMENT_IN",
+          "party": "Sharma Kirana Store",
+          "lines": [],
+          "totalAmount": null,
+          "daysAgo": null,
+          "payment": {
+            "status": "FULL",
+            "amount": "200",
+            "mode": "CASH"
+          }
+        },
+        {
+          "intent": "PAYMENT_IN",
+          "party": "Ramesh Kirana",
+          "lines": [],
+          "totalAmount": null,
+          "daysAgo": null,
+          "payment": {
+            "status": "FULL",
+            "amount": "300",
+            "mode": "CASH"
+          }
+        },
+        {
+          "intent": "PAYMENT_IN",
+          "party": "Gupta ji",
+          "lines": [],
+          "totalAmount": null,
+          "daysAgo": null,
+          "payment": {
+            "status": "FULL",
+            "amount": "400",
+            "mode": "CASH"
+          }
+        },
+        {
+          "intent": "PAYMENT_IN",
+          "party": "Bansal Traders",
+          "lines": [],
+          "totalAmount": null,
+          "daysAgo": null,
+          "payment": {
+            "status": "FULL",
+            "amount": "500",
+            "mode": "CASH"
+          }
+        },
+        {
+          "intent": "PAYMENT_IN",
+          "party": "Verma ji",
+          "lines": [],
+          "totalAmount": null,
+          "daysAgo": null,
+          "payment": {
+            "status": "FULL",
+            "amount": "600",
+            "mode": "CASH"
+          }
+        },
+        {
+          "intent": "PAYMENT_IN",
+          "party": "Gupta Traders",
+          "lines": [],
+          "totalAmount": null,
+          "daysAgo": null,
+          "payment": {
+            "status": "FULL",
+            "amount": "700",
+            "mode": "CASH"
+          }
+        },
+        {
+          "intent": "PAYMENT_IN",
+          "party": "Sharma Kirana Store",
+          "lines": [],
+          "totalAmount": null,
+          "daysAgo": null,
+          "payment": {
+            "status": "FULL",
+            "amount": "800",
+            "mode": "CASH"
+          }
+        },
+        {
+          "intent": "PAYMENT_IN",
+          "party": "Ramesh Kirana",
+          "lines": [],
+          "totalAmount": null,
+          "daysAgo": null,
+          "payment": {
+            "status": "FULL",
+            "amount": "900",
+            "mode": "CASH"
+          }
+        },
+        {
+          "intent": "PAYMENT_IN",
+          "party": "Gupta ji",
+          "lines": [],
+          "totalAmount": null,
+          "daysAgo": null,
+          "payment": {
+            "status": "FULL",
+            "amount": "1000",
+            "mode": "CASH"
+          }
+        },
+        {
+          "intent": "PAYMENT_IN",
+          "party": "Bansal Traders",
+          "lines": [],
+          "totalAmount": null,
+          "daysAgo": null,
+          "payment": {
+            "status": "FULL",
+            "amount": "1100",
+            "mode": "CASH"
+          }
+        }
+      ],
+      "question": "NONE",
+      "about": null,
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "UNSUPPORTED",
+      "firstAsks": [],
+      "canPost": null,
+      "newParties": null,
+      "ops": null,
+      "count": null,
+      "summary": null
+    }
+  },
+  "r6-03": {
+    "id": "r6-03",
+    "text": "Sharma Kirana Store ko 5 packet cheeni becha G1 se 60 rupaye packet",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "SALE",
+          "party": "Sharma Kirana Store",
+          "lines": [
+            {
+              "item": "cheeni",
+              "quantity": "5",
+              "unit": "packet",
+              "unitSize": null,
+              "rate": "60",
+              "rateUnit": "packet",
+              "amount": null,
+              "godown": "G1",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "daysAgo": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "about": null,
+      "unclear": []
+    },
+    "answers": {
+      "unit": null,
+      "rate": null
+    },
+    "snapshot": {
+      "status": "NEEDS_CLARIFICATION",
+      "firstAsks": ["0:unit:NOT_FOUND"],
+      "canPost": null,
+      "newParties": null,
+      "ops": null,
+      "count": null,
+      "summary": null
+    }
+  },
+  "r6-04": {
+    "id": "r6-04",
+    "text": "Om Dal Mill se 10 bori rajma 9000 bori G1 mein aur 10 bori toor 3300 bori G1 mein aaya",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "PURCHASE",
+          "party": "Om Dal Mill",
+          "lines": [
+            {
+              "item": "rajma",
+              "quantity": "10",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "9000",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "G1",
+              "toGodown": null,
+              "allocations": null
+            },
+            {
+              "item": "toor dal",
+              "quantity": "10",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "3300",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "G1",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "daysAgo": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "about": null,
+      "unclear": []
+    },
+    "answers": {
+      "item": null
+    },
+    "snapshot": {
+      "status": "NEEDS_CLARIFICATION",
+      "firstAsks": ["0:item:NOT_FOUND"],
+      "canPost": null,
+      "newParties": null,
+      "ops": null,
+      "count": null,
+      "summary": null
+    }
+  },
+  "r6-05": {
+    "id": "r6-05",
+    "text": "Gupta Traders ko saade teen sau kilo cheeni G1 se 42 rupaye kilo",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "SALE",
+          "party": "Gupta Traders",
+          "lines": [
+            {
+              "item": "cheeni",
+              "quantity": "350",
+              "unit": "kilo",
+              "unitSize": null,
+              "rate": "42",
+              "rateUnit": "kilo",
+              "amount": null,
+              "godown": "G1",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "daysAgo": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "about": null,
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "SALE",
+          "party": "Gupta Traders",
+          "isNew": false,
+          "total": "14700.00",
+          "paid": "0.00",
+          "credit": "14700.00",
+          "mode": null,
+          "lines": [["G1", "Cheeni", "350.000", "kg", "350.000", "42.00", "kg", "14700.00"]]
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
+  },
+  "r6-06": {
+    "id": "r6-06",
+    "text": "Sharma Kirana Store ne sava lakh rupaye ka cheque diya",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "PAYMENT_IN",
+          "party": "Sharma Kirana Store",
+          "lines": [],
+          "totalAmount": "125000",
+          "daysAgo": null,
+          "payment": {
+            "status": "FULL",
+            "amount": "125000",
+            "mode": "BANK"
+          }
+        }
+      ],
+      "question": "NONE",
+      "about": null,
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "PAYMENT_IN",
+          "party": "Sharma Kirana Store",
+          "isNew": false,
+          "total": "125000.00",
+          "paid": "125000.00",
+          "credit": "0.00",
+          "mode": "BANK",
+          "lines": []
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
+  },
+  "r6-07": {
+    "id": "r6-07",
+    "text": "Gupta Traders ko 4 bori gehun G1 se, ek bori 2400, total 9600, poora UPI",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "SALE",
+          "party": "Gupta Traders",
+          "lines": [
+            {
+              "item": "gehun",
+              "quantity": "4",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "2400",
+              "rateUnit": null,
+              "amount": "9600",
+              "godown": "G1",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": "9600",
+          "daysAgo": null,
+          "payment": {
+            "status": "FULL",
+            "amount": null,
+            "mode": "UPI"
+          }
+        }
+      ],
+      "question": "NONE",
+      "about": null,
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": ["0:rate:AMBIGUOUS"],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "SALE",
+          "party": "Gupta Traders",
+          "isNew": false,
+          "total": "9600.00",
+          "paid": "9600.00",
+          "credit": "0.00",
+          "mode": "UPI",
+          "lines": [["G1", "Gehun", "4.000", "bori", "200.000", "2400.00", "bori", "9600.00"]]
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
+  },
+  "r6-08": {
+    "id": "r6-08",
+    "text": "G1 se G2 mein 10 bori gehun aur 5 bori cheeni bhejo",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "STOCK_TRANSFER",
+          "party": null,
+          "lines": [
+            {
+              "item": "gehun",
+              "quantity": "10",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": null,
+              "rateUnit": null,
+              "amount": null,
+              "godown": "G1",
+              "toGodown": "G2",
+              "allocations": null
+            },
+            {
+              "item": "cheeni",
+              "quantity": "5",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": null,
+              "rateUnit": null,
+              "amount": null,
+              "godown": "G1",
+              "toGodown": "G2",
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "daysAgo": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "about": null,
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "STOCK_TRANSFER",
+          "party": null,
+          "isNew": false,
+          "total": "0.00",
+          "paid": "0.00",
+          "credit": "0.00",
+          "mode": null,
+          "lines": [
+            ["G1>G2", "Gehun", "10.000", "bori", "500.000", null, null, "0.00"],
+            ["G1>G2", "Cheeni", "5.000", "bori", "250.000", null, null, "0.00"]
+          ]
+        }
+      ],
+      "count": null,
+      "summary": null
+    }
+  },
+  "r6-09": {
+    "id": "r6-09",
+    "text": "Ramesh Kirana ko 1 bori chana G1 se 2600 aur Gupta ji ko 1 bori cheeni G2 se 2200, dono udhaar",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "SALE",
+          "party": "Ramesh Kirana",
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "1",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "2600",
+              "rateUnit": null,
+              "amount": null,
+              "godown": "G1",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "daysAgo": null,
+          "payment": {
+            "status": "NONE",
+            "amount": null,
+            "mode": null
+          }
+        },
+        {
+          "intent": "SALE",
+          "party": "Gupta ji",
+          "lines": [
+            {
+              "item": "cheeni",
+              "quantity": "1",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "2200",
+              "rateUnit": null,
+              "amount": null,
+              "godown": "G2",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "daysAgo": null,
+          "payment": {
+            "status": "NONE",
+            "amount": null,
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "about": null,
+      "unclear": []
+    },
+    "answers": {
+      "rate": "bori"
+    },
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": ["0:rate:AMBIGUOUS", "1:rate:AMBIGUOUS"],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "SALE",
+          "party": "Ramesh Kirana",
+          "isNew": false,
+          "total": "2600.00",
+          "paid": "0.00",
+          "credit": "2600.00",
+          "mode": null,
+          "lines": [["G1", "Chana", "1.000", "bori", "40.000", "2600.00", "bori", "2600.00"]]
+        },
+        {
+          "type": "SALE",
+          "party": "Gupta General Store",
+          "isNew": false,
+          "total": "2200.00",
+          "paid": "0.00",
+          "credit": "2200.00",
+          "mode": null,
+          "lines": [["G2", "Cheeni", "1.000", "bori", "50.000", "2200.00", "bori", "2200.00"]]
+        }
+      ],
+      "count": null,
+      "summary": {
+        "purchases": "0.00",
+        "sales": "4800.00",
+        "costOfGoodsSold": "0.00",
+        "grossProfit": null,
+        "cashReceived": "0.00",
+        "udhaarGiven": "4800.00",
+        "udhaarTaken": "0.00",
+        "complete": false
+      }
+    }
+  },
+  "r6-10": {
+    "id": "r6-10",
+    "text": "Bansal Traders se 10 bori gehun liya G1 mein 2300 bori aur unko 5 bori chana G1 se 2600 bori becha. Hisaab barabar karo, jitna farak hai woh cash de diya",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "PURCHASE",
+          "party": "Bansal Traders",
+          "lines": [
+            {
+              "item": "gehun",
+              "quantity": "10",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "2300",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "G1",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "daysAgo": null,
+          "payment": {
+            "status": "FULL",
+            "amount": null,
+            "mode": "CASH"
+          }
+        },
+        {
+          "intent": "SALE",
+          "party": "Bansal Traders",
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "5",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "2600",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "G1",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "daysAgo": null,
+          "payment": {
+            "status": "FULL",
+            "amount": null,
+            "mode": "CASH"
+          }
+        }
+      ],
+      "question": "NONE",
+      "about": null,
+      "unclear": ["Hisaab barabar karo, jitna farak hai woh cash de diya"]
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "PURCHASE",
+          "party": "Bansal Traders",
+          "isNew": false,
+          "total": "23000.00",
+          "paid": "23000.00",
+          "credit": "0.00",
+          "mode": "CASH",
+          "lines": [["G1", "Gehun", "10.000", "bori", "500.000", "2300.00", "bori", "23000.00"]]
+        },
+        {
+          "type": "SALE",
+          "party": "Bansal Traders",
+          "isNew": false,
+          "total": "13000.00",
+          "paid": "13000.00",
+          "credit": "0.00",
+          "mode": "CASH",
+          "lines": [["G1", "Chana", "5.000", "bori", "200.000", "2600.00", "bori", "13000.00"]]
+        }
+      ],
+      "count": null,
+      "summary": {
+        "purchases": "23000.00",
+        "sales": "13000.00",
+        "costOfGoodsSold": "0.00",
+        "grossProfit": null,
+        "cashReceived": "13000.00",
+        "udhaarGiven": "0.00",
+        "udhaarTaken": "0.00",
+        "complete": false
+      }
+    }
+  },
+  "r6-11": {
+    "id": "r6-11",
+    "text": "kal ka profit kitna tha?",
+    "extraction": {
+      "operations": [],
+      "question": "PROFIT",
+      "about": {
+        "party": null,
+        "item": null,
+        "godown": null,
+        "daysAgo": "1",
+        "period": "DAY"
+      },
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "ANSWER",
+      "firstAsks": [],
+      "canPost": null,
+      "newParties": null,
+      "ops": null,
+      "count": null,
+      "summary": null
+    }
+  },
+  "r6-12": {
+    "id": "r6-12",
+    "text": "Sharma Kirana Store ko 2 bori chana G1 se 2600 bori. Sharma Kirana Store ko 2 bori chana G1 se 2600 bori.",
+    "extraction": {
+      "operations": [
+        {
+          "intent": "SALE",
+          "party": "Sharma Kirana Store",
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "2",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "2600",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "G1",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "daysAgo": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        },
+        {
+          "intent": "SALE",
+          "party": "Sharma Kirana Store",
+          "lines": [
+            {
+              "item": "chana",
+              "quantity": "2",
+              "unit": "bori",
+              "unitSize": null,
+              "rate": "2600",
+              "rateUnit": "bori",
+              "amount": null,
+              "godown": "G1",
+              "toGodown": null,
+              "allocations": null
+            }
+          ],
+          "totalAmount": null,
+          "daysAgo": null,
+          "payment": {
+            "status": "NOT_MENTIONED",
+            "amount": null,
+            "mode": null
+          }
+        }
+      ],
+      "question": "NONE",
+      "about": null,
+      "unclear": []
+    },
+    "answers": {},
+    "snapshot": {
+      "status": "READY",
+      "firstAsks": [],
+      "canPost": true,
+      "newParties": [],
+      "ops": [
+        {
+          "type": "SALE",
+          "party": "Sharma Kirana Store",
+          "isNew": false,
+          "total": "5200.00",
+          "paid": "0.00",
+          "credit": "5200.00",
+          "mode": null,
+          "lines": [["G1", "Chana", "2.000", "bori", "80.000", "2600.00", "bori", "5200.00"]]
+        },
+        {
+          "type": "SALE",
+          "party": "Sharma Kirana Store",
+          "isNew": false,
+          "total": "5200.00",
+          "paid": "0.00",
+          "credit": "5200.00",
+          "mode": null,
+          "lines": [["G1", "Chana", "2.000", "bori", "80.000", "2600.00", "bori", "5200.00"]]
+        }
+      ],
+      "count": null,
+      "summary": {
+        "purchases": "0.00",
+        "sales": "10400.00",
+        "costOfGoodsSold": "0.00",
+        "grossProfit": null,
+        "cashReceived": "0.00",
+        "udhaarGiven": "10400.00",
+        "udhaarTaken": "0.00",
+        "complete": false
+      }
     }
   }
 }

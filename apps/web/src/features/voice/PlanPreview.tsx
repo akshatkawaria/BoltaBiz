@@ -157,6 +157,21 @@ export function PlanPreviewPanel({
     }
   }
 
+  /** Drops one step (e.g. a sentence said twice) and any new party only it used. */
+  async function removeStep(index: number) {
+    const operations = plan.input.operations.filter((_, i) => i !== index);
+    const used = new Set(
+      operations.flatMap((o) =>
+        'partyId' in o && typeof o.partyId === 'string' ? [o.partyId] : [],
+      ),
+    );
+    await repreview({
+      ...plan.input,
+      operations,
+      newParties: plan.input.newParties.filter((p) => used.has(`new:${p.ref}`)),
+    });
+  }
+
   async function confirm() {
     if (!plan.confirm) return;
     const token = plan.confirm.previewToken;
@@ -357,11 +372,21 @@ export function PlanPreviewPanel({
                   </ul>
                 )}
 
-                <div className="mt-2">
+                <div className="mt-2 flex flex-wrap gap-1">
                   <Button variant="ghost" onClick={() => setEditing(op.index)} disabled={busy}>
                     <Icon name="pencil" size={16} />
                     {t('plan.editStep')}
                   </Button>
+                  {plan.operations.length > 1 && (
+                    <Button
+                      variant="ghost"
+                      onClick={() => void removeStep(op.index)}
+                      disabled={busy}
+                    >
+                      <Icon name="trash" size={16} />
+                      {t('plan.removeStep')}
+                    </Button>
+                  )}
                 </div>
               </li>
             );
