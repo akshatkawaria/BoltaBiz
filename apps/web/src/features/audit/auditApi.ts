@@ -1,7 +1,7 @@
 import { ApiClientError } from '../../api/client';
 import { post, api } from '../../api/http';
 import type { AuditView, QtyView } from '../../api/types';
-import { formatQty } from '../../lib/format';
+import { formatInUnit, formatQty } from '../../lib/format';
 
 /**
  * Opens the godown's audit in progress, or starts one. Returns the audit id and whether an
@@ -35,19 +35,15 @@ export async function addCounts(
   return res.data;
 }
 
-/** "−2 bori · −80 kg · −0.8 quintal": a quantity in every unit set up for the product. */
+/** "−2 bori + 10 kg · −90 kg · −0.9 quintal": in every unit set up for the product (bags whole). */
 export function formatAllUnits(q: QtyView, opts: { signed?: boolean } = {}): string {
-  return q.inUnits
-    .map((u) => {
-      const value = formatQty(u.quantity);
-      const plus = opts.signed && !value.startsWith('−') && value !== '0' ? '+' : '';
-      return `${plus}${value} ${u.unit}`;
-    })
-    .join(' · ');
+  return q.inUnits.map((u) => formatInUnit(u.quantity, u.unit, u.packages, opts)).join(' · ');
 }
 
 /** The bag unit (bori/katta) quantity, or the base quantity when the product has no bag unit. */
 export function primaryUnit(q: QtyView, baseUnit: string): string {
   const bag = q.inUnits.find((u) => u.unit !== baseUnit && u.unit !== 'quintal') ?? q.inUnits[0];
-  return bag ? `${formatQty(bag.quantity)} ${bag.unit}` : `${formatQty(q.base)} ${baseUnit}`;
+  return bag
+    ? formatInUnit(bag.quantity, bag.unit, bag.packages)
+    : `${formatQty(q.base)} ${baseUnit}`;
 }

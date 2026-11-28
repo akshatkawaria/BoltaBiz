@@ -1,5 +1,11 @@
 import { dec, roundQty, ZERO, type Dec, type DecimalLike } from './decimal.js';
-import { factorFor, fromBaseQuantity, toBaseQuantity, type ItemUnitFactors } from './units.js';
+import {
+  factorFor,
+  fromBaseQuantity,
+  toBaseQuantity,
+  wholePackages,
+  type ItemUnitFactors,
+} from './units.js';
 
 /**
  * Pure stock-audit arithmetic. Variances are always in the item's base unit and converted for
@@ -26,18 +32,31 @@ export function evaluateCount(
   return { countedBase, expectedBase: expected, varianceBase, status: countStatus(varianceBase) };
 }
 
-/** A base quantity expressed in every unit configured for the item, smallest unit first. */
+/**
+ * A base quantity expressed in every unit configured for the item, smallest unit first.
+ * Packages (`packageUnitIds`: bori, katta) also come as whole bags plus the rest in the base
+ * unit, since a bag is never shown as a fraction.
+ */
 export function inAllUnits(
   item: ItemUnitFactors,
   quantityBase: DecimalLike,
   unitCodes: ReadonlyMap<string, string>,
-): { unitId: string; unit: string; quantity: string }[] {
+  packageUnitIds: ReadonlySet<string> = new Set(),
+): {
+  unitId: string;
+  unit: string;
+  quantity: string;
+  packages: { whole: string; rest: string; restUnit?: string } | null;
+}[] {
   return [...item.factors.entries()]
     .sort(([, a], [, b]) => a.cmp(b))
-    .map(([unitId]) => ({
+    .map(([unitId, size]) => ({
       unitId,
       unit: unitCodes.get(unitId) ?? unitId,
       quantity: fromBaseQuantity(item, quantityBase, unitId).toFixed(3),
+      packages: packageUnitIds.has(unitId)
+        ? wholePackages(quantityBase, size, unitCodes.get(item.baseUnitId))
+        : null,
     }));
 }
 

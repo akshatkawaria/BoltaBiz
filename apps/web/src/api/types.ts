@@ -1,4 +1,5 @@
 // Response shapes of the BoltaBiz API (see apps/api DTOs). Decimals arrive as strings.
+import type { Packages } from '../lib/format';
 import type {
   AiExtraction,
   AiPlan,
@@ -87,6 +88,8 @@ export type Preview = {
       unit: { id: string; code: string } | null;
       quantity: string;
       quantityBase: string;
+      /** Whole bags + kg for package units ("2 bori + 15 kg"). */
+      packages?: Packages;
       rate: string | null;
       rateUnit: { id: string; code: string } | null;
       amount: string;
@@ -152,6 +155,7 @@ export type StockCountLine = {
   recordedInUnit: string;
   varianceBase: string;
   varianceInUnit: string;
+  packages?: { counted: Packages; recorded: Packages; variance: Packages } | null;
   status: 'MATCH' | 'SHORT' | 'EXCESS';
 };
 
@@ -255,6 +259,7 @@ export type PlanPreview = {
       baseUnit: string | null;
       unit: { id: string; code: string } | null;
       remainingInUnit: string;
+      remainingPackages?: Packages;
     }[];
   };
 };
@@ -298,18 +303,18 @@ export type TransactionSummary = {
   paidAmount: string;
   creditAmount: string;
   paymentMode: PaymentMode | null;
-  items?: { item: Ref; quantity: string; unit: string }[];
+  items?: { item: Ref; quantity: string; unit: string; packages?: Packages }[];
 };
 
 export type StockRow = {
   item: { id: string; name: string; nameHi: string | null; isActive: boolean };
   baseUnit: string;
   totalBase: string;
-  totalInUnits: { unit: string; quantity: string }[];
+  totalInUnits: { unit: string; quantity: string; packages?: Packages }[];
   godowns: {
     godown: GodownRef;
     quantityBase: string;
-    inUnits: { unit: string; quantity: string }[];
+    inUnits: { unit: string; quantity: string; packages?: Packages }[];
     isNegative: boolean;
   }[];
 };
@@ -353,7 +358,7 @@ export type LedgerStatement = {
 
 // ───────────── Stock audit ─────────────
 
-export type UnitQuantity = { unitId: string; unit: string; quantity: string };
+export type UnitQuantity = { unitId: string; unit: string; quantity: string; packages?: Packages };
 export type QtyView = { base: string; inUnits: UnitQuantity[] };
 export type AuditStatus = 'DRAFT' | 'APPROVED' | 'CANCELLED';
 export type CountStatus = 'MATCH' | 'SHORT' | 'EXCESS';
@@ -443,6 +448,7 @@ export type StockAnswer = {
     baseUnit: string;
     inUnit: string | null;
     unit: string | null;
+    packages?: Packages;
   }[];
 };
 

@@ -2,7 +2,12 @@ import { movementListQuerySchema, stockQuerySchema } from '@boltabiz/shared';
 import { Router } from 'express';
 import { z } from 'zod';
 import { dec, sum } from '../../domain/decimal.js';
-import { buildItemUnitFactors, fromBaseQuantity } from '../../domain/units.js';
+import {
+  buildItemUnitFactors,
+  fromBaseQuantity,
+  isPackageUnit,
+  wholePackages,
+} from '../../domain/units.js';
 import { decodeCursor, toPage } from '../../lib/http.js';
 import type { Db } from '../../lib/prisma.js';
 import { parseInput } from '../../lib/validation.js';
@@ -41,13 +46,21 @@ export function inventoryRouter(db: Db): Router {
     const data = [...byItem.values()].map((rows) => {
       const item = rows[0]!.item;
       const factors = buildItemUnitFactors(item);
+      // One entry per unit, at its default size (retired sizes and extra sizes are not stock
+      // units). Bags are also given whole: 690 kg of 40 kg bori → 17 bori + 10 kg.
+      const units = [...factors.factors.entries()]
+        .filter(([unitId]) => unitId !== item.baseUnitId)
+        .map(([unitId, size]) => ({
+          unit: item.units.find((u) => u.unitId === unitId)!.unit,
+          size,
+        }))
+        .sort((a, b) => a.size.cmp(b.size));
       const inUnits = (base: string) =>
-        item.units
-          .filter((u) => u.unitId !== item.baseUnitId)
-          .map((u) => ({
-            unit: u.unit.code,
-            quantity: qty(fromBaseQuantity(factors, base, u.unitId)),
-          }));
+        units.map(({ unit, size }) => ({
+          unit: unit.code,
+          quantity: qty(fromBaseQuantity(factors, base, unit.id)),
+          packages: isPackageUnit(unit) ? wholePackages(base, size, item.baseUnit.code) : null,
+        }));
       const total = qty(sum(rows.map((r) => dec(r.quantity))));
       return {
         item: { id: item.id, name: item.name, nameHi: item.nameHi, isActive: item.isActive },

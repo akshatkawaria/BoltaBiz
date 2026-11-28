@@ -1,6 +1,13 @@
 import { toAiPlan, TRANSACTION_TYPES, voiceInterpretRequestSchema } from '@boltabiz/shared';
 import { dec, ZERO } from '../../domain/decimal.js';
-import { buildItemUnitFactors, fromBaseQuantity, toBaseQuantity } from '../../domain/units.js';
+import {
+  buildItemUnitFactors,
+  factorFor,
+  fromBaseQuantity,
+  isPackageUnit,
+  toBaseQuantity,
+  wholePackages,
+} from '../../domain/units.js';
 import type { ActorContext } from '../../lib/context.js';
 import { AppError } from '../../lib/errors.js';
 import { IST_OFFSET_MS } from '../../lib/http.js';
@@ -322,6 +329,14 @@ async function compareCount(
       recordedInUnit: qty(fromBaseQuantity(factors, recorded, l.unitId)),
       varianceBase: qty(variance),
       varianceInUnit: qty(fromBaseQuantity(factors, variance, l.unitId)),
+      /** Bags shown whole ("68 bori + 10 kg"); null for weights such as kg or quintal. */
+      packages: isPackageUnit(unit)
+        ? {
+            counted: wholePackages(counted, factorFor(factors, l.unitId), baseUnit?.code),
+            recorded: wholePackages(recorded, factorFor(factors, l.unitId), baseUnit?.code),
+            variance: wholePackages(variance, factorFor(factors, l.unitId), baseUnit?.code),
+          }
+        : null,
       status: variance.isZero()
         ? ('MATCH' as const)
         : variance.lt(0)

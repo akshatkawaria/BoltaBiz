@@ -16,7 +16,13 @@ import {
   th,
   TXN_STYLE,
 } from '../../components/ui';
-import { formatMoney, formatQty, isNegative, newIdempotencyKey } from '../../lib/format';
+import {
+  formatInUnit,
+  formatMoney,
+  formatQty,
+  isNegative,
+  newIdempotencyKey,
+} from '../../lib/format';
 import type { MessageKey } from '../../lib/i18n/messages';
 import { useI18n } from '../../lib/i18n/useI18n';
 import { DraftEditor } from './DraftEditor';
@@ -210,7 +216,7 @@ export function PreviewPanel({
                       {l.toGodown && ` → ${l.toGodown.code}`}
                     </td>
                     <td className={tdNum}>
-                      {formatQty(l.quantity)} {l.unit?.code}
+                      {formatInUnit(l.quantity, l.unit?.code ?? '', l.packages)}
                     </td>
                     {isTrade && (
                       <td className={tdNum}>

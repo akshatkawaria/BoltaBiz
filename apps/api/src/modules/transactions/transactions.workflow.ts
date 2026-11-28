@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { isPackageUnit, wholePackages } from '../../domain/units.js';
 import {
   confirmTransactionSchema,
   IDEMPOTENCY_KEY_PATTERN,
@@ -111,7 +112,7 @@ export async function previewTransaction(
   const unitIds = [...new Set(plan.lines.flatMap((l) => [l.unitId, l.rateUnitId ?? l.unitId]))];
   const units = await db.unit.findMany({
     where: { businessId, id: { in: unitIds } },
-    select: { id: true, code: true },
+    select: { id: true, code: true, kind: true },
   });
 
   const itemById = new Map(items.map((i) => [i.id, i]));
@@ -168,6 +169,11 @@ export async function previewTransaction(
         unit: unitById.get(l.unitId) ?? null,
         quantity: qty(l.quantity),
         quantityBase: qty(l.quantityBase),
+        /** Bags are shown whole: 2.5 bori of 30 kg → 2 bori + 15 kg. */
+        packages:
+          isPackageUnit(unitById.get(l.unitId)) && l.unitFactor
+            ? wholePackages(l.quantityBase, l.unitFactor, itemById.get(l.itemId)?.baseUnit.code)
+            : null,
         rate: l.rate ? money(l.rate) : null,
         rateUnit: l.rateUnitId ? (unitById.get(l.rateUnitId) ?? null) : null,
         amount: money(l.amount),

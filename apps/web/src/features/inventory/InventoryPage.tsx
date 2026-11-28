@@ -15,7 +15,7 @@ import {
   tdNum,
   th,
 } from '../../components/ui';
-import { formatQty } from '../../lib/format';
+import { formatInUnit, formatQty, type Packages } from '../../lib/format';
 import { useI18n } from '../../lib/i18n/useI18n';
 import { useAsync } from '../../lib/useAsync';
 
@@ -27,7 +27,7 @@ function Qty({
 }: {
   base: string;
   baseUnit: string;
-  inUnits: { unit: string; quantity: string }[];
+  inUnits: { unit: string; quantity: string; packages?: Packages }[];
   negative?: boolean;
 }) {
   // Show the bag unit first (what traders count in), with the base unit underneath.
@@ -39,7 +39,7 @@ function Qty({
       {bag ? (
         <>
           <div className="text-base font-bold">
-            {formatQty(bag.quantity)} <span className="text-sm font-medium">{bag.unit}</span>
+            {formatInUnit(bag.quantity, bag.unit, bag.packages)}
           </div>
           <div className={`text-xs ${negative ? 'text-red-700' : 'text-stone-500'}`}>
             {formatQty(base)} {baseUnit}

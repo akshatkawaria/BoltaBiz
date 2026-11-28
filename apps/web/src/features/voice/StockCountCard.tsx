@@ -1,7 +1,7 @@
 import type { StockCountLine } from '../../api/types';
 import { Icon } from '../../components/icons';
 import { Badge, Card, TableWrap, td, tdNum, th } from '../../components/ui';
-import { formatQty } from '../../lib/format';
+import { formatInUnit, formatQty } from '../../lib/format';
 import { useI18n } from '../../lib/i18n/useI18n';
 
 /** Physical count vs records. Read-only: nothing is posted from here. */
@@ -26,16 +26,14 @@ export function StockCountCard({ lines }: { lines: StockCountLine[] }) {
               <tr key={`${l.godown.id}-${l.item.id}`}>
                 <td className={td}>{l.godown.code}</td>
                 <td className={`${td} font-semibold text-stone-900`}>{l.item.name}</td>
+                <td className={tdNum}>{formatInUnit(l.counted, l.unit, l.packages?.counted)}</td>
                 <td className={tdNum}>
-                  {formatQty(l.counted)} {l.unit}
-                </td>
-                <td className={tdNum}>
-                  {formatQty(l.recordedInUnit)} {l.unit}
+                  {formatInUnit(l.recordedInUnit, l.unit, l.packages?.recorded)}
                 </td>
                 <td
                   className={`${tdNum} font-semibold ${l.status === 'SHORT' ? 'text-red-700' : l.status === 'EXCESS' ? 'text-peach-700' : 'text-brand-800'}`}
                 >
-                  {formatQty(l.varianceInUnit)} {l.unit}
+                  {formatInUnit(l.varianceInUnit, l.unit, l.packages?.variance)}
                   <div className="text-xs font-normal text-stone-500">
                     {formatQty(l.varianceBase)} {l.baseUnit}
                   </div>

@@ -14,7 +14,7 @@ import {
   missingReasons,
 } from '../../domain/audit.js';
 import { dec, qtyString, ZERO, type Dec } from '../../domain/decimal.js';
-import { buildItemUnitFactors, type ItemUnitFactors } from '../../domain/units.js';
+import { buildItemUnitFactors, isPackageUnit, type ItemUnitFactors } from '../../domain/units.js';
 import type { ActorContext } from '../../lib/context.js';
 import { AppError } from '../../lib/errors.js';
 import type { Db } from '../../lib/prisma.js';
@@ -103,7 +103,7 @@ export async function listAudits(db: Db, businessId: string, raw: unknown) {
 async function itemFactors(db: Db, businessId: string, itemIds: string[]) {
   const items = await db.item.findMany({
     where: { businessId, id: { in: itemIds } },
-    include: { units: { select: { unitId: true, factor: true } } },
+    include: { units: { select: { unitId: true, factor: true, isDefault: true, isActive: true } } },
   });
   return new Map(items.map((i) => [i.id, { item: i, factors: buildItemUnitFactors(i) }]));
 }
@@ -301,7 +301,11 @@ export async function getAuditView(db: Db, businessId: string, auditId: string) 
       adjustmentTransaction: { select: { id: true, voucherNo: true } },
       lines: {
         include: {
-          item: { include: { units: { select: { unitId: true, factor: true } } } },
+          item: {
+            include: {
+              units: { select: { unitId: true, factor: true, isDefault: true, isActive: true } },
+            },
+          },
           countedUnit: { select: { id: true, code: true } },
           countedBy: { select: { id: true, name: true } },
         },
@@ -312,7 +316,7 @@ export async function getAuditView(db: Db, businessId: string, auditId: string) 
   if (!audit) throw new AppError('NOT_FOUND', 'Stock audit not found');
 
   const [units, current, previous] = await Promise.all([
-    db.unit.findMany({ where: { businessId }, select: { id: true, code: true } }),
+    db.unit.findMany({ where: { businessId }, select: { id: true, code: true, kind: true } }),
     db.stockBalance.findMany({
       where: {
         businessId,
@@ -334,12 +338,13 @@ export async function getAuditView(db: Db, businessId: string, auditId: string) 
     }),
   ]);
   const unitCodes = new Map(units.map((u) => [u.id, u.code]));
+  const packageUnits = new Set(units.filter(isPackageUnit).map((u) => u.id));
 
   const lines = audit.lines.map((l) => {
     const factors: ItemUnitFactors = buildItemUnitFactors(l.item);
     const show = (base: Dec | string) => ({
       base: qtyString(dec(base)),
-      inUnits: inAllUnits(factors, base, unitCodes),
+      inUnits: inAllUnits(factors, base, unitCodes, packageUnits),
     });
     const variance = dec(l.varianceBase);
     const now = dec(current.find((c) => c.itemId === l.itemId)?.quantity ?? ZERO);

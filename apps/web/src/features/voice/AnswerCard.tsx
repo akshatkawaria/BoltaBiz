@@ -1,6 +1,6 @@
 import type { BalanceAnswer, StockAnswer, VoiceAnswer } from '../../api/types';
 import { Avatar, Badge, Card, EmptyState, TableWrap, td, tdNum, th } from '../../components/ui';
-import { formatMoney, formatQty } from '../../lib/format';
+import { formatInUnit, formatMoney, formatQty } from '../../lib/format';
 import { useI18n } from '../../lib/i18n/useI18n';
 import { ProfitBlock } from './PlanPreview';
 
@@ -130,7 +130,7 @@ function StockCard({ answer }: { answer: StockAnswer }) {
                   <td className={tdNum}>
                     {r.inUnit !== null && (
                       <div className="font-bold">
-                        {formatQty(r.inUnit)} {r.unit}
+                        {formatInUnit(r.inUnit, r.unit ?? '', r.packages)}
                       </div>
                     )}
                     <div className={r.inUnit !== null ? 'text-xs text-stone-500' : 'font-bold'}>

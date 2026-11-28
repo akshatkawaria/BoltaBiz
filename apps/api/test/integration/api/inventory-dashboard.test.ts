@@ -95,8 +95,8 @@ describe('inventory', () => {
     const chana = res.body.data[0];
     expect(chana).toMatchObject({ item: { name: 'Chana' }, baseUnit: 'kg', totalBase: '3000.000' });
     expect(chana.totalInUnits).toEqual([
-      { unit: 'bori', quantity: '75.000' },
-      { unit: 'quintal', quantity: '30.000' },
+      { unit: 'bori', quantity: '75.000', packages: { whole: '75', rest: '0', restUnit: 'kg' } },
+      { unit: 'quintal', quantity: '30.000', packages: null },
     ]);
     expect(
       chana.godowns.map((g: { godown: { code: string }; quantityBase: string }) => [
@@ -190,5 +190,25 @@ describe('dashboard summary', () => {
       onCredit: '0.00',
     });
     expect((await owner.get('/api/v1/dashboard/summary?date=15-01-2030')).status).toBe(400);
+  });
+});
+
+describe('bags are never shown as a fraction', () => {
+  it('splits part bags into whole bags + kg everywhere stock is shown, losing nothing', async () => {
+    // 690 kg of chana (40 kg bori) in G2 = 17.25 bori → 17 bori + 10 kg.
+    await db.stockBalance.updateMany({
+      where: { itemId: s.ids.items.chana, godownId: s.ids.godowns.G2 },
+      data: { quantity: '690' },
+    });
+    const res = await owner.get(`/api/v1/inventory/stock?itemId=${s.ids.items.chana}`);
+    const g2 = res.body.data[0].godowns.find(
+      (g: { godown: { code: string } }) => g.godown.code === 'G2',
+    );
+    expect(g2.quantityBase).toBe('690.000');
+    expect(g2.inUnits[0]).toEqual({
+      unit: 'bori',
+      quantity: '17.250',
+      packages: { whole: '17', rest: '10', restUnit: 'kg' },
+    });
   });
 });

@@ -21,7 +21,13 @@ import {
   th,
   TXN_STYLE,
 } from '../../components/ui';
-import { formatMoney, formatQty, isNegative, newIdempotencyKey } from '../../lib/format';
+import {
+  formatInUnit,
+  formatMoney,
+  formatQty,
+  isNegative,
+  newIdempotencyKey,
+} from '../../lib/format';
 import type { MessageKey } from '../../lib/i18n/messages';
 import { useI18n } from '../../lib/i18n/useI18n';
 import { DraftEditor } from './DraftEditor';
@@ -298,7 +304,7 @@ export function PlanPreviewPanel({
                             </td>
                             <td className={tdNum}>
                               <div className="font-semibold">
-                                {formatQty(l.quantity)} {l.unit?.code}
+                                {formatInUnit(l.quantity, l.unit?.code ?? '', l.packages)}
                               </div>
                               <div className="text-xs text-stone-500">
                                 {formatQty(l.quantityBase)} {l.baseUnit}
@@ -484,8 +490,8 @@ export function PlanPreviewPanel({
             <p key={i} className="text-sm text-stone-700">
               {t('plan.remaining')} ({name(r.item)}):{' '}
               <b className="tabular-nums">
-                {formatQty(r.remainingInUnit)} {r.unit?.code} / {formatQty(r.remainingBase)}{' '}
-                {r.baseUnit}
+                {formatInUnit(r.remainingInUnit, r.unit?.code ?? '', r.remainingPackages)} /{' '}
+                {formatQty(r.remainingBase)} {r.baseUnit}
               </b>
             </p>
           ))}

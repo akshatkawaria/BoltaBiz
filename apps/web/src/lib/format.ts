@@ -54,3 +54,32 @@ export function formatDateTime(iso: string, lang: 'hi' | 'en'): string {
 export function newIdempotencyKey(): string {
   return `web-${crypto.randomUUID()}`;
 }
+
+/** Whole bags and the rest in the base unit, as the API gives them (never "17.25 bori"). */
+export type Packages = { whole: string; rest: string; restUnit?: string } | null | undefined;
+
+/**
+ * A quantity in a unit, for display. Bags (bori, katta) are whole: "17 bori + 10 kg", never
+ * "17.25 bori"; weights (kg, quintal) show as plain numbers. `signed` prefixes + for gains.
+ */
+export function formatInUnit(
+  quantity: string | null | undefined,
+  unit: string,
+  packages?: Packages,
+  opts: { signed?: boolean } = {},
+): string {
+  if (!packages) {
+    const value = formatQty(quantity);
+    const plus = opts.signed && !value.startsWith('−') && value !== '0' ? '+' : '';
+    return `${plus}${value} ${unit}`.trim();
+  }
+  const negative = packages.whole.startsWith('-') || packages.rest.startsWith('-');
+  const whole = abs(packages.whole);
+  const rest = abs(packages.rest);
+  const parts: string[] = [];
+  if (whole !== '0') parts.push(`${formatQty(whole)} ${unit}`);
+  if (!/^0(\.0+)?$/.test(rest)) parts.push(`${formatQty(rest)} ${packages.restUnit ?? ''}`.trim());
+  if (parts.length === 0) return `0 ${unit}`;
+  const body = parts.join(negative ? ' − ' : ' + ');
+  return negative ? `−${body}` : opts.signed ? `+${body}` : body;
+}

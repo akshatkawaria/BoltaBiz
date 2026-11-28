@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { abs, formatMoney, formatQty, isNegative } from './format';
+import { abs, formatInUnit, formatMoney, formatQty, isNegative } from './format';
 
 describe('formatMoney', () => {
   it('uses Indian grouping and hides zero paise', () => {
@@ -36,5 +36,31 @@ describe('helpers', () => {
     expect(isNegative('-0.00')).toBe(false);
     expect(isNegative('5.00')).toBe(false);
     expect(abs('-5.00')).toBe('5.00');
+  });
+});
+
+describe('formatInUnit: a bori is always whole', () => {
+  const p = (whole: string, rest: string) => ({ whole, rest, restUnit: 'kg' });
+  it.each([
+    [p('17', '10'), '17 bori + 10 kg'],
+    [p('17', '0'), '17 bori'],
+    [p('0', '10'), '10 kg'],
+    [p('0', '0'), '0 bori'],
+    [p('2', '15'), '2 bori + 15 kg'],
+    [p('-17', '-10'), '−17 bori − 10 kg'],
+    [p('0', '-10'), '−10 kg'],
+    [p('1200', '0.5'), '1,200 bori + 0.5 kg'],
+  ])('%j → %s', (packages, shown) => {
+    expect(formatInUnit('17.250', 'bori', packages)).toBe(shown);
+  });
+
+  it('never shows a fraction of a bag when the breakdown is given', () => {
+    expect(formatInUnit('17.250', 'bori', p('17', '10'))).not.toMatch(/\d\.\d+ bori/);
+  });
+
+  it('weights stay plain numbers; + only when asked', () => {
+    expect(formatInUnit('2.500', 'quintal', null)).toBe('2.5 quintal');
+    expect(formatInUnit('10.000', 'kg', null, { signed: true })).toBe('+10 kg');
+    expect(formatInUnit('0.000', 'bori', p('0', '10'), { signed: true })).toBe('+10 kg');
   });
 });

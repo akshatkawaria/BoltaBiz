@@ -59,7 +59,9 @@ export async function loadCatalog(
     itemIds.size
       ? db.item.findMany({
           where: { businessId, id: { in: [...itemIds] } },
-          include: { units: { select: { unitId: true, factor: true } } },
+          include: {
+            units: { select: { unitId: true, factor: true, isDefault: true, isActive: true } },
+          },
         })
       : [],
     godownIds.size

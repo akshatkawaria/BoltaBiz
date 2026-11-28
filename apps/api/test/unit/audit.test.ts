@@ -69,15 +69,24 @@ describe('evaluateCount', () => {
 
 describe('inAllUnits', () => {
   it('shows a difference in kg, bori and quintal, smallest unit first', () => {
-    expect(inAllUnits(chana, '-80', codes)).toEqual([
-      { unitId: 'kg', unit: 'kg', quantity: '-80.000' },
-      { unitId: 'bori', unit: 'bori', quantity: '-2.000' },
-      { unitId: 'qtl', unit: 'quintal', quantity: '-0.800' },
+    expect(inAllUnits(chana, '-80', codes, new Set(['bori']))).toEqual([
+      { unitId: 'kg', unit: 'kg', quantity: '-80.000', packages: null },
+      {
+        unitId: 'bori',
+        unit: 'bori',
+        quantity: '-2.000',
+        packages: { whole: '-2', rest: '0', restUnit: 'kg' },
+      },
+      { unitId: 'qtl', unit: 'quintal', quantity: '-0.800', packages: null },
     ]);
   });
 
-  it('handles part bags exactly', () => {
-    expect(inAllUnits(chana, '60', codes)[1]).toMatchObject({ unit: 'bori', quantity: '1.500' });
+  it('handles part bags exactly, and gives bags whole (1 bori + 20 kg, not 1.5 bori)', () => {
+    expect(inAllUnits(chana, '60', codes, new Set(['bori']))[1]).toMatchObject({
+      unit: 'bori',
+      quantity: '1.500',
+      packages: { whole: '1', rest: '20', restUnit: 'kg' },
+    });
   });
 });
 

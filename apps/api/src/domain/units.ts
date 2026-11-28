@@ -77,3 +77,30 @@ export function convertQuantity(
 ): Dec {
   return roundQty(dec(quantity).times(factorFor(item, fromUnitId)).div(factorFor(item, toUnitId)));
 }
+
+/**
+ * A base quantity as whole packages plus the rest in the base unit: 690 kg of 40 kg bori is
+ * 17 bori + 10 kg, never "17.25 bori". Exact (nothing is rounded away); negative quantities
+ * split the same way (−17 bori − 10 kg). Display only: stock stays in the base unit.
+ */
+export function wholePackages(
+  quantityBase: DecimalLike,
+  size: DecimalLike,
+  /** The base unit's code, carried for display ("+ 10 kg"). */
+  restUnit?: string,
+): { whole: string; rest: string; restUnit?: string } {
+  const base = dec(quantityBase);
+  const per = dec(size);
+  if (per.lte(0)) throw new AppError('VALIDATION_ERROR', 'Package size must be positive');
+  const whole = base.div(per).trunc();
+  const rest = base.minus(whole.times(per));
+  return {
+    whole: whole.isZero() ? '0' : whole.toFixed(0),
+    rest: rest.isZero() ? '0' : rest.toString(),
+    ...(restUnit !== undefined && { restUnit }),
+  };
+}
+
+/** Packages (bori, katta, packet) are counted whole; weights (kg, quintal) may be fractional. */
+export const isPackageUnit = (unit: { kind?: string | null } | null | undefined) =>
+  unit?.kind === 'COUNT';

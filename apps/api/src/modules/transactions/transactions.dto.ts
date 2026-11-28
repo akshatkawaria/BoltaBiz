@@ -1,4 +1,5 @@
 import { dec } from '../../domain/decimal.js';
+import { isPackageUnit, wholePackages } from '../../domain/units.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { money, qty } from '../catalog/catalog.dto.js';
 
@@ -9,10 +10,12 @@ export const transactionDetailInclude = {
   lines: {
     orderBy: { lineNo: 'asc' },
     include: {
-      item: { select: { id: true, name: true, nameHi: true } },
+      item: {
+        select: { id: true, name: true, nameHi: true, baseUnit: { select: { code: true } } },
+      },
       godown: { select: { id: true, code: true, name: true } },
       toGodown: { select: { id: true, code: true, name: true } },
-      unit: { select: { id: true, code: true } },
+      unit: { select: { id: true, code: true, kind: true } },
       rateUnit: { select: { id: true, code: true } },
     },
   },
@@ -64,8 +67,10 @@ export const transactionListInclude = {
     orderBy: { lineNo: 'asc' },
     select: {
       quantity: true,
-      unit: { select: { code: true } },
-      item: { select: { id: true, name: true } },
+      quantityBase: true,
+      unitFactor: true,
+      unit: { select: { code: true, kind: true } },
+      item: { select: { id: true, name: true, baseUnit: { select: { code: true } } } },
     },
   },
 } satisfies Prisma.TransactionInclude;
@@ -74,19 +79,41 @@ type ListRow = Prisma.TransactionGetPayload<{ include: typeof transactionListInc
 
 export const transactionListDto = (t: ListRow) => ({
   ...summary(t),
-  items: t.lines.map((l) => ({ item: l.item, quantity: qty(l.quantity), unit: l.unit.code })),
+  items: t.lines.map((l) => ({
+    item: { id: l.item.id, name: l.item.name },
+    quantity: qty(l.quantity),
+    unit: l.unit.code,
+    packages: linePackages(l),
+  })),
 });
+
+/**
+ * Bags are shown whole ("2 bori + 15 kg", never "2.5 bori"). Lines posted before sizes were
+ * recorded use quantityBase / quantity as their size.
+ */
+function linePackages(l: {
+  quantity: Prisma.Decimal;
+  quantityBase: Prisma.Decimal;
+  unitFactor: Prisma.Decimal | null;
+  unit: { kind: string };
+  item: { baseUnit: { code: string } };
+}) {
+  if (!isPackageUnit(l.unit) || dec(l.quantity).isZero()) return null;
+  const size = l.unitFactor ?? dec(l.quantityBase).div(dec(l.quantity));
+  return wholePackages(l.quantityBase, size, l.item.baseUnit.code);
+}
 
 export const transactionDetailDto = (t: Detail) => ({
   ...summary(t),
   lines: t.lines.map((l) => ({
     lineNo: l.lineNo,
-    item: l.item,
+    item: { id: l.item.id, name: l.item.name, nameHi: l.item.nameHi },
     godown: l.godown,
     toGodown: l.toGodown,
     unit: l.unit,
     quantity: qty(l.quantity),
     quantityBase: qty(l.quantityBase),
+    packages: linePackages(l),
     /** Base units per package on this line (e.g. 50 kg per bori); older lines derive it. */
     unitFactor: dec(
       l.unitFactor ?? (dec(l.quantity).isZero() ? 1 : dec(l.quantityBase).div(dec(l.quantity))),

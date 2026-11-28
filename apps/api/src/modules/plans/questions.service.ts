@@ -6,7 +6,12 @@ import {
   nounBaseForm,
   type Candidate,
 } from '../../domain/matching.js';
-import { buildItemUnitFactors, fromBaseQuantity } from '../../domain/units.js';
+import {
+  buildItemUnitFactors,
+  fromBaseQuantity,
+  isPackageUnit,
+  wholePackages,
+} from '../../domain/units.js';
 import type { Db } from '../../lib/prisma.js';
 import { balanceDirection, money, qty } from '../catalog/catalog.dto.js';
 import type { CatalogSnapshot } from '../voice/resolve.js';
@@ -121,6 +126,7 @@ export async function answerStock(
       const bagUnit = item.units.find(
         (u) =>
           u.unitId !== item.baseUnitId &&
+          u.isActive !== false &&
           snapshot.units.find((x) => x.id === u.unitId)?.code !== 'quintal',
       );
       const unit = (id: string) => snapshot.units.find((x) => x.id === id)?.code ?? '';
@@ -130,6 +136,11 @@ export async function answerStock(
         quantityBase: qty(b.quantity),
         baseUnit: unit(item.baseUnitId),
         inUnit: bagUnit ? qty(fromBaseQuantity(factors, b.quantity, bagUnit.unitId)) : null,
+        /** "17 bori + 10 kg": bags are never shown as a fraction. */
+        packages:
+          bagUnit && isPackageUnit(snapshot.units.find((x) => x.id === bagUnit.unitId))
+            ? wholePackages(b.quantity, factors.factors.get(bagUnit.unitId)!, unit(item.baseUnitId))
+            : null,
         unit: bagUnit ? unit(bagUnit.unitId) : null,
       };
     })

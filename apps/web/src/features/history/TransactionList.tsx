@@ -3,7 +3,7 @@ import { post } from '../../api/http';
 import type { TransactionSummary } from '../../api/types';
 import { Icon } from '../../components/icons';
 import { Badge, Button, EmptyState, ErrorBanner, IconChip, TXN_STYLE } from '../../components/ui';
-import { formatDateTime, formatMoney, formatQty } from '../../lib/format';
+import { formatDateTime, formatInUnit, formatMoney } from '../../lib/format';
 import { useI18n } from '../../lib/i18n/useI18n';
 
 /** Audit corrections are made by a new stock audit, not by voiding. */
@@ -47,7 +47,7 @@ export function TransactionList({
                 {r.items && r.items.length > 0 && (
                   <div className="truncate text-sm text-stone-500">
                     {r.items
-                      .map((i) => `${i.item.name} ${formatQty(i.quantity)} ${i.unit}`)
+                      .map((i) => `${i.item.name} ${formatInUnit(i.quantity, i.unit, i.packages)}`)
                       .join(', ')}
                   </div>
                 )}

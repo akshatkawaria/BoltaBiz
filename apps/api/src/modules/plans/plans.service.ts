@@ -22,6 +22,7 @@ import type { Db } from '../../lib/prisma.js';
 import { isUniqueViolation } from '../../lib/prismaErrors.js';
 import { signToken, verifyToken } from '../../lib/tokens.js';
 import { parseInput } from '../../lib/validation.js';
+import { isPackageUnit, wholePackages } from '../../domain/units.js';
 import { balanceDirection, money, qty } from '../catalog/catalog.dto.js';
 import { loadCatalog, writePosting, type Tx } from '../posting/posting.service.js';
 import { PREVIEW_TTL_SECONDS } from '../transactions/transactions.workflow.js';
@@ -150,7 +151,7 @@ export async function previewPlan(db: Db, actor: ActorContext, raw: unknown, sec
     }),
     db.unit.findMany({
       where: { businessId, id: { in: unitIds } },
-      select: { id: true, code: true },
+      select: { id: true, code: true, kind: true },
     }),
     db.party.findMany({
       where: { businessId, id: { in: existingPartyIds } },
@@ -230,6 +231,11 @@ export async function previewPlan(db: Db, actor: ActorContext, raw: unknown, sec
           baseUnit: item?.baseUnit.code ?? null,
           /** Base units per one unit for this line (e.g. 20 kg per bori). */
           unitSize: size ? qty(size) : null,
+          /** Bags are shown whole: 2.5 bori of 30 kg → 2 bori + 15 kg. */
+          packages:
+            isPackageUnit(unitById.get(l.unitId)) && l.unitFactor
+              ? wholePackages(l.quantityBase, l.unitFactor, item?.baseUnit.code)
+              : null,
           customUnitSize: Boolean(inputLine && 'unitSize' in inputLine && inputLine.unitSize),
           rate: l.rate ? money(l.rate) : null,
           rateUnit: l.rateUnitId ? (unitById.get(l.rateUnitId) ?? null) : null,
@@ -320,7 +326,7 @@ function planSummary(
   plans: readonly PostingPlan[],
   lastCosts: ReadonlyMap<string, PurchaseCost>,
   itemById: ReadonlyMap<string, ItemRef>,
-  unitById: ReadonlyMap<string, { id: string; code: string }>,
+  unitById: ReadonlyMap<string, { id: string; code: string; kind: string }>,
 ) {
   const of = (type: string) => plans.filter((p) => p.type === type);
   const total = (list: PostingPlan[], f: (p: PostingPlan) => Dec) => sum(list.map(f));
@@ -371,6 +377,9 @@ function planSummary(
       baseUnit: item?.baseUnit.code ?? null,
       unit: unitById.get(b.unitId) ?? null,
       remainingInUnit: qty(left.div(b.size)),
+      remainingPackages: isPackageUnit(unitById.get(b.unitId))
+        ? wholePackages(left, b.size, item?.baseUnit.code)
+        : null,
     };
   });
 
