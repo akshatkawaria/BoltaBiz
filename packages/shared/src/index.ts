@@ -7,3 +7,5 @@ export * from './requests.js';
 export * from './transactions.js';
 export * from './voice.js';
 export * from './answers.js';
+export * from './assistant.js';
+export * from './conversation.js';

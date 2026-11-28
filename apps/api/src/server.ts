@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { loadRootEnvFile, REPO_ROOT } from './config/loadEnvFile.js';
 import { createLogger } from './lib/logger.js';
 import { createPrismaClient } from './lib/prisma.js';
+import { createLiveTokenMinter } from './modules/assistant/live.js';
 import { createGeminiExtractor } from './modules/voice/extractor.js';
 
 loadRootEnvFile();
@@ -43,6 +44,12 @@ logger.info(
   },
   'AI extraction',
 );
+// The live voice assistant mints short-lived Gemini Live tokens; the key stays here.
+const liveEnabled = env.GEMINI_LIVE_ENABLED && Boolean(env.GEMINI_API_KEY && env.GEMINI_LIVE_MODEL);
+logger.info(
+  { liveAssistant: liveEnabled, liveModel: liveEnabled ? env.GEMINI_LIVE_MODEL : null },
+  'Live assistant',
+);
 // `--serve-web` (pnpm demo:start): also serve the built web app on the same port.
 const webDistDir = process.argv.includes('--serve-web')
   ? resolve(REPO_ROOT, 'apps/web/dist')
@@ -55,6 +62,12 @@ const app = createApp({
   aiModel: env.GEMINI_MODEL,
   extractor,
   voicePerMinute: env.VOICE_REQUESTS_PER_MINUTE,
+  assistant: {
+    minter: liveEnabled && env.GEMINI_API_KEY ? createLiveTokenMinter(env.GEMINI_API_KEY) : null,
+    model: liveEnabled ? (env.GEMINI_LIVE_MODEL ?? null) : null,
+    voice: env.GEMINI_LIVE_VOICE ?? null,
+    sessionsPerMinute: env.ASSISTANT_SESSIONS_PER_MINUTE,
+  },
   auth: {
     jwtSecret: env.JWT_SECRET,
     demoLoginEnabled,

@@ -179,8 +179,27 @@ export async function profitToday(db: Db, businessId: string) {
 export async function profitForPeriod(
   db: Db,
   businessId: string,
-  { daysAgo = 0, period = 'DAY' }: { daysAgo?: number; period?: 'DAY' | 'WEEK' | 'MONTH' },
+  when: { daysAgo?: number; period?: 'DAY' | 'WEEK' | 'MONTH' },
 ) {
+  const range = periodRange(when);
+  return { period: range.label, ...(await profitOfSales(db, businessId, range)) };
+}
+
+/**
+ * A day (today, or N days ago: "kal" = 1), the last 7 days ("is hafte") or this calendar month
+ * ("is mahine"), in India time: the [from, to) instants and how to show it.
+ */
+export function periodRange({
+  daysAgo = 0,
+  period = 'DAY',
+}: {
+  daysAgo?: number;
+  period?: 'DAY' | 'WEEK' | 'MONTH';
+}): {
+  from: Date;
+  to: Date;
+  label: { day: string } | { from: string; to: string; kind: 'WEEK' | 'MONTH' };
+} {
   const today = istDayRange();
   if (period === 'WEEK' || period === 'MONTH') {
     const from =
@@ -188,8 +207,9 @@ export async function profitForPeriod(
         ? istDayRange(undefined, today.start.getTime() - 6 * DAY + 12 * HOUR)
         : istDayRange(`${today.day.slice(0, 8)}01`);
     return {
-      period: { from: from.day, to: today.day, kind: period },
-      ...(await profitOfSales(db, businessId, { from: from.start, to: today.end })),
+      from: from.start,
+      to: today.end,
+      label: { from: from.day, to: today.day, kind: period },
     };
   }
   const days = Math.min(Math.max(daysAgo, 0), 366);
@@ -197,7 +217,7 @@ export async function profitForPeriod(
     undefined,
     today.start.getTime() - days * DAY + 12 * HOUR,
   );
-  return { period: { day }, ...(await profitOfSales(db, businessId, { from: start, to: end })) };
+  return { from: start, to: end, label: { day } };
 }
 
 const HOUR = 3600_000;

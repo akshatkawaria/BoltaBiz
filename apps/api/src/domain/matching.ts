@@ -451,3 +451,33 @@ export function mentionedIn(mention: string, text: string): boolean {
 export function nounBaseForm(mention: string): string {
   return mention.replace(/e(?=\s|$)/g, 'a').replace(/े(?=\s|$)/g, 'ा');
 }
+
+/**
+ * "chawal" is the product named Chawal, not Basmati Chawal (which only has it as an alias):
+ * among several matches, the one whose own name is exactly what was said wins.
+ */
+export function preferOwnName(
+  result: MatchResult,
+  mention: string,
+  candidates: readonly { id: string; ownNames: readonly (string | null | undefined)[] }[],
+): MatchResult {
+  if (result.kind !== 'ambiguous') return result;
+  const said = normalizeForMatch(mention);
+  const named = candidates.filter(
+    (c) => result.ids.includes(c.id) && c.ownNames.some((n) => n && normalizeForMatch(n) === said),
+  );
+  return named.length === 1 ? { kind: 'unique', id: named[0]!.id } : result;
+}
+
+/** A product as spoken: exact own name first, then names and aliases, then the noun's base form. */
+export function matchItemName(
+  mention: string,
+  items: readonly { id: string; name: string; nameHi: string | null; aliases: readonly string[] }[],
+): MatchResult {
+  const candidates = items.map((i) => ({ id: i.id, names: [i.name, i.nameHi, ...i.aliases] }));
+  const own = items.map((i) => ({ id: i.id, ownNames: [i.name, i.nameHi] }));
+  const direct = preferOwnName(matchByName(mention, candidates), mention, own);
+  if (direct.kind !== 'none') return direct;
+  const base = nounBaseForm(mention);
+  return base === mention ? direct : preferOwnName(matchByName(base, candidates), base, own);
+}

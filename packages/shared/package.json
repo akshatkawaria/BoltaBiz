@@ -18,6 +18,11 @@
       "source": "./src/answers.ts",
       "types": "./dist/answers.d.ts",
       "default": "./dist/answers.js"
+    },
+    "./conversation": {
+      "source": "./src/conversation.ts",
+      "types": "./dist/conversation.d.ts",
+      "default": "./dist/conversation.js"
     }
   },
   "scripts": {

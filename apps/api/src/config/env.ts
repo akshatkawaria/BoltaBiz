@@ -33,6 +33,20 @@ const envSchema = z.object({
   GEMINI_TIMEOUT_MS: z.coerce.number().int().min(2000).max(120_000).default(20_000),
   GEMINI_TOTAL_TIMEOUT_MS: z.coerce.number().int().min(5000).max(180_000).default(45_000),
   VOICE_REQUESTS_PER_MINUTE: z.coerce.number().int().min(1).max(600).default(20),
+  /** The live conversational assistant (Gemini Live, spoken replies). Off unless enabled. */
+  GEMINI_LIVE_ENABLED: z.stringbool().default(false),
+  /** A Gemini Live (bidiGenerateContent) model ID; required when the assistant is enabled. */
+  GEMINI_LIVE_MODEL: z
+    .string()
+    .regex(/^[a-z0-9.-]+$/)
+    .optional(),
+  /** Optional prebuilt voice name for spoken replies; the model's default when unset. */
+  GEMINI_LIVE_VOICE: z
+    .string()
+    .regex(/^[A-Za-z][A-Za-z0-9_-]{0,40}$/)
+    .optional(),
+  /** Live sessions a user may open per minute (each mints a short-lived token). */
+  ASSISTANT_SESSIONS_PER_MINUTE: z.coerce.number().int().min(1).max(60).default(6),
 });
 
 export type Env = Readonly<z.infer<typeof envSchema>>;
@@ -52,7 +66,23 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
   );
   // Hosting platforms (Render, Railway, Fly, Cloud Run) assign the port as PORT.
   if (cleaned.API_PORT === undefined && cleaned.PORT !== undefined) cleaned.API_PORT = cleaned.PORT;
-  const result = envSchema.safeParse(cleaned);
+  const result = envSchema
+    .superRefine((v, ctx) => {
+      if (!v.GEMINI_LIVE_ENABLED) return;
+      if (!v.GEMINI_LIVE_MODEL)
+        ctx.addIssue({
+          code: 'custom',
+          path: ['GEMINI_LIVE_MODEL'],
+          message: 'required when GEMINI_LIVE_ENABLED=true',
+        });
+      if (!v.GEMINI_API_KEY)
+        ctx.addIssue({
+          code: 'custom',
+          path: ['GEMINI_API_KEY'],
+          message: 'required when GEMINI_LIVE_ENABLED=true',
+        });
+    })
+    .safeParse(cleaned);
   if (!result.success) {
     // Report variable names and reasons only, never values (they may be secrets).
     const issues = result.error.issues.map(

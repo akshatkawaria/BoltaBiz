@@ -20,6 +20,7 @@ import { ledgerRouter } from './modules/ledger/ledger.routes.js';
 import type { TransactionExtractor } from './modules/voice/extractor.js';
 import { plansRouter } from './modules/plans/plans.routes.js';
 import { teamRouter } from './modules/team/team.routes.js';
+import { assistantRouter, type AssistantDeps } from './modules/assistant/assistant.routes.js';
 import { voiceRouter } from './modules/voice/voice.routes.js';
 import {
   transactionsRouter,
@@ -40,6 +41,8 @@ export type AppDeps = {
   trustProxy?: number;
   /** Shown by /health so setup can be checked without exposing the key. */
   aiModel?: string | null;
+  /** The live conversational assistant (Gemini Live); off when absent. */
+  assistant?: Omit<AssistantDeps, 'secret'>;
   /** Overridable for tests; defaults to a `SELECT 1` against `db`. */
   checkDatabase?: () => Promise<boolean>;
 };
@@ -64,6 +67,7 @@ const PROTECTED_PREFIXES = [
   '/dashboard',
   '/voice',
   '/audits',
+  '/assistant',
 ];
 
 /**
@@ -95,6 +99,7 @@ export function createApp({
   webDistDir,
   trustProxy = 0,
   aiModel = null,
+  assistant,
 }: AppDeps): Express {
   const app = express();
   if (trustProxy > 0) app.set('trust proxy', trustProxy);
@@ -105,7 +110,19 @@ export function createApp({
   app.use(
     helmet({
       // The demo runs over plain http://localhost; HTTPS is added by the hosting platform.
-      contentSecurityPolicy: { directives: { upgradeInsecureRequests: null } },
+      contentSecurityPolicy: {
+        directives: {
+          upgradeInsecureRequests: null,
+          // The live assistant streams audio straight to Gemini Live (a short-lived token, no key).
+          connectSrc: [
+            "'self'",
+            'wss://generativelanguage.googleapis.com',
+            'https://generativelanguage.googleapis.com',
+          ],
+          // Microphone audio is processed by an AudioWorklet served from this origin.
+          workerSrc: ["'self'"],
+        },
+      },
     }),
   );
   app.use(
@@ -150,6 +167,16 @@ export function createApp({
   api.use('/dashboard', dashboardRouter(db));
   api.use('/audits', auditsRouter(db));
   api.use('/voice', voiceRouter(db, { extractor, secret: auth.jwtSecret }, voicePerMinute));
+  api.use(
+    '/assistant',
+    assistantRouter(db, {
+      minter: assistant?.minter ?? null,
+      model: assistant?.model ?? null,
+      voice: assistant?.voice ?? null,
+      sessionsPerMinute: assistant?.sessionsPerMinute ?? 6,
+      secret: auth.jwtSecret,
+    }),
+  );
 
   app.use('/api/v1', api);
 

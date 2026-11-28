@@ -27,7 +27,7 @@ const MAX_PLAN_STEPS = 10;
 
 export type VoiceDeps = { extractor: TransactionExtractor | null; secret: string };
 
-async function loadSnapshot(db: Db, businessId: string): Promise<CatalogSnapshot> {
+export async function loadSnapshot(db: Db, businessId: string): Promise<CatalogSnapshot> {
   const [units, items, godowns, parties] = await Promise.all([
     db.unit.findMany({
       where: { businessId },

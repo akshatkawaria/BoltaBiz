@@ -1,7 +1,7 @@
 import { pino } from 'pino';
 import request from 'supertest';
 import { expect } from 'vitest';
-import { createApp } from '../../../src/app.js';
+import { createApp, type AppDeps } from '../../../src/app.js';
 import type { Db } from '../../../src/lib/prisma.js';
 import type { TransactionExtractor } from '../../../src/modules/voice/extractor.js';
 
@@ -14,6 +14,7 @@ export function buildApp(
     loginRatePerMinute?: number;
     extractor?: TransactionExtractor | null;
     voicePerMinute?: number;
+    assistant?: AppDeps['assistant'];
   } = {},
 ) {
   return createApp({
@@ -21,6 +22,7 @@ export function buildApp(
     db,
     extractor: opts.extractor ?? null,
     voicePerMinute: opts.voicePerMinute ?? 10_000,
+    ...(opts.assistant && { assistant: opts.assistant }),
     auth: {
       jwtSecret: TEST_SECRET,
       demoLoginEnabled: opts.demoLoginEnabled ?? true,

@@ -22,7 +22,7 @@ import {
   matchPartyName,
   isWalkInCustomer,
   mentionedIn,
-  nounBaseForm,
+  matchItemName,
   normalizeForMatch,
   partyNameFromMention,
   type Candidate,
@@ -751,28 +751,8 @@ class Resolver {
         return only;
       }
     }
-    const candidates = this.items.map((it) => ({
-      id: it.id,
-      names: [it.name, it.nameHi, ...it.aliases],
-    }));
-    // Hindi inflects nouns: "chane ki kharidi" / "चने" is चना / chana.
-    const matchItem = (m: string): MatchResult => {
-      const direct = matchByName(m, candidates);
-      if (direct.kind === 'ambiguous') {
-        // "chawal" is the product named Chawal, not Basmati Chawal (which only has it as an
-        // alias): a product whose own name is what was said wins.
-        const said = normalizeForMatch(m);
-        const named = this.items.filter(
-          (it) =>
-            direct.ids.includes(it.id) &&
-            [it.name, it.nameHi].some((n) => n && normalizeForMatch(n) === said),
-        );
-        if (named.length === 1) return { kind: 'unique', id: named[0]!.id };
-      }
-      if (direct.kind !== 'none') return direct;
-      const base = nounBaseForm(m);
-      return base === m ? direct : matchByName(base, candidates);
-    };
+    // Exact own name first; Hindi inflects nouns ("चने" is चना / chana).
+    const matchItem = (m: string): MatchResult => matchItemName(m, this.items);
     // The same unclear product in several steps is asked about once for all of them.
     const key = line.item ? `item:${normalizeForMatch(line.item)}` : null;
     const asked = key ? this.plan.sharedQuestions.get(key) : undefined;
