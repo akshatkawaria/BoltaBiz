@@ -172,7 +172,12 @@ export type VoicePlanAnswers = z.input<typeof voicePlanAnswersSchema>;
 
 export const voiceInterpretRequestSchema = z.object({
   /** Exactly what Wispr Flow (or the keyboard) put in the text box. */
-  text: z.string().trim().min(2, 'Say or type a command').max(600),
+  /** A whole day's dictation can be long; a plan still holds at most 10 steps. */
+  text: z
+    .string()
+    .trim()
+    .min(2, 'Say or type a command')
+    .max(2000, 'Too long: say it in parts (up to 2,000 characters)'),
   /** Re-use a previous extraction when answering clarifications, so the AI is not called again. */
   extraction: z.union([aiPlanSchema, aiExtractionSchema]).optional(),
   /** Per-operation answers; the single-operation form applies to the first operation. */

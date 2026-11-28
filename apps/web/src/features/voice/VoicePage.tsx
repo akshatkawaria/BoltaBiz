@@ -163,6 +163,7 @@ export function VoicePage() {
             placeholder={t('voice.placeholder')}
             spellCheck={false}
             autoComplete="off"
+            maxLength={2000}
             className="focus:border-brand-600 min-h-32 w-full resize-y rounded-xl border border-stone-200 bg-stone-50/60 px-4 py-3 text-lg leading-relaxed text-stone-900 transition-colors placeholder:text-stone-400 focus:bg-white"
           />
           <div className="flex flex-wrap items-center gap-2">
