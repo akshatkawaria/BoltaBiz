@@ -109,6 +109,10 @@ export function ProfitBlock({
           {t('plan.profitNote')} {t('plan.basis')}
         </span>
       </p>
+      <p className="flex items-start gap-2 text-xs text-stone-600">
+        <Icon name="info" size={14} className="mt-0.5 shrink-0" />
+        <span>{t('plan.grossVsNet')}</span>
+      </p>
     </div>
   );
 }
@@ -298,8 +302,8 @@ export function PlanPreviewPanel({
                               </div>
                               <div className="text-xs text-stone-500">
                                 {formatQty(l.quantityBase)} {l.baseUnit}
-                                {l.customUnitSize &&
-                                  l.unitSize &&
+                                {l.unitSize &&
+                                  l.unit?.code !== l.baseUnit &&
                                   ` · ${t('plan.bagSize', {
                                     size: formatQty(l.unitSize),
                                     base: l.baseUnit ?? '',

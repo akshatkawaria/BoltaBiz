@@ -33,6 +33,8 @@ export type PlannedLine = {
   unitId: string;
   quantity: Dec;
   quantityBase: Dec;
+  /** Base units in one `unitId` as used on this line (the bag size), recorded with the line. */
+  unitFactor?: Dec;
   rate: Dec | null;
   rateUnitId: string | null;
   amount: Dec;
@@ -163,6 +165,7 @@ function planTradeLines(catalog: PostingCatalog, lines: readonly TradeLineInput[
       unitId: line.unitId,
       quantity,
       quantityBase: toBaseQuantity(item, quantity, line.unitId),
+      unitFactor: factorFor(item, line.unitId),
       rate,
       rateUnitId,
       amount: lineAmount(item, quantity, line.unitId, rate, rateUnitId),
@@ -283,6 +286,7 @@ export function buildPostingPlan(
           unitId: line.unitId,
           quantity,
           quantityBase: toBaseQuantity(item, quantity, line.unitId),
+          unitFactor: factorFor(item, line.unitId),
           rate: null,
           rateUnitId: null,
           amount: ZERO,
@@ -331,6 +335,7 @@ export function buildPostingPlan(
           unitId: line.unitId,
           quantity,
           quantityBase: toBaseQuantity(item, quantity, line.unitId),
+          unitFactor: factorFor(item, line.unitId),
           rate: null,
           rateUnitId: null,
           amount: ZERO,

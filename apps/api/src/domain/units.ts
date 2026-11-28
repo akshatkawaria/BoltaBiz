@@ -9,18 +9,37 @@ export type ItemUnitFactors = {
   factors: ReadonlyMap<string, Dec>;
 };
 
+/** One packaging configuration of a product: 1 unit = factor × base unit. */
+export type PackagingRow = {
+  unitId: string;
+  factor: DecimalLike;
+  isDefault?: boolean;
+  isActive?: boolean;
+};
+
+/** Active sizes of a unit for a product, default first (a product may have 30 and 50 kg bori). */
+export function activeSizes(units: readonly PackagingRow[], unitId: string): PackagingRow[] {
+  return units
+    .filter((u) => u.unitId === unitId && u.isActive !== false)
+    .sort((a, b) => Number(b.isDefault !== false) - Number(a.isDefault !== false));
+}
+
+/**
+ * The factors used when a line does not name its own size: per unit, the default active size
+ * (or the only one). Inactive sizes are kept for history but never applied.
+ */
 export function buildItemUnitFactors(item: {
   id: string;
   name: string;
   baseUnitId: string;
-  units: readonly { unitId: string; factor: DecimalLike }[];
+  units: readonly PackagingRow[];
 }): ItemUnitFactors {
-  return {
-    itemId: item.id,
-    itemName: item.name,
-    baseUnitId: item.baseUnitId,
-    factors: new Map(item.units.map((u) => [u.unitId, dec(u.factor)])),
-  };
+  const factors = new Map<string, Dec>();
+  for (const unitId of new Set(item.units.map((u) => u.unitId))) {
+    const preferred = activeSizes(item.units, unitId)[0];
+    if (preferred) factors.set(unitId, dec(preferred.factor));
+  }
+  return { itemId: item.id, itemName: item.name, baseUnitId: item.baseUnitId, factors };
 }
 
 /** Factor for `unitId` on this item. Throws if the unit isn't configured for the item. */

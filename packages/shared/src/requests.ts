@@ -82,8 +82,22 @@ export const updateItemSchema = z
 export type UpdateItemInput = z.input<typeof updateItemSchema>;
 
 /** Adds a product-specific conversion. Existing conversions are not editable (history uses them). */
-export const addItemUnitSchema = z.object({ unitId: idSchema, factor: factorSchema });
+/**
+ * A packaging size for a product: 1 unit = factor × base unit ("1 bori Chawal = 50 kg"). A unit
+ * may have several sizes; the first is the default unless `makeDefault` moves it.
+ */
+export const addItemUnitSchema = z.object({
+  unitId: idSchema,
+  factor: factorSchema,
+  makeDefault: z.boolean().optional(),
+});
 export type AddItemUnitInput = z.input<typeof addItemUnitSchema>;
+
+/** Make a size the default of its unit, or retire it (history keeps it; new entries do not). */
+export const updateItemUnitSchema = z
+  .object({ isDefault: z.literal(true).optional(), isActive: z.boolean().optional() })
+  .refine((v) => v.isDefault !== undefined || v.isActive !== undefined, 'Nothing to change');
+export type UpdateItemUnitInput = z.input<typeof updateItemUnitSchema>;
 
 export const updatePartySchema = z
   .object({

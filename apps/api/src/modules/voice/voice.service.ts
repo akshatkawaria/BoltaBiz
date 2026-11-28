@@ -24,7 +24,7 @@ async function loadSnapshot(db: Db, businessId: string): Promise<CatalogSnapshot
   const [units, items, godowns, parties] = await Promise.all([
     db.unit.findMany({
       where: { businessId },
-      select: { id: true, code: true, name: true, nameHi: true, aliases: true },
+      select: { id: true, code: true, name: true, nameHi: true, aliases: true, kind: true },
     }),
     db.item.findMany({
       where: { businessId },
@@ -35,7 +35,7 @@ async function loadSnapshot(db: Db, businessId: string): Promise<CatalogSnapshot
         aliases: true,
         isActive: true,
         baseUnitId: true,
-        units: { select: { unitId: true, factor: true } },
+        units: { select: { unitId: true, factor: true, isDefault: true, isActive: true } },
       },
     }),
     db.godown.findMany({
@@ -51,7 +51,7 @@ async function loadSnapshot(db: Db, businessId: string): Promise<CatalogSnapshot
     units,
     items: items.map((i) => ({
       ...i,
-      units: i.units.map((u) => ({ unitId: u.unitId, factor: u.factor.toString() })),
+      units: i.units.map((u) => ({ ...u, factor: u.factor.toString() })),
     })),
     godowns,
     parties,
@@ -242,6 +242,7 @@ export async function interpretVoiceCommand(
       transactionType,
       clarifications: [],
       warnings: resolution.warnings,
+      newSizes: sizesToSave(snapshot, resolution.newSizes),
       preview,
     };
   }
@@ -258,8 +259,34 @@ export async function interpretVoiceCommand(
     transactionType,
     clarifications: [],
     warnings: resolution.warnings,
+    newSizes: sizesToSave(snapshot, resolution.newSizes),
     plan,
   };
+}
+
+/**
+ * Package sizes this command used that the product does not have yet ("1 bori Chawal = 50 kg").
+ * Offered to the owner after posting; product data never changes without their say.
+ */
+function sizesToSave(
+  snapshot: CatalogSnapshot,
+  sizes: { itemId: string; unitId: string; factor: string }[],
+) {
+  return sizes.flatMap((s) => {
+    const item = snapshot.items.find((i) => i.id === s.itemId);
+    const unit = snapshot.units.find((u) => u.id === s.unitId);
+    const base = snapshot.units.find((u) => u.id === item?.baseUnitId);
+    return item && unit && base
+      ? [
+          {
+            item: { id: item.id, name: item.name, nameHi: item.nameHi },
+            unit: { id: unit.id, code: unit.code },
+            factor: s.factor,
+            baseUnit: base.code,
+          },
+        ]
+      : [];
+  });
 }
 
 /** Physical count vs recorded stock. Read-only: adjustments come with the audit workflow. */

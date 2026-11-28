@@ -1,7 +1,8 @@
 import type { PostTransactionInput, VoicePlanAnswers } from '@boltabiz/shared';
-import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { post } from '../../api/http';
-import type { PlanPosted, VoiceResult } from '../../api/types';
+import type { NewPackageSize, PlanPosted, VoiceResult } from '../../api/types';
+import { SaveSizes } from './SaveSizes';
 import { hrefFor } from '../../app/routes';
 import { Icon } from '../../components/icons';
 import {
@@ -38,8 +39,8 @@ const EXAMPLES = [
 type Phase =
   | { kind: 'idle' }
   | { kind: 'result'; result: VoiceResult; answers: VoicePlanAnswers }
-  | { kind: 'posted'; posted: Posted }
-  | { kind: 'planPosted'; posted: PlanPosted }
+  | { kind: 'posted'; posted: Posted; newSizes: NewPackageSize[] }
+  | { kind: 'planPosted'; posted: PlanPosted; newSizes: NewPackageSize[] }
   | { kind: 'manual'; draft: PostTransactionInput }
   | { kind: 'manualPreview'; preview: Preview };
 
@@ -61,6 +62,26 @@ const BLANK: Record<
   },
 };
 
+/** The command being worked on survives a page refresh (this tab only). */
+const PENDING_KEY = 'boltabiz.voice.pending';
+type Pending = { text: string; extraction?: unknown; answers?: VoicePlanAnswers };
+function loadPending(): Pending | null {
+  try {
+    const raw = sessionStorage.getItem(PENDING_KEY);
+    return raw ? (JSON.parse(raw) as Pending) : null;
+  } catch {
+    return null;
+  }
+}
+function savePending(p: Pending | null) {
+  try {
+    if (p) sessionStorage.setItem(PENDING_KEY, JSON.stringify(p));
+    else sessionStorage.removeItem(PENDING_KEY);
+  } catch {
+    // Storage blocked: the page still works, it just will not survive a refresh.
+  }
+}
+
 /**
  * The voice entry screen. Dictation comes from Wispr Flow typing into the text box (or the
  * keyboard); this page never touches the microphone. Text → AI extraction → questions if
@@ -68,11 +89,36 @@ const BLANK: Record<
  */
 export function VoicePage() {
   const { t } = useI18n();
-  const [text, setText] = useState('');
+  const [text, setText] = useState(() => loadPending()?.text ?? '');
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  // After a refresh: the same command and answers, re-checked by the server (the earlier AI
+  // reading is reused, so no new AI call; prices, stock and the confirm token are fresh).
+  useEffect(() => {
+    const pending = loadPending();
+    if (pending?.extraction)
+      void interpret({
+        text: pending.text,
+        extraction: pending.extraction,
+        answers: pending.answers ?? { operations: [] },
+      });
+  }, []);
+  useEffect(() => {
+    if (phase.kind === 'result')
+      savePending({
+        text: phase.result.text,
+        extraction: phase.result.extraction,
+        answers: phase.answers,
+      });
+    else if (phase.kind === 'idle') {
+      // Still restoring the saved command after a refresh: keep it until it is back.
+      const saved = loadPending();
+      if (!(saved?.extraction && saved.text === text)) savePending(text.trim() ? { text } : null);
+    } else savePending(null);
+  }, [phase, text]);
 
   async function interpret(body: {
     text: string;
@@ -103,9 +149,10 @@ export function VoicePage() {
 
   // Saved: clear the box so the next dictation starts fresh instead of appending to this
   // command (which could otherwise be read, and confirmed, as the same entry again).
+  const newSizes = phase.kind === 'result' ? (phase.result.newSizes ?? []) : [];
   const onPosted = (posted: Posted) => {
     setText('');
-    setPhase({ kind: 'posted', posted });
+    setPhase({ kind: 'posted', posted, newSizes });
   };
 
   async function manualPreview(draft: PostTransactionInput) {
@@ -284,7 +331,7 @@ export function VoicePage() {
               showProfit={result.question === 'PROFIT'}
               onPosted={(posted) => {
                 setText('');
-                setPhase({ kind: 'planPosted', posted });
+                setPhase({ kind: 'planPosted', posted, newSizes });
               }}
               onCancel={reset}
             />
@@ -372,6 +419,7 @@ export function VoicePage() {
                 </li>
               ))}
             </ul>
+            <SaveSizes sizes={phase.newSizes} />
             {phase.posted.profit.lines.length > 0 && (
               <ProfitBlock
                 figures={phase.posted.profit}
@@ -410,6 +458,7 @@ export function VoicePage() {
             {phase.posted.replayed && (
               <div className="text-sm text-stone-600">{t('preview.replayed')}</div>
             )}
+            <SaveSizes sizes={phase.newSizes} />
             <div className="flex flex-wrap items-center gap-2 text-sm text-stone-700">
               <Badge tone={TXN_STYLE[phase.posted.transaction.type].tone}>
                 {t(`type.${phase.posted.transaction.type}`)}

@@ -120,6 +120,16 @@ export type Clarification = {
   message: string;
   options: { id: string; label: string }[];
   params?: Record<string, string>;
+  /** A plan-level question: answered at each of these places (several sales, every line of the same goods). */
+  appliesTo?: { operationIndex: number; lineIndex: number; party?: string | null }[];
+};
+
+/** A package size this command used that the product does not have yet. */
+export type NewPackageSize = {
+  item: { id: string; name: string; nameHi: string | null };
+  unit: { id: string; code: string };
+  factor: string;
+  baseUnit: string;
 };
 
 export type ResolutionWarning = {
@@ -274,6 +284,7 @@ export type VoiceResult = {
   answer?: VoiceAnswer;
   /** Set when the command had more steps than one plan can hold. */
   tooManySteps?: { steps: number; max: number };
+  newSizes?: NewPackageSize[];
 };
 
 export type TransactionSummary = {

@@ -86,7 +86,7 @@ describe('products and unit conversions', () => {
     expect(search.body.data.map((i: { name: string }) => i.name)).toEqual(['Masoor Dal']);
   });
 
-  it('adds a unit conversion but refuses to redefine one', async () => {
+  it('adds package sizes but never the same one twice', async () => {
     const item = seed.ids.items.chawal; // has katta and quintal, not bori
     const added = await owner
       .post(`/api/v1/items/${item}/units`)
@@ -94,9 +94,23 @@ describe('products and unit conversions', () => {
     expect(added.status).toBe(201);
     expect(added.body.data.units.map((u: { code: string }) => u.code)).toContain('bori');
 
-    const again = await owner
+    // A second bori size is a separate package (30 and 50 kg bori); 50 stays the default.
+    const second = await owner
       .post(`/api/v1/items/${item}/units`)
       .send({ unitId: seed.ids.units.bori, factor: '45' });
+    expect(second.status).toBe(201);
+    expect(
+      second.body.data.sizes
+        .filter((u: { code: string }) => u.code === 'bori')
+        .map((u: { factor: string; isDefault: boolean }) => [u.factor, u.isDefault]),
+    ).toEqual([
+      ['45', false],
+      ['50', true],
+    ]);
+
+    const again = await owner
+      .post(`/api/v1/items/${item}/units`)
+      .send({ unitId: seed.ids.units.bori, factor: '50' });
     expect(again.status).toBe(409);
 
     const bad = await owner

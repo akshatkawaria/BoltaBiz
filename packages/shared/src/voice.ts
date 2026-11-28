@@ -155,6 +155,12 @@ export const voiceAnswersSchema = z.object({
         quantity: quantitySchema.optional(),
         rate: amountSchema.optional(),
         rateUnitId: idSchema.optional(),
+        /** Base units (kg) in one package of this line: "ek bori chawal 50 kilo ki". */
+        unitSize: z
+          .string()
+          .trim()
+          .regex(/^\d{1,6}(\.\d{1,3})?$/, 'A package weight like 50 or 37.5')
+          .optional(),
         /** Where the rest goes when a godown split is short of the quantity. */
         remainderGodownId: idSchema.optional(),
         /** Godown per allocation, by allocation index. */
@@ -205,6 +211,8 @@ export const CLARIFICATION_FIELDS = [
   'paymentAmount',
   'allocation',
   'date',
+  /** The weight of one package ("ek bori chawal kitne kilo ki hai?"). */
+  'unitSize',
 ] as const;
 export type ClarificationField = (typeof CLARIFICATION_FIELDS)[number];
 

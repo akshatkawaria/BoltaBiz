@@ -24,26 +24,43 @@ export const godownDto = (g: Godown) => ({
 
 type ItemWithUnits = Item & { units: (ItemUnit & { unit: Unit })[] };
 
-export const itemDto = (item: ItemWithUnits) => ({
-  id: item.id,
-  name: item.name,
-  nameHi: item.nameHi,
-  category: item.category,
-  aliases: item.aliases,
-  isActive: item.isActive,
-  baseUnitId: item.baseUnitId,
-  /** 1 <unit> = factor × base unit, for THIS product. */
-  units: item.units
-    .map((u) => ({
-      unitId: u.unitId,
-      code: u.unit.code,
-      name: u.unit.name,
-      nameHi: u.unit.nameHi,
-      factor: dec(u.factor).toString(),
-      isBase: u.unitId === item.baseUnitId,
-    }))
-    .sort((a, b) => Number(b.isBase) - Number(a.isBase) || dec(a.factor).cmp(dec(b.factor))),
+const sizeDto = (item: ItemWithUnits, u: ItemWithUnits['units'][number]) => ({
+  id: u.id,
+  unitId: u.unitId,
+  code: u.unit.code,
+  name: u.unit.name,
+  nameHi: u.unit.nameHi,
+  factor: dec(u.factor).toString(),
+  isBase: u.unitId === item.baseUnitId,
+  isDefault: u.isDefault,
 });
+const byBaseThenSize = (a: { isBase: boolean; factor: string }, b: typeof a) =>
+  Number(b.isBase) - Number(a.isBase) || dec(a.factor).cmp(dec(b.factor));
+
+export const itemDto = (item: ItemWithUnits) => {
+  const active = item.units.filter((u) => u.isActive);
+  return {
+    id: item.id,
+    name: item.name,
+    nameHi: item.nameHi,
+    category: item.category,
+    aliases: item.aliases,
+    isActive: item.isActive,
+    baseUnitId: item.baseUnitId,
+    /**
+     * One entry per unit, with the size used when none is named (the default): 1 <unit> =
+     * factor × base unit, for THIS product.
+     */
+    units: [...new Set(active.map((u) => u.unitId))]
+      .map((unitId) => {
+        const of = active.filter((u) => u.unitId === unitId);
+        return sizeDto(item, of.find((u) => u.isDefault) ?? of[0]!);
+      })
+      .sort(byBaseThenSize),
+    /** Every active package size; a unit may have several (30 and 50 kg bori). */
+    sizes: active.map((u) => sizeDto(item, u)).sort(byBaseThenSize),
+  };
+};
 
 export function balanceDirection(balance: DecimalLike) {
   const b = dec(balance);

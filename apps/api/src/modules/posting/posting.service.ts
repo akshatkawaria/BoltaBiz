@@ -236,6 +236,7 @@ export async function writePosting(
         unitId: line.unitId,
         quantity: qtyString(line.quantity),
         quantityBase: qtyString(line.quantityBase),
+        unitFactor: line.unitFactor ? line.unitFactor.toString() : null,
         rate: line.rate ? moneyString(line.rate) : null,
         rateUnitId: line.rateUnitId,
         amount: moneyString(line.amount),

@@ -213,19 +213,26 @@ model Item {
 
 /// Product-specific conversion: 1 <unit> of this item = factor × item's base unit.
 /// Example: Chana bori = 40 kg, Cheeni bori = 50 kg, both quintal = 100 kg.
+/// A packaging configuration: one bori of Chawal holds `factor` kg. A product may have several
+/// sizes of the same unit (30 kg and 50 kg bori); at most one active size per unit is the default
+/// (partial unique index "item_units_one_default" in the migration).
 model ItemUnit {
+  id         String   @id @default(cuid())
   businessId String
   itemId     String
   unitId     String
   factor     Decimal  @db.Decimal(14, 6)
+  isDefault  Boolean  @default(true)
+  isActive   Boolean  @default(true)
   createdAt  DateTime @default(now())
 
   business Business @relation(fields: [businessId], references: [id], onDelete: Restrict)
   item     Item     @relation(fields: [businessId, itemId], references: [businessId, id], onDelete: Restrict)
   unit     Unit     @relation(fields: [businessId, unitId], references: [businessId, id], onDelete: Restrict)
 
-  @@id([itemId, unitId])
+  @@unique([itemId, unitId, factor])
   @@index([businessId])
+  @@index([itemId, unitId])
   @@map("item_units")
 }
 
@@ -333,6 +340,9 @@ model TransactionLine {
   unitId        String
   quantity      Decimal  @db.Decimal(14, 3)
   quantityBase  Decimal  @db.Decimal(14, 3)
+  /// Base units in one `unitId` on this line (50 for a 50 kg bori); null on lines posted before
+  /// sizes were recorded, where it is quantityBase / quantity.
+  unitFactor    Decimal? @db.Decimal(14, 6)
   /// Price per `rateUnitId` (e.g. ₹2100 per bori, or ₹42 per kg).
   rate          Decimal? @db.Decimal(14, 2)
   rateUnitId    String?

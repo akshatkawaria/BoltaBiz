@@ -87,6 +87,12 @@ export const transactionDetailDto = (t: Detail) => ({
     unit: l.unit,
     quantity: qty(l.quantity),
     quantityBase: qty(l.quantityBase),
+    /** Base units per package on this line (e.g. 50 kg per bori); older lines derive it. */
+    unitFactor: dec(
+      l.unitFactor ?? (dec(l.quantity).isZero() ? 1 : dec(l.quantityBase).div(dec(l.quantity))),
+    )
+      .toDecimalPlaces(6)
+      .toString(),
     rate: l.rate === null ? null : money(l.rate),
     rateUnit: l.rateUnit,
     amount: money(l.amount),

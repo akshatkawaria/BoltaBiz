@@ -28,13 +28,21 @@ import {
   type MatchResult,
 } from '../../domain/matching.js';
 import { buildPostingPlan, type PostingCatalog } from '../../domain/posting.js';
-import { buildItemUnitFactors } from '../../domain/units.js';
+import { activeSizes, buildItemUnitFactors } from '../../domain/units.js';
 import type { PartyType } from '../../generated/prisma/client.js';
 import { IST_OFFSET_MS } from '../../lib/http.js';
 
 /** Everything the resolver may match against, loaded for ONE business. */
 export type CatalogSnapshot = {
-  units: { id: string; code: string; name: string; nameHi: string | null; aliases: string[] }[];
+  units: {
+    id: string;
+    code: string;
+    name: string;
+    nameHi: string | null;
+    aliases: string[];
+    /** COUNT units are packages (bori, katta, packet) whose weight depends on the product. */
+    kind?: 'MASS' | 'COUNT' | 'VOLUME';
+  }[];
   items: {
     id: string;
     name: string;
@@ -42,7 +50,8 @@ export type CatalogSnapshot = {
     aliases: string[];
     isActive: boolean;
     baseUnitId: string;
-    units: { unitId: string; factor: string }[];
+    /** Packaging sizes; a unit may have several (30 and 50 kg bori), one the default. */
+    units: { unitId: string; factor: string; isDefault?: boolean; isActive?: boolean }[];
   }[];
   godowns: { id: string; code: string; name: string; nameHi: string | null; isActive: boolean }[];
   parties: { id: string; name: string; type: PartyType; aliases: string[] }[];
@@ -65,6 +74,12 @@ export type Clarification = {
   options: Option[];
   /** Values for a localized message in the UI. */
   params?: Record<string, string>;
+  /**
+   * A plan-level question answers several places at once (one package weight for every line of
+   * the same goods; one source godown for several sales). The answer is given at
+   * operationIndex/lineIndex for each entry.
+   */
+  appliesTo?: { operationIndex: number; lineIndex: number; party?: string | null }[];
 };
 
 export type ResolutionWarning = {
@@ -138,6 +153,8 @@ export type NewPartyDraft = { ref: string; name: string; type: PartyType; aliase
 export type PlanResolution = {
   operations: (Resolution & { index: number; intent: AiOperation['intent'] })[];
   newParties: NewPartyDraft[];
+  /** Package sizes used in this command that the product does not have yet (owner may save). */
+  newSizes: { itemId: string; unitId: string; factor: string }[];
   question: AiPlan['question'];
   /** All operations' questions, each tagged with its operationIndex. */
   clarifications: Clarification[];
@@ -176,6 +193,12 @@ export class PlanState {
   readonly rateUnits = new Map<string, string>();
   /** Products named so far in this command, in order. */
   readonly items: string[] = [];
+  /** itemId:unitId → the one package-weight question asked for those goods in this command. */
+  readonly sizeQuestions = new Map<string, Clarification>();
+  /** Sale lines whose source godown was not said, gathered into one question for the plan. */
+  readonly saleSources: { operationIndex: number; lineIndex: number; party: string | null }[] = [];
+  /** Package sizes used that are not set up for the product: offered to save after posting. */
+  readonly newSizes = new Map<string, { itemId: string; unitId: string; factor: string }>();
 
   /** Adds (or reuses) a proposed party; a name used as both customer and supplier is BOTH. */
   proposeParty(name: string, type: PartyType, alias: string | null): NewPartyDraft {
@@ -205,7 +228,9 @@ export function resolveExtraction(
   plan: PlanState = new PlanState(),
 ): Resolution {
   const r = new Resolver(snapshot, answers, context, plan, 0);
-  return resolveOperation(r, extraction);
+  const res = resolveOperation(r, extraction);
+  askSaleSources(plan, [{ ...res, index: 0, intent: extraction.intent }], snapshot);
+  return res;
 }
 
 /** Entries may be dated up to this many days back ("kal becha tha"); never in the future. */
@@ -289,6 +314,7 @@ export function resolvePlan(
     );
     return { ...resolveOperation(r, op), index, intent: op.intent };
   });
+  askSaleSources(state, operations, snapshot);
   const clarifications = operations.flatMap((o) =>
     'clarifications' in o ? o.clarifications.map((c) => ({ ...c, operationIndex: o.index })) : [],
   );
@@ -318,10 +344,57 @@ export function resolvePlan(
   return {
     operations,
     newParties: state.newParties.filter((p) => used.has(`${NEW_PARTY_REF_PREFIX}${p.ref}`)),
+    newSizes: [...state.newSizes.values()],
     question: plan.question,
     clarifications,
     warnings,
   };
+}
+
+/**
+ * Sales whose source godown was not said. One sale: the usual "which godown?" per line. Several
+ * sales: ONE question for all of them ("Advik aur Akshat ki sales ek hi godown se hongi ya
+ * alag-alag?"), answered per sale at each `appliesTo` entry. Never guessed, even when the same
+ * command bought the goods into a godown.
+ */
+function askSaleSources(
+  state: PlanState,
+  operations: PlanResolution['operations'],
+  snapshot: CatalogSnapshot,
+) {
+  const missing = state.saleSources;
+  if (missing.length === 0) return;
+  const godowns = snapshot.godowns.filter((g) => g.isActive);
+  const options = godowns.map((g) => ({ id: g.id, label: `${g.code} · ${g.name}` }));
+  const askIn = (operationIndex: number, c: Clarification) => {
+    const o = operations[operationIndex];
+    if (o && 'clarifications' in o) o.clarifications.push(c);
+  };
+  const sales = new Set(missing.map((m) => m.operationIndex));
+  if (sales.size === 1) {
+    for (const m of missing)
+      askIn(m.operationIndex, {
+        field: 'godown',
+        reason: 'MISSING',
+        lineIndex: m.lineIndex,
+        mention: null,
+        message: 'Which godown?',
+        options,
+      });
+    return;
+  }
+  const first = missing[0]!;
+  const parties = [...sales].map((i) => missing.find((m) => m.operationIndex === i)!.party ?? '');
+  askIn(first.operationIndex, {
+    field: 'godown',
+    reason: 'MISSING',
+    lineIndex: first.lineIndex,
+    mention: null,
+    message: `Will the sales to ${parties.filter(Boolean).join(' and ') || 'these customers'} go from one godown or different godowns? Which godown(s)?`,
+    options,
+    params: { parties: parties.join('|'), count: String(sales.size) },
+    appliesTo: missing.map((m) => ({ ...m })),
+  });
 }
 
 /** A spoken number only if it is more than zero: "0 bori" or "₹0" is not an answer. */
@@ -719,14 +792,18 @@ class Resolver {
   }
 
   private itemUnitOptions(item: Item, first?: string): Option[] {
-    const options = item.units.map((iu) => ({ id: iu.unitId, label: this.unitCode(iu.unitId) }));
+    const unitIds = [
+      ...new Set(item.units.filter((u) => u.isActive !== false).map((u) => u.unitId)),
+    ];
+    const options = unitIds.map((id) => ({ id, label: this.unitCode(id) }));
     if (first && !options.some((o) => o.id === first))
       options.unshift({ id: first, label: this.unitCode(first) });
     return options.sort((a, b) => (a.id === first ? -1 : b.id === first ? 1 : 0));
   }
 
+  /** The default (or only) set-up size of a unit for this product. */
   private factor(item: Item, unitId: string): Dec | null {
-    const f = item.units.find((u) => u.unitId === unitId)?.factor;
+    const f = activeSizes(item.units, unitId)[0]?.factor;
     return f ? dec(f) : null;
   }
 
@@ -777,11 +854,16 @@ class Resolver {
     const quantity = dec(quantityText);
     const unitCode = this.unitCode(unitId);
     const bagKey = `${item.id}:${unitId}`;
-    const configured = unitId === item.baseUnitId ? dec(1) : this.factor(item, unitId);
+    const isBase = unitId === item.baseUnitId;
+    // Set-up sizes of this package for this product, default first (none for the base unit).
+    const sizes = isBase ? [] : activeSizes(item.units, unitId).map((u) => dec(u.factor));
+    const configured = isBase ? dec(1) : (sizes[0] ?? null);
 
+    // The size of one package: said for this line ("is baar 40 kilo ki bori"), answered, or
+    // already established for the same goods earlier in this command.
     let size: Dec | null = null;
-    let stated = false;
-    if (!ans.unitId && line.unitSize?.quantity && line.unitSize.unit) {
+    let source: 'stated' | 'answered' | 'shared' | null = null;
+    if (!isBase && !ans.unitId && line.unitSize?.quantity && line.unitSize.unit) {
       const sizeUnit = this.unitByMention(line.unitSize.unit);
       const sizeFactor = sizeUnit
         ? sizeUnit.id === item.baseUnitId
@@ -790,13 +872,21 @@ class Resolver {
         : null;
       if (sizeFactor) {
         size = dec(line.unitSize.quantity).times(sizeFactor);
-        stated = true;
+        source = 'stated';
       }
     }
-    if (!size && !ans.unitId) size = this.plan.bagSizes.get(bagKey) ?? null;
-    if (size && unitId === item.baseUnitId) size = null;
+    if (!isBase && !size && positive(ans.unitSize)) {
+      size = dec(ans.unitSize!);
+      source = 'answered';
+    }
+    if (!isBase && !size && !ans.unitId) {
+      size = this.plan.bagSizes.get(bagKey) ?? null;
+      if (size) source = 'shared';
+    }
 
-    if (size && !(configured && configured.eq(size))) {
+    if (size) {
+      // Later lines about the same goods use the same size unless they name their own.
+      if (source !== 'shared') this.plan.bagSizes.set(bagKey, size);
       const base = quantity.times(size);
       if (!roundQty(base).eq(base) || !roundQty(size).eq(size)) {
         this.ask({
@@ -807,9 +897,13 @@ class Resolver {
         });
         return null;
       }
-      if (stated) this.plan.bagSizes.set(bagKey, size);
+      if (sizes.length === 0)
+        this.plan.newSizes.set(bagKey, { itemId: item.id, unitId, factor: size.toString() });
+      if (configured && configured.eq(size)) return { quantity, unitId, unitSize: null };
+      // A set-up size other than the default (the 30 kg bori, not the usual 50) needs no warning.
+      if (sizes.some((s) => s.eq(size))) return { quantity, unitId, unitSize: size };
       this.warnings.push({
-        code: stated ? 'UNIT_SIZE_APPLIED' : 'UNIT_SIZE_REUSED',
+        code: source === 'shared' ? 'UNIT_SIZE_REUSED' : 'UNIT_SIZE_APPLIED',
         lineIndex: i,
         params: {
           quantity: quantityText,
@@ -825,18 +919,64 @@ class Resolver {
       return { quantity, unitId, unitSize: size };
     }
 
-    if (!configured) {
-      this.ask({
-        field: 'unit',
-        reason: 'NOT_CONFIGURED',
-        lineIndex: i,
-        mention: line.unit,
-        message: `"${line.unit ?? 'unit'}" is not set up for ${item.name}`,
-        options: this.itemUnitOptions(item),
-      });
+    if (sizes.length === 1 || isBase) return { quantity, unitId, unitSize: null };
+
+    // A package (bori, katta, packet) whose weight is not known for this product, or that has
+    // several set-up sizes: ask once for these goods, however many steps mention them.
+    const isPackage = this.units.find((u) => u.id === unitId)?.kind !== 'MASS';
+    if (sizes.length > 1 || isPackage) {
+      const asked = this.plan.sizeQuestions.get(bagKey);
+      if (asked) {
+        asked.appliesTo!.push({ operationIndex: this.operationIndex, lineIndex: i });
+        return null;
+      }
+      const baseCode = this.unitCode(item.baseUnitId);
+      const params = {
+        unit: unitCode,
+        item: item.name,
+        itemHi: item.nameHi ?? item.name,
+        base: baseCode,
+        sizes: sizes.map((s) => s.toString()).join(', '),
+      };
+      const question: Clarification =
+        sizes.length > 1
+          ? {
+              field: 'unitSize',
+              reason: 'AMBIGUOUS',
+              lineIndex: i,
+              mention: line.unit,
+              message: `Which ${unitCode} of ${item.name}: ${params.sizes} ${baseCode}?`,
+              options: sizes.map((s) => ({
+                id: s.toString(),
+                label: `${s.toString()} ${baseCode}`,
+              })),
+              params,
+              appliesTo: [{ operationIndex: this.operationIndex, lineIndex: i }],
+            }
+          : {
+              field: 'unitSize',
+              reason: 'MISSING',
+              lineIndex: i,
+              mention: line.unit,
+              message: `How many ${baseCode} in one ${unitCode} of ${item.name}?`,
+              options: [],
+              params,
+              appliesTo: [{ operationIndex: this.operationIndex, lineIndex: i }],
+            };
+      this.clarifications.push(question);
+      this.plan.sizeQuestions.set(bagKey, question);
       return null;
     }
-    return { quantity, unitId, unitSize: null };
+
+    this.ask({
+      field: 'unit',
+      reason: 'NOT_CONFIGURED',
+      lineIndex: i,
+      mention: line.unit,
+      message: `"${line.unit ?? 'unit'}" is not set up for ${item.name}`,
+      options: this.itemUnitOptions(item),
+    });
+    return null;
   }
 
   /**
@@ -962,9 +1102,21 @@ class Resolver {
     i: number,
     fallback: string | null,
     quantity: Dec | null,
+    type?: 'SALE' | 'PURCHASE',
+    x?: AiOperation,
   ): { godownId: string; quantity: Dec | null }[] | null {
     const ans = this.lineAnswer(i);
     const splits = line.allocations ?? [];
+    if (splits.length === 0 && type === 'SALE' && !line.godown && !fallback && !ans.godownId) {
+      // Where a sale's goods come from is asked once for the whole command (see resolvePlan):
+      // stock bought into a godown in the same command does not mean it is sold from there.
+      this.plan.saleSources.push({
+        operationIndex: this.operationIndex,
+        lineIndex: i,
+        party: x?.party ?? null,
+      });
+      return null;
+    }
     if (splits.length === 0) {
       const godown = this.godown(line.godown ?? fallback, 'godown', ans.godownId, i);
       return godown ? [{ godownId: godown.id, quantity: null }] : null;
@@ -1095,11 +1247,11 @@ class Resolver {
       const item = this.item(line, i);
       const quantityHint = this.lineAnswer(i).quantity ?? line.quantity;
       if (!item) {
-        this.destinations(line, i, fallback, quantityHint ? dec(quantityHint) : null);
+        this.destinations(line, i, fallback, quantityHint ? dec(quantityHint) : null, type, x);
         return [null];
       }
       const qu = this.quantityAndUnit(item, line, i);
-      const where = this.destinations(line, i, fallback, qu?.quantity ?? null);
+      const where = this.destinations(line, i, fallback, qu?.quantity ?? null, type, x);
       if (!qu) return [null];
       const statedAmount =
         positive(line.amount) ?? (x.lines.length === 1 ? positive(x.totalAmount) : null);

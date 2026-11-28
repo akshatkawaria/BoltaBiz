@@ -407,7 +407,8 @@ describe('voice counts through the existing Gemini pipeline (fixture extractor)'
         .post('/api/v1/voice/interpret')
         .send({ text: 'chana 5 katta', context: { godownId: s.ids.godowns.G1 } })
     ).body.data;
-    expect(wrong.clarifications[0]).toMatchObject({ field: 'unit', reason: 'NOT_CONFIGURED' });
+    // A package not set up for chana: its weight is asked, never another unit guessed.
+    expect(wrong.clarifications[0]).toMatchObject({ field: 'unitSize', reason: 'MISSING' });
   });
 
   it('a spoken godown wins over the screen default', async () => {

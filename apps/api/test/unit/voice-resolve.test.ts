@@ -137,7 +137,7 @@ describe('matching', () => {
 describe('resolver: never invents', () => {
   it('asks for a missing rate, godown and party instead of guessing', () => {
     const r = resolveExtraction(extraction({ lines: [line({ godown: null })] }), snapshot);
-    expect(fields(r)).toEqual(['godown:MISSING', 'rate:MISSING', 'party:MISSING']);
+    expect(fields(r)).toEqual(['rate:MISSING', 'party:MISSING', 'godown:MISSING']);
   });
 
   it('asks for quantity and unit when not said', () => {
@@ -183,10 +183,38 @@ describe('resolver: never invents', () => {
     expect(sale.kind === 'TRANSACTION' && sale.draft.partyId).toBe('sharmaKirana');
   });
 
-  it('rejects a unit not configured for the product', () => {
+  it('asks the weight of a package not set up for the product, never another unit', () => {
     const r = resolveExtraction(
       extraction({ party: 'Gupta Traders', lines: [line({ unit: 'katta', rate: '1' })] }),
       snapshot,
+    );
+    expect(fields(r)).toEqual(['unitSize:MISSING']);
+    const answered = resolveExtraction(
+      extraction({ party: 'Gupta Traders', lines: [line({ unit: 'katta', rate: '1' })] }),
+      snapshot,
+      { lines: [{ unitSize: '30' }] },
+    );
+    expect(fields(answered)).toEqual([]);
+    expect(answered.kind === 'TRANSACTION' && answered.draft.lines).toMatchObject([
+      { unitId: 'katta', unitSize: '30' },
+    ]);
+  });
+
+  it('rejects a weight unit not configured for the product', () => {
+    const massOnly: typeof snapshot = {
+      ...snapshot,
+      units: snapshot.units.map((u) => ({
+        ...u,
+        kind: u.id === 'kg' || u.id === 'qtl' ? ('MASS' as const) : ('COUNT' as const),
+      })),
+      items: snapshot.items.map((i) => ({
+        ...i,
+        units: i.units.filter((u) => u.unitId !== 'qtl'),
+      })),
+    };
+    const r = resolveExtraction(
+      extraction({ party: 'Gupta Traders', lines: [line({ unit: 'quintal', rate: '1' })] }),
+      massOnly,
     );
     expect(fields(r)).toEqual(['unit:NOT_CONFIGURED']);
   });

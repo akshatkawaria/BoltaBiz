@@ -62,6 +62,16 @@ export function catalogRouter(db: Db): Router {
     const item = await catalog.addItemUnit(db, biz(res), idParam(req.params.id), req.body);
     res.status(201).json({ data: itemDto(item) });
   });
+  router.patch('/items/:id/units/:sizeId', ownerOnly, async (req, res) => {
+    const item = await catalog.updateItemUnit(
+      db,
+      biz(res),
+      idParam(req.params.id),
+      idParam(req.params.sizeId),
+      req.body,
+    );
+    res.json({ data: itemDto(item) });
+  });
   router.delete('/items/:id', ownerOnly, async (req, res) => {
     await catalog.deleteItem(db, biz(res), idParam(req.params.id));
     res.status(204).end();

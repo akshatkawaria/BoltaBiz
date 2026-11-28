@@ -27,6 +27,15 @@ type ItemRow = {
   isActive: boolean;
   baseUnitId: string;
   units: { unitId: string; code: string; factor: string; isBase: boolean }[];
+  /** Active packaging sizes; a unit may have several (30 and 50 kg bori), one the default. */
+  sizes: {
+    id: string;
+    unitId: string;
+    code: string;
+    factor: string;
+    isBase: boolean;
+    isDefault: boolean;
+  }[];
 };
 
 const input =
@@ -299,18 +308,7 @@ function Products() {
                 )}
                 {!it.isActive && <Badge tone="stone">{t('setup.inactive')}</Badge>}
               </div>
-              <div className="mt-1 flex flex-wrap gap-1.5">
-                {it.units
-                  .filter((u) => !u.isBase)
-                  .map((u) => (
-                    <span
-                      key={u.unitId}
-                      className="rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-semibold text-sky-700"
-                    >
-                      1 {u.code} = {u.factor} {it.units.find((x) => x.isBase)?.code}
-                    </span>
-                  ))}
-              </div>
+              <PackageSizes item={it} isOwner={isOwner} onChanged={data.reload} />
               {it.aliases.length > 0 && (
                 <div className="mt-1 text-xs text-stone-500">{it.aliases.join(' · ')}</div>
               )}
@@ -335,9 +333,75 @@ function Products() {
   );
 }
 
+/**
+ * A product's package sizes ("1 bori = 50 kg"). With several sizes of one unit, the default is
+ * marked; the owner can make another the default or retire one (old entries keep their size).
+ */
+function PackageSizes({
+  item,
+  isOwner,
+  onChanged,
+}: {
+  item: ItemRow;
+  isOwner: boolean;
+  onChanged: () => void;
+}) {
+  const { t } = useI18n();
+  const [error, setError] = useState<unknown>(null);
+  const base = item.units.find((x) => x.isBase)?.code ?? '';
+  const sizes = item.sizes.filter((u) => !u.isBase);
+  const several = (unitId: string) => sizes.filter((u) => u.unitId === unitId).length > 1;
+  const change = (id: string, body: object) => {
+    setError(null);
+    api('PATCH', `/items/${item.id}/units/${id}`, { body }).then(onChanged).catch(setError);
+  };
+  return (
+    <>
+      <ul className="mt-1 flex flex-wrap gap-1.5" aria-label={t('setup.sizes')}>
+        {sizes.map((u) => (
+          <li
+            key={u.id}
+            className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-semibold text-sky-700"
+          >
+            1 {u.code} = {u.factor} {base}
+            {several(u.unitId) && u.isDefault && (
+              <span className="rounded-full bg-white px-1.5 text-[10px] text-sky-800">
+                {t('setup.defaultSize')}
+              </span>
+            )}
+            {isOwner && several(u.unitId) && !u.isDefault && (
+              <button
+                type="button"
+                onClick={() => change(u.id, { isDefault: true })}
+                className="rounded-full px-1 text-[10px] underline"
+              >
+                {t('setup.makeDefault')}
+              </button>
+            )}
+            {isOwner && (
+              <button
+                type="button"
+                onClick={() => change(u.id, { isActive: false })}
+                aria-label={t('setup.retireSize', { unit: u.code, size: u.factor, base })}
+                title={t('setup.retireSize', { unit: u.code, size: u.factor, base })}
+                className="rounded-full p-0.5 text-sky-500 hover:bg-white hover:text-red-700"
+              >
+                <Icon name="x" size={12} />
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {error !== null && <ErrorBanner error={error} />}
+    </>
+  );
+}
+
 function AddUnit({ item, units, onAdded }: { item: ItemRow; units: Unit[]; onAdded: () => void }) {
   const { t } = useI18n();
-  const missing = units.filter((u) => !item.units.some((x) => x.unitId === u.id));
+  // Any unit but the base one: a bori may get a second size (30 kg beside 50 kg).
+  const missing = units.filter((u) => u.id !== item.baseUnitId);
+  const [makeDefault, setMakeDefault] = useState(false);
   const [open, setOpen] = useState(false);
   const [unitId, setUnitId] = useState(missing[0]?.id ?? '');
   const [factor, setFactor] = useState('');
@@ -360,7 +424,11 @@ function AddUnit({ item, units, onAdded }: { item: ItemRow; units: Unit[]; onAdd
       onSubmit={(e) => {
         e.preventDefault();
         setError(null);
-        post(`/items/${item.id}/units`, { unitId, factor: factor.trim() })
+        post(`/items/${item.id}/units`, {
+          unitId,
+          factor: factor.trim(),
+          ...(makeDefault && { makeDefault: true }),
+        })
           .then(() => {
             setOpen(false);
             onAdded();
@@ -386,6 +454,16 @@ function AddUnit({ item, units, onAdded }: { item: ItemRow; units: Unit[]; onAdd
           required
         />
       </Field>
+      {item.units.some((x) => x.unitId === unitId) && (
+        <label className="flex items-center gap-1.5 text-xs text-stone-600">
+          <input
+            type="checkbox"
+            checked={makeDefault}
+            onChange={(e) => setMakeDefault(e.target.checked)}
+          />
+          {t('setup.makeDefault')}
+        </label>
+      )}
       <Button type="submit" variant="secondary" disabled={!factor.trim()}>
         {t('setup.save')}
       </Button>

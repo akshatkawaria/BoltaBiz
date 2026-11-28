@@ -56,6 +56,7 @@ type Question = {
   lineIndex?: number;
   allocationIndex?: number;
   options: { id: string; label: string }[];
+  appliesTo?: { operationIndex: number; lineIndex: number }[];
 };
 
 // Same answering policy as the live QA runner.
@@ -122,6 +123,10 @@ function answerFor(q: Question, overrides: Record<string, string | null>) {
       return pick(q, want) ? line({ unitId: pick(q, want) }) : undefined;
     case 'quantity':
       return line({ quantity: want });
+    case 'unitSize':
+      return q.options.length
+        ? pick(q, want) && line({ unitSize: pick(q, want) })
+        : line({ unitSize: want });
     default:
       return undefined;
   }
@@ -134,31 +139,36 @@ function nextAnswers(
   const ops = structuredClone(prev.operations) as Record<string, unknown>[];
   let any = false;
   for (const q of questions) {
-    const a = answerFor(q, overrides) as
-      (Record<string, unknown> & { line?: Record<string, unknown> }) | undefined;
-    if (!a) continue;
-    any = true;
-    const i = q.operationIndex ?? 0;
-    while (ops.length <= i) ops.push({});
-    const { line, ...rest } = a;
-    Object.assign(ops[i]!, rest);
-    if (line) {
-      const li = q.lineIndex ?? 0;
-      const lines = ((ops[i]!.lines as Record<string, unknown>[] | undefined) ??= []);
-      while (lines.length <= li) lines.push({});
-      const before = lines[li]!;
-      const allocations = line.allocations as { godownId?: string }[] | undefined;
-      lines[li] = {
-        ...before,
-        ...line,
-        ...(allocations && {
-          allocations: allocations.map((x, j) => ({
-            ...((before.allocations as object[] | undefined)?.[j] ?? {}),
-            ...x,
-          })),
-        }),
-      };
-      ops[i]!.lines = lines;
+    // A plan-level question is answered at every place it applies to (per-step overrides
+    // such as "1:godown" still apply to their own step).
+    const targets = q.appliesTo ?? [
+      { operationIndex: q.operationIndex ?? 0, lineIndex: q.lineIndex ?? 0 },
+    ];
+    for (const { operationIndex: i, lineIndex: li } of targets) {
+      const a = answerFor({ ...q, operationIndex: i }, overrides) as
+        (Record<string, unknown> & { line?: Record<string, unknown> }) | undefined;
+      if (!a) continue;
+      any = true;
+      while (ops.length <= i) ops.push({});
+      const { line, ...rest } = a;
+      Object.assign(ops[i]!, rest);
+      if (line) {
+        const lines = ((ops[i]!.lines as Record<string, unknown>[] | undefined) ??= []);
+        while (lines.length <= li) lines.push({});
+        const before = lines[li]!;
+        const allocations = line.allocations as { godownId?: string }[] | undefined;
+        lines[li] = {
+          ...before,
+          ...line,
+          ...(allocations && {
+            allocations: allocations.map((x, j) => ({
+              ...((before.allocations as object[] | undefined)?.[j] ?? {}),
+              ...x,
+            })),
+          }),
+        };
+        ops[i]!.lines = lines;
+      }
     }
   }
   return any ? { operations: ops } : null;

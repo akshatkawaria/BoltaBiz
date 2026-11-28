@@ -6,8 +6,10 @@ import {
   createUnitSchema,
   updateGodownSchema,
   updateItemSchema,
+  updateItemUnitSchema,
   updatePartySchema,
 } from '@boltabiz/shared';
+import { dec } from '../../domain/decimal.js';
 import { normalizeAlias, normalizeAliases } from '../../domain/text.js';
 import type { Godown, Item, Party, Unit } from '../../generated/prisma/client.js';
 import { AppError } from '../../lib/errors.js';
@@ -236,24 +238,104 @@ export async function updateItem(db: Db, businessId: string, id: string, raw: un
 }
 
 /**
- * Adds a product-specific unit conversion. Existing conversions cannot be changed or removed:
- * posted lines store both the entered quantity and its base equivalent, but future entries
- * must keep meaning the same thing.
+ * Adds a packaging size to a product. Existing sizes are never changed: posted lines store the
+ * size they used, and a size can only be retired (inactive) or made the default. Adding a size
+ * that was retired brings it back.
  */
 export async function addItemUnit(db: Db, businessId: string, itemId: string, raw: unknown) {
   const input = parseInput(addItemUnitSchema, raw);
-  await getItem(db, businessId, itemId);
+  const item = await getItem(db, businessId, itemId);
   const unit = await db.unit.findUnique({
     where: { businessId_id: { businessId, id: input.unitId } },
   });
   if (!unit) throw new AppError('VALIDATION_ERROR', 'Unit does not exist in this business');
-  try {
-    await db.itemUnit.create({
-      data: { businessId, itemId, unitId: input.unitId, factor: input.factor },
+  if (unit.id === item.baseUnitId)
+    throw new AppError('VALIDATION_ERROR', `"${unit.code}" is the base unit; its size is always 1`);
+  await db.$transaction(async (tx) => {
+    const sizes = await tx.itemUnit.findMany({
+      where: { businessId, itemId, unitId: unit.id },
     });
-  } catch (error) {
-    conflict(error, `"${unit.code}" is already configured for this item`);
-  }
+    const same = sizes.find((s) => dec(s.factor).eq(dec(input.factor)));
+    if (same?.isActive) throw new AppError('CONFLICT', `This ${unit.code} size is already set up`);
+    const hasDefault = sizes.some((s) => s.isActive && s.isDefault && s.id !== same?.id);
+    const makeDefault = input.makeDefault === true || !hasDefault;
+    if (makeDefault) {
+      await tx.itemUnit.updateMany({
+        where: { businessId, itemId, unitId: unit.id, isDefault: true },
+        data: { isDefault: false },
+      });
+    }
+    if (same) {
+      await tx.itemUnit.update({
+        where: { id: same.id },
+        data: { isActive: true, isDefault: makeDefault },
+      });
+    } else {
+      try {
+        await tx.itemUnit.create({
+          data: {
+            businessId,
+            itemId,
+            unitId: unit.id,
+            factor: input.factor,
+            isDefault: makeDefault,
+          },
+        });
+      } catch (error) {
+        conflict(error, `This ${unit.code} size is already set up`);
+      }
+    }
+  });
+  return getItem(db, businessId, itemId);
+}
+
+/** Makes a size the default of its unit, or retires/restores it. The base unit cannot change. */
+export async function updateItemUnit(
+  db: Db,
+  businessId: string,
+  itemId: string,
+  sizeId: string,
+  raw: unknown,
+) {
+  const input = parseInput(updateItemUnitSchema, raw);
+  const item = await getItem(db, businessId, itemId);
+  await db.$transaction(async (tx) => {
+    const size = await tx.itemUnit.findFirst({ where: { id: sizeId, businessId, itemId } });
+    if (!size) notFound('Packaging size');
+    if (size.unitId === item.baseUnitId)
+      throw new AppError('VALIDATION_ERROR', 'The base unit cannot be changed');
+    const siblings = { businessId, itemId, unitId: size.unitId, id: { not: size.id } };
+    if (input.isActive === false) {
+      await tx.itemUnit.update({
+        where: { id: size.id },
+        data: { isActive: false, isDefault: false },
+      });
+      // Another active size of the unit takes over as default.
+      if (size.isDefault) {
+        const next = await tx.itemUnit.findFirst({
+          where: { ...siblings, isActive: true },
+          orderBy: { createdAt: 'asc' },
+        });
+        if (next) await tx.itemUnit.update({ where: { id: next.id }, data: { isDefault: true } });
+      }
+      return;
+    }
+    if (input.isDefault || input.isActive) {
+      const defaultTaken = await tx.itemUnit.count({
+        where: { ...siblings, isActive: true, isDefault: true },
+      });
+      const makeDefault = input.isDefault === true || defaultTaken === 0;
+      if (makeDefault)
+        await tx.itemUnit.updateMany({
+          where: { ...siblings, isDefault: true },
+          data: { isDefault: false },
+        });
+      await tx.itemUnit.update({
+        where: { id: size.id },
+        data: { isActive: true, ...(makeDefault && { isDefault: true }) },
+      });
+    }
+  });
   return getItem(db, businessId, itemId);
 }
 

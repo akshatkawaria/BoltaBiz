@@ -7391,11 +7391,11 @@
       "unclear": []
     },
     "answers": {
-      "unit": "katta"
+      "unitSize": "25"
     },
     "snapshot": {
       "status": "READY",
-      "firstAsks": ["0:unit:NOT_CONFIGURED"],
+      "firstAsks": ["0:unitSize:MISSING"],
       "canPost": true,
       "newParties": [],
       "ops": [
@@ -7407,7 +7407,7 @@
           "paid": "0.00",
           "credit": "0.00",
           "mode": null,
-          "lines": [["G2>G1", "Basmati Chawal", "4.000", "katta", "100.000", null, null, "0.00"]]
+          "lines": [["G2>G1", "Basmati Chawal", "4.000", "bori", "100.000", null, null, "0.00"]]
         }
       ],
       "count": null,
@@ -9236,7 +9236,7 @@
     },
     "snapshot": {
       "status": "READY",
-      "firstAsks": ["0:godown:MISSING", "1:godown:MISSING"],
+      "firstAsks": ["0:godown:MISSING"],
       "canPost": true,
       "newParties": [],
       "ops": [

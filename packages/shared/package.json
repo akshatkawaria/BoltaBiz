@@ -13,6 +13,11 @@
       "source": "./src/constants.ts",
       "types": "./dist/constants.d.ts",
       "default": "./dist/constants.js"
+    },
+    "./answers": {
+      "source": "./src/answers.ts",
+      "types": "./dist/answers.d.ts",
+      "default": "./dist/answers.js"
     }
   },
   "scripts": {
