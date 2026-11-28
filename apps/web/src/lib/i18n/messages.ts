@@ -364,6 +364,13 @@ export const hi = {
   'history.title': 'लेन-देन',
   'history.empty': 'कोई लेन-देन नहीं मिला',
   'history.voided': 'रद्द',
+  'history.void': 'एंट्री रद्द करें',
+  'history.voidEntry': 'वाउचर {no} रद्द करें',
+  'history.voidReason': 'वाउचर {no} क्यों रद्द कर रहे हैं?',
+  'history.voidReasonPlaceholder': 'जैसे: गलत पार्टी, दोबारा दर्ज हुआ',
+  'history.voidHint': 'एंट्री मिटती नहीं — उलटी एंट्री जुड़ती है, जिससे स्टॉक और उधार पहले जैसे हो जाते हैं।',
+  'history.voidConfirm': 'हाँ, रद्द करें',
+  'history.keep': 'रहने दें',
   'history.voucher': 'वाउचर {no}',
 
   'udhaar.title': 'उधार और बकाया',
@@ -757,6 +764,14 @@ export const en: Messages = {
   'history.title': 'Transactions',
   'history.empty': 'No transactions found',
   'history.voided': 'Void',
+  'history.void': 'Void entry',
+  'history.voidEntry': 'Void voucher {no}',
+  'history.voidReason': 'Why are you voiding voucher {no}?',
+  'history.voidReasonPlaceholder': 'e.g. wrong party, entered twice',
+  'history.voidHint':
+    'Nothing is deleted — a reversal is added, so stock and udhaar go back to how they were.',
+  'history.voidConfirm': 'Yes, void it',
+  'history.keep': 'Keep it',
   'history.voucher': 'Voucher {no}',
 
   'udhaar.title': 'Udhaar and balances',

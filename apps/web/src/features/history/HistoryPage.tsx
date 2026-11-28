@@ -13,6 +13,7 @@ import {
 } from '../../components/ui';
 import { useI18n } from '../../lib/i18n/useI18n';
 import { useAsync } from '../../lib/useAsync';
+import { useSession } from '../../app/session';
 import { TransactionList } from './TransactionList';
 
 const FILTERS: (TxnType | '')[] = [
@@ -28,6 +29,7 @@ type Page = { rows: TransactionSummary[]; nextCursor: string | null };
 
 export function HistoryPage() {
   const { t } = useI18n();
+  const { session } = useSession();
   const [type, setType] = useState<TxnType | ''>('');
   const [extra, setExtra] = useState<Page | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -90,7 +92,15 @@ export function HistoryPage() {
       {first.status === 'loading' && <Spinner label={t('common.loading')} />}
       {first.data && (
         <Card>
-          <TransactionList rows={rows} />
+          <TransactionList
+            rows={rows}
+            {...(session.role === 'OWNER' && {
+              onVoided: () => {
+                setExtra(null);
+                first.reload();
+              },
+            })}
+          />
           {moreError !== null && <ErrorBanner error={moreError} />}
           {nextCursor && (
             <div className="mt-3 flex justify-center">
