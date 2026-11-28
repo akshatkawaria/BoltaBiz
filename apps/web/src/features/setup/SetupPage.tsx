@@ -105,7 +105,7 @@ function Parties() {
   );
   const [editing, setEditing] = useState<PartyRow | null>(null);
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
       <Card title={t('setup.parties')} icon="user">
         <input
           type="search"
@@ -283,7 +283,7 @@ function Products() {
     return { items: items.data, units: units.data };
   }, []);
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
       <Card title={t('setup.products')} icon="box">
         {data.status === 'loading' && <Spinner label={t('common.loading')} />}
         {data.status === 'error' && <ErrorBanner error={data.error} onRetry={data.reload} />}
@@ -572,7 +572,7 @@ function Godowns() {
   }
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
       <Card title={t('setup.godowns')} icon="warehouse">
         {list.status === 'loading' && <Spinner label={t('common.loading')} />}
         {list.status === 'error' && <ErrorBanner error={list.error} onRetry={list.reload} />}
@@ -653,7 +653,7 @@ function Team() {
   const { session } = useSession();
   const isOwner = session.role === 'OWNER';
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
       {isOwner ? (
         <Members />
       ) : (
