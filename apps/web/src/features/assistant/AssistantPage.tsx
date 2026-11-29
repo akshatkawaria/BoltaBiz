@@ -16,7 +16,15 @@ import { SaveSizes } from '../voice/SaveSizes';
 import { AssistantPreviewCard } from './AssistantPreviewCard';
 import { createAutoSender, shouldSend, type AutoSender } from './autoSend';
 import { chatApi, type ChatReply, type Chip } from './chatApi';
-import { speak, speechAvailable, stopSpeaking, type SpeechLang } from './speech';
+import {
+  DEFAULT_SPEECH_RATE,
+  speak,
+  SPEECH_RATES,
+  speechAvailable,
+  speechRate,
+  stopSpeaking,
+  type SpeechLang,
+} from './speech';
 
 /**
  * The business assistant, as a conversation. The owner speaks through Wispr Flow, which types
@@ -98,9 +106,15 @@ export function AssistantPage() {
   const say = LOCAL[convLang];
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
-  const [settings, setSettings] = useState(() =>
-    read(() => localStorage, SETTINGS, { autoSend: true, speak: true }),
-  );
+  const [settings, setSettings] = useState(() => {
+    const stored = read(() => localStorage, SETTINGS, {
+      autoSend: true,
+      speak: true,
+      rate: DEFAULT_SPEECH_RATE,
+    });
+    // Older saved settings had no speed: they get the default.
+    return { ...stored, rate: speechRate(stored.rate) };
+  });
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const busyRef = useRef(false);
@@ -168,7 +182,8 @@ export function AssistantPage() {
       posted: reply.posted,
     });
     if (settings.speak && reply.reply)
-      void speak(reply.reply, reply.lang).then((r) =>
+      // The speed chosen now applies to this reply; a reply already being spoken is not cut.
+      void speak(reply.reply, reply.lang, settings.rate).then((r) =>
         setNoVoice(r === 'no-voice' ? reply.lang : null),
       );
   }
@@ -313,6 +328,25 @@ export function AssistantPage() {
                 <Icon name={settings.speak ? 'volume' : 'mute'} size={14} />
                 {t(settings.speak ? 'assistant.speakOn' : 'assistant.speakOff')}
               </button>
+            )}
+            {speechAvailable() && settings.speak && (
+              <label className={`${chipClass(false)} gap-1`}>
+                <span>{t('assistant.speed')}</span>
+                <select
+                  value={settings.rate}
+                  onChange={(e) => {
+                    setSettings((s) => ({ ...s, rate: speechRate(Number(e.target.value)) }));
+                    focus();
+                  }}
+                  className="bg-transparent font-semibold text-stone-800 outline-none"
+                >
+                  {SPEECH_RATES.map((r) => (
+                    <option key={r} value={r}>
+                      {r === 1 ? '1.0' : r}×
+                    </option>
+                  ))}
+                </select>
+              </label>
             )}
             <button type="button" onClick={restart} className={chipClass(false)}>
               <Icon name="plus" size={14} />

@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { createAutoSender, shouldSend } from './autoSend';
-import { pickVoice, speakable } from './speech';
+import {
+  DEFAULT_SPEECH_RATE,
+  pickVoice,
+  SPEECH_RATES,
+  speakable,
+  speechRate,
+  utteranceSettings,
+} from './speech';
 
 /** A manual clock: timers fire only when the test says time has passed. */
 function clock() {
@@ -98,5 +105,43 @@ describe('spoken replies', () => {
     expect(pickVoice([v('hi-IN'), v('en-US'), v('en-IN')], 'en')?.lang).toBe('en-IN');
     expect(pickVoice([v('hi-IN'), v('en-GB')], 'en')?.lang).toBe('en-GB');
     expect(pickVoice([v('hi-IN')], 'en')).toBeNull();
+  });
+});
+
+describe('speaking speed', () => {
+  it('offers 1.0×, 1.15×, 1.25× and 1.4×, with 1.25× by default', () => {
+    expect([...SPEECH_RATES]).toEqual([1, 1.15, 1.25, 1.4]);
+    expect(DEFAULT_SPEECH_RATE).toBe(1.25);
+  });
+
+  it('keeps a chosen speed and falls back to 1.25× for anything else', () => {
+    for (const r of SPEECH_RATES) expect(speechRate(r)).toBe(r);
+    for (const bad of [undefined, null, '1.4', 2, 0.5, Number.NaN])
+      expect(speechRate(bad)).toBe(1.25);
+  });
+
+  it('Hindi and English replies both use the selected speed, with their own voice', () => {
+    const hindi = { lang: 'hi-IN', name: 'Hindi' };
+    const english = { lang: 'en-IN', name: 'English' };
+    for (const rate of SPEECH_RATES) {
+      expect(utteranceSettings('एक बोरी कितने किलो की है?', 'hi', hindi, rate)).toMatchObject({
+        rate,
+        lang: 'hi-IN',
+        voice: hindi,
+        pitch: 1,
+      });
+      expect(utteranceSettings('How many kilograms?', 'en', english, rate)).toMatchObject({
+        rate,
+        lang: 'en-IN',
+        voice: english,
+        pitch: 1,
+      });
+    }
+    expect(utteranceSettings('ठीक है', 'hi', hindi, undefined).rate).toBe(1.25);
+  });
+
+  it('keeps clear pauses at faster speeds: dashes become commas, punctuation stays', () => {
+    expect(speakable('ठीक है — कुछ भी दर्ज नहीं हुआ।', 'hi')).toBe('ठीक है, कुछ भी दर्ज नहीं हुआ।');
+    expect(speakable('Done — 3 entries recorded.', 'en')).toBe('Done, 3 entries recorded.');
   });
 });
