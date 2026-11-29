@@ -1,3 +1,5 @@
+import { allocate } from '../udhaar/openItems.js';
+import { localDate, resolveDueDate, toDateColumn } from '../../domain/businessDate.js';
 import {
   postTransactionInputSchema,
   voidTransactionInputSchema,
@@ -192,11 +194,31 @@ export async function writePosting(
   occurredAt: Date,
 ): Promise<string> {
   const override = 'negativeStockOverride' in input ? input.negativeStockOverride : undefined;
-  const { voucherCounter } = await tx.business.update({
+  const { voucherCounter, timezone, defaultPaymentTermDays } = await tx.business.update({
     where: { id: actor.businessId },
     data: { voucherCounter: { increment: 1 } },
-    select: { voucherCounter: true },
+    select: { voucherCounter: true, timezone: true, defaultPaymentTermDays: true },
   });
+  // A bill left (partly) unpaid gets a due date: the bill's own date or term, else the
+  // party's term, else the business default; none of them, no due date.
+  const onCredit =
+    (plan.type === 'SALE' || plan.type === 'PURCHASE') &&
+    plan.partyId !== null &&
+    plan.totalAmount.gt(plan.paidAmount);
+  const terms = onCredit
+    ? resolveDueDate({
+        billDate: localDate(occurredAt, timezone),
+        dueDate: 'dueDate' in input ? input.dueDate : undefined,
+        billTermDays: 'paymentTermDays' in input ? input.paymentTermDays : undefined,
+        partyTermDays: (
+          await tx.party.findUniqueOrThrow({
+            where: { businessId_id: { businessId: actor.businessId, id: plan.partyId! } },
+            select: { paymentTermDays: true },
+          })
+        ).paymentTermDays,
+        businessTermDays: defaultPaymentTermDays,
+      })
+    : { dueDate: null, termDays: null };
 
   const wentNegative = await applyStockDeltas(
     tx,
@@ -222,6 +244,8 @@ export async function writePosting(
       negativeStockOverride: overrideUsed,
       overrideReason: overrideUsed ? override.reason : null,
       overrideById: overrideUsed ? actor.userId : null,
+      dueDate: terms.dueDate ? toDateColumn(terms.dueDate) : null,
+      paymentTermDays: terms.termDays,
     },
   });
 
@@ -265,6 +289,11 @@ export async function writePosting(
 
   if (plan.partyId) {
     await applyLedger(tx, actor.businessId, plan.partyId, txn.id, occurredAt, plan.ledgerEntries);
+  }
+
+  // A payment may settle bills of the same party; what it does not settle is an advance.
+  if ((input.type === 'PAYMENT_IN' || input.type === 'PAYMENT_OUT') && input.allocations?.length) {
+    await allocate(tx, actor.businessId, actor.userId, txn.id, input.allocations);
   }
 
   return txn.id;

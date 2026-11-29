@@ -20,6 +20,35 @@ const common = {
     .optional(),
 };
 
+/** A calendar date in the business's own time zone, e.g. "2026-12-15". */
+export const calendarDateSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Date as YYYY-MM-DD')
+  .refine(
+    (d) =>
+      !Number.isNaN(Date.parse(`${d}T00:00:00Z`)) &&
+      new Date(`${d}T00:00:00Z`).toISOString().startsWith(d),
+    'Not a real date',
+  );
+
+/** Credit terms: immediately (0), 7, 15, 30 days, or any custom number of days up to a year. */
+export const paymentTermDaysSchema = z.number().int().min(0).max(365);
+
+/**
+ * When the unpaid part of a bill is due: a date, or a term in days from the bill date. Without
+ * either, the party's term and then the business default apply; with none, no due date.
+ */
+const creditTerms = {
+  dueDate: calendarDateSchema.optional(),
+  paymentTermDays: paymentTermDaysSchema.optional(),
+};
+
+/** What a payment pays: parts of open bills of the same party (the rest is an advance). */
+export const allocationsSchema = z
+  .array(z.object({ billId: idSchema, amount: amountSchema }))
+  .max(50)
+  .refine((a) => new Set(a.map((x) => x.billId)).size === a.length, 'A bill appears twice');
+
 /** Only an OWNER may let stock go below zero, and must say why. */
 const negativeStockOverrideSchema = z.object({
   reason: z.string().trim().min(3, 'Give a reason for the override').max(300),
@@ -50,6 +79,7 @@ export const purchaseInputSchema = z.object({
   lines: z.array(tradeLineSchema).min(1).max(50),
   /** Amount paid now. Omitted means fully on credit. */
   payment: paymentSchema.optional(),
+  ...creditTerms,
   ...common,
 });
 
@@ -59,6 +89,7 @@ export const saleInputSchema = z.object({
   lines: z.array(tradeLineSchema).min(1).max(50),
   payment: paymentSchema.optional(),
   negativeStockOverride: negativeStockOverrideSchema.optional(),
+  ...creditTerms,
   ...common,
 });
 
@@ -67,6 +98,8 @@ export const paymentInInputSchema = z.object({
   partyId: idSchema,
   amount: amountSchema,
   mode: paymentModeSchema,
+  /** Bills this payment settles (customer's receivable bills). */
+  allocations: allocationsSchema.optional(),
   ...common,
 });
 
@@ -75,6 +108,8 @@ export const paymentOutInputSchema = z.object({
   partyId: idSchema,
   amount: amountSchema,
   mode: paymentModeSchema,
+  /** Bills this payment settles (supplier's payable bills). */
+  allocations: allocationsSchema.optional(),
   ...common,
 });
 

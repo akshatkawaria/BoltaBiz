@@ -22,6 +22,7 @@ import { plansRouter } from './modules/plans/plans.routes.js';
 import { teamRouter } from './modules/team/team.routes.js';
 import { assistantRouter, type AssistantDeps } from './modules/assistant/assistant.routes.js';
 import { voiceRouter } from './modules/voice/voice.routes.js';
+import { udhaarRouter } from './modules/udhaar/udhaar.routes.js';
 import {
   transactionsRouter,
   transactionWorkflowRouter,
@@ -68,6 +69,7 @@ const PROTECTED_PREFIXES = [
   '/voice',
   '/audits',
   '/assistant',
+  '/udhaar',
 ];
 
 /**
@@ -166,6 +168,7 @@ export function createApp({
   api.use('/inventory', inventoryRouter(db));
   api.use('/dashboard', dashboardRouter(db));
   api.use('/audits', auditsRouter(db));
+  api.use('/udhaar', udhaarRouter(db));
   api.use('/voice', voiceRouter(db, { extractor, secret: auth.jwtSecret }, voicePerMinute));
   api.use(
     '/assistant',

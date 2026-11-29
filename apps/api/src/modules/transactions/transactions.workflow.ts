@@ -16,6 +16,7 @@ import { signToken, verifyToken } from '../../lib/tokens.js';
 import { parseInput } from '../../lib/validation.js';
 import { balanceDirection, money, qty } from '../catalog/catalog.dto.js';
 import { loadCatalog, postTransaction } from '../posting/posting.service.js';
+import { previewUdhaar } from '../udhaar/udhaarPreview.js';
 
 /**
  * Two-step workflow over the Phase 1 posting engine:
@@ -130,6 +131,8 @@ export async function previewTransaction(
   const partyBefore = party ? dec(party.balance) : ZERO;
   const partyAfter = partyBefore.plus(plan.partyBalanceDelta);
 
+  const udhaar = await previewUdhaar(db, businessId, input, plan, party);
+
   const fingerprint = inputFingerprint(input);
   const { idempotencyKey: _key, ...normalizedInput } = input;
 
@@ -199,6 +202,8 @@ export async function previewTransaction(
         after: qty(after.get(key) ?? ZERO),
       };
     }),
+    /** Due date of a credit bill; how a payment settles bills (the rest stays on account). */
+    udhaar,
     ledgerEffects: plan.ledgerEntries.map((e) => ({ type: e.type, amount: money(e.amount) })),
     warnings: shortfalls.map((s) => ({
       code: 'INSUFFICIENT_STOCK' as const,

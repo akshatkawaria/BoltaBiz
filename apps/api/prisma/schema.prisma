@@ -99,26 +99,32 @@ enum LedgerEntryType {
 // ─────────────────────── Tenancy and users ───────────────────────
 
 model Business {
-  id             String   @id @default(cuid())
-  name           String
+  id                     String   @id @default(cuid())
+  name                   String
   /// Last issued voucher number; incremented atomically when posting.
-  voucherCounter Int      @default(0)
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  voucherCounter         Int      @default(0)
+  /// IANA time zone for business dates (due dates, ageing, "today").
+  timezone               String   @default("Asia/Kolkata")
+  /// Days of credit given when neither the bill nor the party says (null: no due date).
+  defaultPaymentTermDays Int?
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
 
-  memberships   Membership[]
-  units         Unit[]
-  items         Item[]
-  itemUnits     ItemUnit[]
-  godowns       Godown[]
-  parties       Party[]
-  transactions  Transaction[]
-  lines         TransactionLine[]
-  movements     StockMovement[]
-  stockBalances StockBalance[]
-  ledgerEntries LedgerEntry[]
-  stockAudits   StockAudit[]
-  auditLines    StockAuditLine[]
+  memberships    Membership[]
+  units          Unit[]
+  items          Item[]
+  itemUnits      ItemUnit[]
+  godowns        Godown[]
+  parties        Party[]
+  transactions   Transaction[]
+  lines          TransactionLine[]
+  movements      StockMovement[]
+  stockBalances  StockBalance[]
+  ledgerEntries  LedgerEntry[]
+  stockAudits    StockAudit[]
+  auditLines     StockAuditLine[]
+  allocations    PaymentAllocation[]
+  dueDateChanges DueDateChange[]
 
   @@map("businesses")
 }
@@ -133,13 +139,15 @@ model User {
   updatedAt    DateTime @updatedAt
 
   memberships     Membership[]
-  postedTxns      Transaction[]    @relation("TxnCreatedBy")
-  voidedTxns      Transaction[]    @relation("TxnVoidedBy")
-  overriddenTxns  Transaction[]    @relation("TxnOverriddenBy")
-  auditsCreated   StockAudit[]     @relation("AuditCreatedBy")
-  auditsApproved  StockAudit[]     @relation("AuditApprovedBy")
-  auditsCancelled StockAudit[]     @relation("AuditCancelledBy")
-  auditCounts     StockAuditLine[] @relation("AuditCountedBy")
+  postedTxns      Transaction[]       @relation("TxnCreatedBy")
+  voidedTxns      Transaction[]       @relation("TxnVoidedBy")
+  overriddenTxns  Transaction[]       @relation("TxnOverriddenBy")
+  auditsCreated   StockAudit[]        @relation("AuditCreatedBy")
+  auditsApproved  StockAudit[]        @relation("AuditApprovedBy")
+  auditsCancelled StockAudit[]        @relation("AuditCancelledBy")
+  auditCounts     StockAuditLine[]    @relation("AuditCountedBy")
+  allocations     PaymentAllocation[] @relation("AllocationCreatedBy")
+  dueDateChanges  DueDateChange[]     @relation("DueDateChangedBy")
 
   @@map("users")
 }
@@ -258,16 +266,18 @@ model Godown {
 }
 
 model Party {
-  id         String    @id @default(cuid())
-  businessId String
-  name       String
-  type       PartyType
-  phone      String?
-  aliases    String[]  @default([])
+  id              String    @id @default(cuid())
+  businessId      String
+  name            String
+  type            PartyType
+  phone           String?
+  aliases         String[]  @default([])
   /// Cache of SUM(ledger_entries.amount); + means the party owes us.
-  balance    Decimal   @default(0) @db.Decimal(14, 2)
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
+  balance         Decimal   @default(0) @db.Decimal(14, 2)
+  /// Days of credit for this party's bills (overrides the business default).
+  paymentTermDays Int?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
   business      Business      @relation(fields: [businessId], references: [id], onDelete: Restrict)
   transactions  Transaction[]
@@ -281,20 +291,24 @@ model Party {
 // ──────────────────────── Transactions ──────────────────────────
 
 model Transaction {
-  id             String            @id @default(cuid())
-  businessId     String
-  voucherNo      Int
-  type           TransactionType
-  status         TransactionStatus @default(POSTED)
-  occurredAt     DateTime
-  partyId        String?
-  totalAmount    Decimal           @default(0) @db.Decimal(14, 2)
-  paidAmount     Decimal           @default(0) @db.Decimal(14, 2)
-  paymentMode    PaymentMode?
-  notes          String?
+  id              String            @id @default(cuid())
+  businessId      String
+  voucherNo       Int
+  type            TransactionType
+  status          TransactionStatus @default(POSTED)
+  occurredAt      DateTime
+  partyId         String?
+  totalAmount     Decimal           @default(0) @db.Decimal(14, 2)
+  paidAmount      Decimal           @default(0) @db.Decimal(14, 2)
+  paymentMode     PaymentMode?
+  notes           String?
   /// Client-supplied key so a retried confirmation never posts twice.
-  idempotencyKey String?
-  createdById    String
+  idempotencyKey  String?
+  createdById     String
+  /// When the unpaid part of a bill is due (business-local date); null: not set.
+  dueDate         DateTime?         @db.Date
+  /// The credit term the due date came from, in days (null for a custom date or none).
+  paymentTermDays Int?
 
   /// Set when an OWNER allowed this transaction to take stock below zero.
   negativeStockOverride Boolean @default(false)
@@ -308,21 +322,26 @@ model Transaction {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  business      Business          @relation(fields: [businessId], references: [id], onDelete: Restrict)
-  party         Party?            @relation(fields: [businessId, partyId], references: [businessId, id], onDelete: Restrict)
-  createdBy     User              @relation("TxnCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
-  voidedBy      User?             @relation("TxnVoidedBy", fields: [voidedById], references: [id], onDelete: Restrict)
-  overrideBy    User?             @relation("TxnOverriddenBy", fields: [overrideById], references: [id], onDelete: Restrict)
-  lines         TransactionLine[]
-  movements     StockMovement[]
-  ledgerEntries LedgerEntry[]
-  stockAudit    StockAudit?
+  business            Business            @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  party               Party?              @relation(fields: [businessId, partyId], references: [businessId, id], onDelete: Restrict)
+  createdBy           User                @relation("TxnCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  voidedBy            User?               @relation("TxnVoidedBy", fields: [voidedById], references: [id], onDelete: Restrict)
+  overrideBy          User?               @relation("TxnOverriddenBy", fields: [overrideById], references: [id], onDelete: Restrict)
+  lines               TransactionLine[]
+  movements           StockMovement[]
+  ledgerEntries       LedgerEntry[]
+  stockAudit          StockAudit?
+  /// As a payment: the bills it pays. As a bill: the payments against it.
+  allocationsMade     PaymentAllocation[] @relation("AllocationPayment")
+  allocationsReceived PaymentAllocation[] @relation("AllocationBill")
+  dueDateChanges      DueDateChange[]
 
   @@unique([businessId, voucherNo])
   @@unique([businessId, idempotencyKey])
   @@unique([businessId, id])
   @@index([businessId, occurredAt])
   @@index([businessId, partyId])
+  @@index([businessId, dueDate])
   @@map("transactions")
 }
 
@@ -497,4 +516,45 @@ model StockAuditLine {
   @@unique([auditId, itemId])
   @@index([businessId, itemId])
   @@map("stock_audit_lines")
+}
+
+/// Part of a payment applied to one bill of the same party and side. Never more than what is
+/// left on the bill or the payment; allocations to or from a voided transaction do not count.
+model PaymentAllocation {
+  id          String   @id @default(cuid())
+  businessId  String
+  paymentId   String
+  billId      String
+  amount      Decimal  @db.Decimal(14, 2)
+  createdById String
+  createdAt   DateTime @default(now())
+
+  business  Business    @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  payment   Transaction @relation("AllocationPayment", fields: [businessId, paymentId], references: [businessId, id], onDelete: Restrict)
+  bill      Transaction @relation("AllocationBill", fields: [businessId, billId], references: [businessId, id], onDelete: Restrict)
+  createdBy User        @relation("AllocationCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@unique([paymentId, billId])
+  @@index([businessId, billId])
+  @@index([businessId, paymentId])
+  @@map("payment_allocations")
+}
+
+/// Audit trail of due-date changes on a bill.
+model DueDateChange {
+  id            String    @id @default(cuid())
+  businessId    String
+  transactionId String
+  oldDueDate    DateTime? @db.Date
+  newDueDate    DateTime? @db.Date
+  reason        String?
+  changedById   String
+  changedAt     DateTime  @default(now())
+
+  business    Business    @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  transaction Transaction @relation(fields: [businessId, transactionId], references: [businessId, id], onDelete: Restrict)
+  changedBy   User        @relation("DueDateChangedBy", fields: [changedById], references: [id], onDelete: Restrict)
+
+  @@index([businessId, transactionId])
+  @@map("due_date_changes")
 }

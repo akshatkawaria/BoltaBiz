@@ -7,14 +7,14 @@ signed balance (`parties.balance`, + = the party owes us, − = we owe the party
 are written only by `writePosting` / `voidTransaction` (`apps/api/src/modules/posting`), inside
 serializable database transactions, with the party row updated by an atomic increment.
 
-| Posted transaction | Ledger entries |
-| --- | --- |
-| SALE (to a party) | `SALE +total`, then `PAYMENT_IN −paid` if something was paid at the counter |
-| PURCHASE (from a party) | `PURCHASE −total`, then `PAYMENT_OUT +paid` |
-| PAYMENT_IN | `PAYMENT_IN −amount` |
-| PAYMENT_OUT | `PAYMENT_OUT +amount` |
-| OPENING_BALANCE | `OPENING_BALANCE ±amount` (RECEIVABLE +, PAYABLE −) |
-| Void (owner only) | `REVERSAL` entries negating the original ones; the transaction becomes `VOID` |
+| Posted transaction      | Ledger entries                                                                |
+| ----------------------- | ----------------------------------------------------------------------------- |
+| SALE (to a party)       | `SALE +total`, then `PAYMENT_IN −paid` if something was paid at the counter   |
+| PURCHASE (from a party) | `PURCHASE −total`, then `PAYMENT_OUT +paid`                                   |
+| PAYMENT_IN              | `PAYMENT_IN −amount`                                                          |
+| PAYMENT_OUT             | `PAYMENT_OUT +amount`                                                         |
+| OPENING_BALANCE         | `OPENING_BALANCE ±amount` (RECEIVABLE +, PAYABLE −)                           |
+| Void (owner only)       | `REVERSAL` entries negating the original ones; the transaction becomes `VOID` |
 
 Walk-in sales (no party) must be paid in full and never touch a ledger.
 
@@ -50,7 +50,7 @@ Walk-in sales (no party) must be paid in full and never touch a ledger.
   "on account": they are never silently matched to bills. The owner can apply them to bills
   explicitly (oldest-due first is suggested, never applied automatically). Totals always
   reconcile with the ledger: `balance = Σ receivable bills outstanding − Σ payable bills
-  outstanding − unallocated payments received + unallocated payments made`.
+outstanding − unallocated payments received + unallocated payments made`.
 - **Voids.** Allocations to or from a voided transaction no longer count (computed at read
   time, never stale): the money returns to "on account" or the bill reopens.
 - **Due dates.** Stored as a business-local calendar date on the bill. Priority: date or term
@@ -58,5 +58,49 @@ Walk-in sales (no party) must be paid in full and never touch a ledger.
   7, 15, 30 days or a custom date. Bills without any of these have no due date ("Due date not
   set") — historical bills are never given an invented date. Changes are audited.
 - **Ageing** is computed on the server, in the business time zone (default Asia/Kolkata), on
-  each bill's *remaining* amount: not yet due, 1–7, 8–15, 16–30, 31–60, more than 60 days
+  each bill's _remaining_ amount: not yet due, 1–7, 8–15, 16–30, 31–60, more than 60 days
   overdue, due date not set.
+
+## Phase 1 — accounting foundation
+
+**Schema** (migration `20261129100000_udhaar_due_dates_allocations`, additive only):
+
+- `businesses.timezone` (default `Asia/Kolkata`), `businesses.defaultPaymentTermDays` (nullable).
+- `parties.paymentTermDays` (nullable).
+- `transactions.dueDate` (DATE, nullable) and `transactions.paymentTermDays` (nullable). Existing
+  rows keep `NULL`: historical bills show "Due date not set" and are never given an invented date.
+- `payment_allocations` (payment → bill, amount > 0, one row per pair, append-only trigger).
+- `due_date_changes` (old/new date, reason, who, when; append-only trigger).
+- CHECK constraints keep terms within 0–365 days. Existing transaction guards still reject edits to
+  financial fields; only `dueDate`/`paymentTermDays` of a POSTED bill can change.
+
+**Due date** of a new credit bill (sale/purchase with a party and an unpaid part): a date given on
+the bill › a term given on the bill (0 = immediately, 7, 15, 30, any 0–365) › the party's term ›
+the business default › none. A term counts from the bill's business-local date. Cash and fully
+paid bills get no due date and are never outstanding.
+
+**Allocations.** A payment can name the bills it settles (`allocations` on `/payments`
+preview/confirm). Each is validated (same business, party and side; posted bill; no more than is
+left on the bill; total no more than the payment) in preview, and again at posting under row locks,
+so concurrent payments cannot over-settle a bill. What is not allocated stays **on account**
+(advance or unapplied payment). Historical payments stay on account; the owner can apply them later
+(`POST /udhaar/allocations`), using a suggested oldest-due-first split that is never applied
+automatically. Voiding a payment reopens its bills; voiding a bill (e.g. a return) returns its
+payments to on account. Allocation rows are kept; they simply no longer count.
+
+**Ageing** is on each bill's remaining outstanding, in the business time zone: not due (incl. due
+today), 1–7, 8–15, 16–30, 31–60, more than 60 days overdue, no due date.
+
+**API** (session required; writes are owner-only):
+
+| Method | Path                                 | Purpose                                            |
+| ------ | ------------------------------------ | -------------------------------------------------- |
+| GET    | `/udhaar/settings`                   | Time zone, default term, today's business date     |
+| PATCH  | `/udhaar/settings`                   | Change time zone / default term                    |
+| PATCH  | `/udhaar/parties/:id/terms`          | A party's credit term (future bills)               |
+| GET    | `/udhaar/bills`                      | Bills (open by default) with status and ageing     |
+| PATCH  | `/udhaar/bills/:id/due-date`         | Set/clear a due date, with a reason (audited)      |
+| GET    | `/udhaar/bills/:id/due-date-history` | Who changed the due date, when and why             |
+| GET    | `/udhaar/on-account`                 | Unapplied payments with a suggested split          |
+| POST   | `/udhaar/allocations`                | Apply an on-account payment to bills               |
+| GET    | `/udhaar/reconcile`                  | Check bill-wise udhaar equals every ledger balance |
