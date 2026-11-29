@@ -183,3 +183,72 @@ See [WHATSAPP.md](./WHATSAPP.md). In short:
 - Only "prepared" and "WhatsApp opened" are recorded, never "sent" or "delivered".
 - Opt-out is respected.
 - A disabled Cloud API foundation is covered by mock tests.
+
+## Phase 5 — reliability, security and regression
+
+**Accounting audit.**
+
+- Bill-wise udhaar is computed from POSTED transactions on every read and reconciled against
+  every party's ledger balance (`GET /udhaar/reconcile`). The reconciliation is asserted in the
+  accounting, view, reminder and end-to-end tests, and on the seeded demo.
+- Allocations are validated in preview and again under row locks at posting. Concurrent
+  allocations cannot over-settle a bill (tested with parallel requests).
+- Voids reopen bills and return money to on account.
+- Idempotent replays do not allocate twice.
+- Applying the same payment to the same bill a second time gives a clear error.
+- Due dates are never invented: historical rows, opening balances and bills without a term show
+  "Due date not set".
+
+**Reminder audit.**
+
+- Each occurrence has a unique dedupe key, and runs take a per-business advisory lock. Repeated,
+  concurrent and post-restart runs create no duplicates (tested).
+- Paid and voided bills cancel their reminders. Snoozes and pending promises are respected.
+- "Today" is in the business time zone.
+- In-transaction queries run sequentially on the transaction's single connection.
+
+**Security audit.**
+
+- Every `/udhaar` route requires a session and is scoped to the session's business. Other
+  businesses' parties, bills, payments and reminders return 404 (tested).
+- Owner-only actions:
+  - udhaar and reminder settings;
+  - party terms;
+  - due-date changes;
+  - applying on-account money;
+  - the manual reminder run;
+  - re-enabling WhatsApp and recording consent.
+- Staff can view udhaar, record payments through the existing workflow, log follow-ups, snooze
+  reminders, prepare WhatsApp messages and record an opt-out.
+- Raw SQL uses Prisma's parameterised templates.
+- Inputs are validated with zod: dates are real calendar dates, terms are 0–365 days, amounts
+  have at most 2 decimals, and allocation lists are limited to 50 lines.
+- History tables are append-only by trigger.
+- WhatsApp links are built only from a validated number and URL-encoded text. No credentials
+  are used anywhere.
+
+**Performance** (isolated dev database, 150 customers, 2,000 credit bills, 1,000 allocated
+payments):
+
+| View               | Time                                 |
+| ------------------ | ------------------------------------ |
+| Overview           | ~260 ms                              |
+| Party list         | ~270 ms                              |
+| Party detail       | ~16 ms                               |
+| Reconcile          | ~245 ms                              |
+| Reminder dashboard | ~0.6–0.9 s (it also runs the engine) |
+
+**Known limitations.**
+
+- Historical payments stay **on account** until the owner applies them. Overdue amounts are
+  bill-level and do not subtract on-account money, which is shown separately.
+- Bill-wise views are computed in memory per request. This is fine for a shop's volume. Beyond
+  tens of thousands of open bills they would need SQL aggregation or caching.
+- One allocation per payment and bill: a second part of the same payment cannot be added to a
+  bill it already settles.
+- There is no partial-return transaction type. A return is a full void (existing behaviour).
+- Reminders are in-app only (no push or SMS). The scheduler runs inside the API process.
+- WhatsApp is click-to-chat only (manual send), for Indian mobile numbers only.
+- Payments recorded by voice or the assistant stay on account, because they carry no bill
+  split. Credit sales and purchases from any path get their due date from party or business
+  terms.

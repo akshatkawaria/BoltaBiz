@@ -108,11 +108,12 @@ export async function runReminders(
       if (!ctx.remindersEnabled) return { today, created: 0, closed: 0, skipped: true };
       const schedule: ReminderSchedule = ctx;
 
-      const [bills, payments, active] = await Promise.all([
-        loadBills(tx, businessId, { openOnly: true }),
-        loadPayments(tx, businessId),
-        tx.reminder.findMany({ where: { businessId, status: { in: [...ACTIVE] } } }),
-      ]);
+      // One connection per transaction: queries run one after another.
+      const bills = await loadBills(tx, businessId, { openOnly: true });
+      const payments = await loadPayments(tx, businessId);
+      const active = await tx.reminder.findMany({
+        where: { businessId, status: { in: [...ACTIVE] } },
+      });
       const sides = sidesByParty(bills, payments);
       const outstandingOf = (partyId: string, side: UdhaarSide) =>
         sides.get(partyId)?.[side].net ?? ZERO;

@@ -185,6 +185,18 @@ export async function allocate(
     throw new AppError('VALIDATION_ERROR', 'Only a posted payment can be allocated to bills');
   const bills = await loadBills(tx, businessId, { billIds: allocations.map((a) => a.billId) });
   checkAllocations(payment, bills, allocations);
+  // Allocation rows are append-only, one per payment and bill: a second part of the same
+  // payment cannot be added to a bill it already settles.
+  const existing = await tx.paymentAllocation.findFirst({
+    where: { businessId, paymentId, billId: { in: allocations.map((a) => a.billId) } },
+    include: { bill: { select: { voucherNo: true } } },
+  });
+  if (existing)
+    throw new AppError(
+      'VALIDATION_ERROR',
+      `This payment is already applied to bill #${existing.bill.voucherNo}`,
+      { billId: existing.billId },
+    );
   await tx.paymentAllocation.createMany({
     data: allocations.map((a) => ({
       businessId,
