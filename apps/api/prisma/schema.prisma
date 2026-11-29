@@ -107,6 +107,16 @@ model Business {
   timezone               String   @default("Asia/Kolkata")
   /// Days of credit given when neither the bill nor the party says (null: no due date).
   defaultPaymentTermDays Int?
+  /// Internal udhaar reminders (never sent to customers automatically).
+  remindersEnabled       Boolean  @default(true)
+  /// Customer schedule: N days before the due date, on it, N days after, then every N days.
+  reminderDaysBefore     Int      @default(3)
+  reminderDaysAfter      Int      @default(3)
+  reminderRepeatDays     Int      @default(7)
+  /// Overdue at least this many days counts as "long overdue".
+  longOverdueDays        Int      @default(30)
+  /// Supplier payments: remind N days before the due date (and on it).
+  supplierDaysBefore     Int      @default(3)
   createdAt              DateTime @default(now())
   updatedAt              DateTime @updatedAt
 
@@ -125,6 +135,9 @@ model Business {
   auditLines     StockAuditLine[]
   allocations    PaymentAllocation[]
   dueDateChanges DueDateChange[]
+  reminders      Reminder[]
+  followUps      FollowUp[]
+  reminderRuns   ReminderRun[]
 
   @@map("businesses")
 }
@@ -148,6 +161,8 @@ model User {
   auditCounts     StockAuditLine[]    @relation("AuditCountedBy")
   allocations     PaymentAllocation[] @relation("AllocationCreatedBy")
   dueDateChanges  DueDateChange[]     @relation("DueDateChangedBy")
+  followUps       FollowUp[]          @relation("FollowUpCreatedBy")
+  remindersClosed Reminder[]          @relation("ReminderResolvedBy")
 
   @@map("users")
 }
@@ -282,6 +297,8 @@ model Party {
   business      Business      @relation(fields: [businessId], references: [id], onDelete: Restrict)
   transactions  Transaction[]
   ledgerEntries LedgerEntry[]
+  reminders     Reminder[]
+  followUps     FollowUp[]
 
   @@unique([businessId, name])
   @@unique([businessId, id])
@@ -335,6 +352,8 @@ model Transaction {
   allocationsMade     PaymentAllocation[] @relation("AllocationPayment")
   allocationsReceived PaymentAllocation[] @relation("AllocationBill")
   dueDateChanges      DueDateChange[]
+  reminders           Reminder[]
+  followUps           FollowUp[]
 
   @@unique([businessId, voucherNo])
   @@unique([businessId, idempotencyKey])
@@ -557,4 +576,135 @@ model DueDateChange {
 
   @@index([businessId, transactionId])
   @@map("due_date_changes")
+}
+
+enum ReminderKind {
+  UPCOMING
+  DUE_TODAY
+  OVERDUE
+  LONG_OVERDUE
+  PROMISE_MISSED
+}
+
+enum ReminderStatus {
+  OPEN
+  SNOOZED
+  DONE
+  /// Replaced by a later occurrence for the same bill.
+  SUPERSEDED
+  /// The bill was paid or voided, or the promise was kept: no longer needed.
+  CANCELLED
+}
+
+enum UdhaarSide {
+  RECEIVABLE
+  PAYABLE
+}
+
+enum FollowUpAction {
+  CONTACTED
+  PROMISED
+  PAYMENT_RECEIVED
+  NO_RESPONSE
+  FOLLOW_UP_LATER
+  SNOOZED
+  WHATSAPP_PREPARED
+  WHATSAPP_OPENED
+}
+
+enum ContactChannel {
+  CALL
+  VISIT
+  WHATSAPP
+  SMS
+  OTHER
+}
+
+/// An internal reminder for the owner. One row per occurrence (dedupeKey), so re-running the
+/// scheduler never creates duplicates.
+model Reminder {
+  id           String         @id @default(cuid())
+  businessId   String
+  partyId      String
+  billId       String?
+  followUpId   String?
+  side         UdhaarSide
+  kind         ReminderKind
+  /// The scheduled date of this occurrence (business-local calendar).
+  scheduledOn  DateTime       @db.Date
+  billDueDate  DateTime?      @db.Date
+  /// What was still unpaid when the reminder was created.
+  outstanding  Decimal        @db.Decimal(14, 2)
+  dedupeKey    String
+  status       ReminderStatus @default(OPEN)
+  snoozedUntil DateTime?      @db.Date
+  resolution   String?
+  resolvedById String?
+  resolvedAt   DateTime?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  business   Business     @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  party      Party        @relation(fields: [businessId, partyId], references: [businessId, id], onDelete: Restrict)
+  bill       Transaction? @relation(fields: [businessId, billId], references: [businessId, id], onDelete: Restrict)
+  followUp   FollowUp?    @relation("ReminderForPromise", fields: [followUpId], references: [id], onDelete: Restrict)
+  resolvedBy User?        @relation("ReminderResolvedBy", fields: [resolvedById], references: [id], onDelete: Restrict)
+  followUps  FollowUp[]   @relation("FollowUpOfReminder")
+
+  @@unique([businessId, dedupeKey])
+  @@index([businessId, status, scheduledOn])
+  @@index([businessId, partyId])
+  @@index([businessId, billId])
+  @@map("reminders")
+}
+
+/// What the owner/staff did about udhaar: contacted, promise, no response… Append-only history.
+model FollowUp {
+  id             String          @id @default(cuid())
+  businessId     String
+  partyId        String
+  side           UdhaarSide
+  billId         String?
+  reminderId     String?
+  action         FollowUpAction
+  channel        ContactChannel?
+  promisedDate   DateTime?       @db.Date
+  promisedAmount Decimal?        @db.Decimal(14, 2)
+  followUpOn     DateTime?       @db.Date
+  note           String?
+  /// The party's outstanding on this side when the follow-up was recorded.
+  outstanding    Decimal         @db.Decimal(14, 2)
+  createdById    String
+  createdAt      DateTime        @default(now())
+
+  business         Business     @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  party            Party        @relation(fields: [businessId, partyId], references: [businessId, id], onDelete: Restrict)
+  bill             Transaction? @relation(fields: [businessId, billId], references: [businessId, id], onDelete: Restrict)
+  reminder         Reminder?    @relation("FollowUpOfReminder", fields: [reminderId], references: [id], onDelete: Restrict)
+  createdBy        User         @relation("FollowUpCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  promiseReminders Reminder[]   @relation("ReminderForPromise")
+
+  @@index([businessId, partyId, createdAt])
+  @@index([businessId, action, promisedDate])
+  @@map("follow_ups")
+}
+
+/// One scheduler run per business per business-local day: makes daily runs idempotent and lets
+/// failed runs be retried.
+model ReminderRun {
+  id         String    @id @default(cuid())
+  businessId String
+  runDate    DateTime  @db.Date
+  status     String
+  attempts   Int       @default(0)
+  created    Int       @default(0)
+  closed     Int       @default(0)
+  lastError  String?
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Restrict)
+
+  @@unique([businessId, runDate])
+  @@map("reminder_runs")
 }

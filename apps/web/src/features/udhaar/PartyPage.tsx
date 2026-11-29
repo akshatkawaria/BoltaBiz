@@ -28,6 +28,7 @@ import {
   STATUS_TONE,
   toPaise,
 } from './format';
+import { PartyFollowUps } from './PartyFollowUps';
 import { Statement } from './Statement';
 import type { Bill, DueDateChange, OpenPayment, PartyDetail, UdhaarSide } from './types';
 
@@ -666,6 +667,7 @@ export function PartyPage({ partyId }: { partyId: string }) {
           />
         </div>
         <div className="flex min-w-0 flex-col gap-4">
+          <PartyFollowUps partyId={d.party.id} side={sides[0]!} onChanged={state.reload} />
           {sides.map((side) => (
             <RecordPayment
               key={side}

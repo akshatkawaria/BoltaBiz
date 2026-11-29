@@ -133,3 +133,83 @@ export type DueDateChange = {
   changedBy: string;
   changedAt: string;
 };
+
+export type ReminderKind = 'UPCOMING' | 'DUE_TODAY' | 'OVERDUE' | 'LONG_OVERDUE' | 'PROMISE_MISSED';
+export type FollowUpAction =
+  | 'CONTACTED'
+  | 'PROMISED'
+  | 'PAYMENT_RECEIVED'
+  | 'NO_RESPONSE'
+  | 'FOLLOW_UP_LATER'
+  | 'SNOOZED'
+  | 'WHATSAPP_PREPARED'
+  | 'WHATSAPP_OPENED';
+export type ContactChannel = 'CALL' | 'VISIT' | 'WHATSAPP' | 'SMS' | 'OTHER';
+
+export type ReminderRow = {
+  id: string;
+  kind: ReminderKind;
+  side: UdhaarSide;
+  status: 'OPEN' | 'SNOOZED';
+  scheduledOn: string;
+  snoozedUntil: string | null;
+  billDueDate: string | null;
+  outstandingAtReminder: string;
+  outstandingNow: string;
+  party: { id: string; name: string; phone: string | null };
+  bill: { id: string; voucherNo: number; type: string } | null;
+  promise: { promisedDate: string | null; promisedAmount: string | null } | null;
+  followUpCount: number;
+  lastFollowUp: { action: FollowUpAction; createdAt: string; note: string | null } | null;
+};
+
+export type PromiseRow = {
+  followUpId: string;
+  party: { id: string; name: string; phone: string | null };
+  side: UdhaarSide;
+  promisedDate: string;
+  promisedAmount: string | null;
+  paidSince: string;
+  outstandingNow: string;
+};
+
+export type ReminderDashboard = {
+  today: string;
+  dueToday: ReminderRow[];
+  dueSoon: ReminderRow[];
+  overdue: ReminderRow[];
+  followUpRequired: ReminderRow[];
+  promised: PromiseRow[];
+  snoozed: ReminderRow[];
+};
+
+export type ReminderHistory = {
+  reminders: {
+    id: string;
+    kind: ReminderKind;
+    side: UdhaarSide;
+    status: string;
+    scheduledOn: string | null;
+    billVoucherNo: number | null;
+    billDueDate: string | null;
+    outstanding: string;
+    snoozedUntil: string | null;
+    resolution: string | null;
+    resolvedAt: string | null;
+  }[];
+  followUps: {
+    id: string;
+    action: FollowUpAction;
+    side: UdhaarSide;
+    channel: ContactChannel | null;
+    billVoucherNo: number | null;
+    reminderId: string | null;
+    promisedDate: string | null;
+    promisedAmount: string | null;
+    followUpOn: string | null;
+    note: string | null;
+    outstanding: string;
+    by: string;
+    createdAt: string;
+  }[];
+};

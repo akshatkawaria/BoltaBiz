@@ -128,3 +128,46 @@ settled each bill), the ledger statement, owner-only due-date changes with reaso
 owner-only "apply on-account money", and payment recording through the existing `/payments`
 preview → confirm workflow (one Idempotency-Key per preview). Phones get a card layout; desktop a
 table. Hindi and English throughout.
+
+## Phase 3 — automatic internal reminders
+
+Reminders are **internal only**: they tell the owner whom to follow up with. Nothing is sent to a
+customer automatically.
+
+**Schema** (migration `20261129110000_udhaar_reminders`, additive):
+
+- Business settings: `remindersEnabled` (on), `reminderDaysBefore` (3), `reminderDaysAfter` (3),
+  `reminderRepeatDays` (7), `longOverdueDays` (30), `supplierDaysBefore` (3), with CHECK ranges.
+- `reminders`: one row per occurrence, unique `(businessId, dedupeKey)` where the key is
+  `kind:bill:scheduledDate` (or `PROMISE_MISSED:followUp`). Status OPEN, SNOOZED, DONE,
+  SUPERSEDED or CANCELLED; the outstanding at creation is kept.
+- `follow_ups` (append-only): action (contacted, promised, payment received, no response, follow
+  up later, snoozed; WhatsApp prepared/opened in Phase 4), contact method, promised date/amount,
+  follow-up date, note, the party's outstanding at that moment, who and when.
+- `reminder_runs`: one row per business per business-local day (status, attempts, last error).
+
+**Schedule.** Customers: 3 days before the due date (UPCOMING), on it (DUE_TODAY), 3 days after
+and then every 7 days (OVERDUE; LONG_OVERDUE from 30 days late). Suppliers: 3 days before, on the
+due date, then every 7 days. Only the latest occurrence on or before today is raised (a missed day
+is caught up once, never replayed), and it supersedes the bill's older one. Bills without a due
+date never get reminders.
+
+**Engine** (`runReminders`): idempotent and safe to run concurrently or after a restart (advisory
+lock per business + unique dedupe key). Each run cancels reminders of paid or voided bills,
+reopens snoozes that have ended, never raises a new occurrence for a snoozed bill or while a
+promise to pay is pending, and raises one PROMISE_MISSED reminder the day after a promise that was
+not kept (payments since the promise below the promised amount, or none). Handled occurrences
+keep their key and are not raised again.
+
+**Scheduler.** `startReminderScheduler` (in `server.ts`, `REMINDER_SCHEDULER_ENABLED`, default on)
+ticks every 15 minutes and runs each business once per local day (`reminder_runs`), retrying a
+failed run on later ticks up to 5 times. The dashboard also brings reminders up to date on every
+view, so they are never stale.
+
+**API** (under `/udhaar/reminders`): `GET /` dashboard (due today, due soon, overdue, follow-up
+required, promised, snoozed), `GET|PATCH /settings` (owner writes), `POST /run` (owner),
+`POST /follow-ups`, `POST /:id/snooze`, `GET /history/:partyId`. Owner and staff can record
+follow-ups and snooze. "Payment received" only closes reminders; money is recorded via payments.
+
+**Web.** Udhaar → Reminders tab with those sections and per-reminder actions (record follow-up,
+snooze); the party page shows follow-ups and promises with the outstanding at each time.

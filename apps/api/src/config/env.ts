@@ -33,6 +33,8 @@ const envSchema = z.object({
   GEMINI_TIMEOUT_MS: z.coerce.number().int().min(2000).max(120_000).default(20_000),
   GEMINI_TOTAL_TIMEOUT_MS: z.coerce.number().int().min(5000).max(180_000).default(45_000),
   VOICE_REQUESTS_PER_MINUTE: z.coerce.number().int().min(1).max(600).default(20),
+  /** Background scheduler for internal udhaar reminders (dashboard views also refresh them). */
+  REMINDER_SCHEDULER_ENABLED: z.stringbool().default(true),
   /** The live conversational assistant (Gemini Live, spoken replies). Off unless enabled. */
   GEMINI_LIVE_ENABLED: z.stringbool().default(false),
   /** A Gemini Live (bidiGenerateContent) model ID; required when the assistant is enabled. */

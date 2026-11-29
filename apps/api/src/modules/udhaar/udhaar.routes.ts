@@ -5,6 +5,7 @@ import type { Db } from '../../lib/prisma.js';
 import { parseInput } from '../../lib/validation.js';
 import { actorOf } from '../../middleware/auth.js';
 import { dec } from '../../domain/decimal.js';
+import { remindersRouter } from '../reminders/reminders.routes.js';
 import { loadBills, loadPayments, suggestAllocations } from './openItems.js';
 import { udhaarBills, udhaarOverview, udhaarParties, udhaarPartyDetail } from './udhaar.views.js';
 import {
@@ -27,6 +28,7 @@ const billsQuery = z.object({
 /** Bill-wise udhaar: due dates, ageing and payment allocations. */
 export function udhaarRouter(db: Db): Router {
   const router = Router();
+  router.use('/reminders', remindersRouter(db));
 
   router.get('/settings', async (_req, res) => {
     const { businessId } = actorOf(res);

@@ -23,12 +23,13 @@ import { useI18n } from '../../lib/i18n/useI18n';
 import { useAsync } from '../../lib/useAsync';
 import { BUCKET_TONE, formatDate } from './format';
 import { PartyPage } from './PartyPage';
+import { RemindersPanel } from './RemindersPanel';
 import type { AgeingBucket, Bill, Overview, PartyList, SideOverview, UdhaarSide } from './types';
 
 const input =
   'w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 transition-colors hover:border-stone-400';
 
-type Tab = 'overview' | 'RECEIVABLE' | 'PAYABLE';
+type Tab = 'overview' | 'reminders' | 'RECEIVABLE' | 'PAYABLE';
 
 /** Bills of one ageing bucket, opened from the overview. */
 function BucketBills({
@@ -401,6 +402,7 @@ export function UdhaarPage() {
     ['overview', t('udhaar.tabOverview')],
     ['RECEIVABLE', t('udhaar.tabCustomers')],
     ['PAYABLE', t('udhaar.tabSuppliers')],
+    ['reminders', t('udhaar.tabReminders')],
   ];
   return (
     <div className="flex flex-col gap-4">
@@ -421,6 +423,7 @@ export function UdhaarPage() {
       </div>
       {tab === 'overview' && <OverviewTab />}
       {(tab === 'RECEIVABLE' || tab === 'PAYABLE') && <PartiesTab key={tab} side={tab} />}
+      {tab === 'reminders' && <RemindersPanel />}
     </div>
   );
 }

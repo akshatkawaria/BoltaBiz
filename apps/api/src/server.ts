@@ -7,6 +7,7 @@ import { createPrismaClient } from './lib/prisma.js';
 import { createGeminiChatModel } from './modules/assistant/chatModel.js';
 import { createLiveTokenMinter } from './modules/assistant/live.js';
 import { createGeminiExtractor } from './modules/voice/extractor.js';
+import { startReminderScheduler } from './modules/reminders/scheduler.js';
 
 loadRootEnvFile();
 
@@ -94,11 +95,18 @@ const server = app.listen(env.API_PORT, () => {
   );
 });
 
+// Internal udhaar reminders: once per business-local day, retried on failure; restart-safe.
+const reminderScheduler = env.REMINDER_SCHEDULER_ENABLED
+  ? startReminderScheduler(db, logger)
+  : null;
+logger.info({ enabled: Boolean(reminderScheduler) }, 'Reminder scheduler');
+
 let shuttingDown = false;
 function shutdown(signal: string, exitCode = 0): void {
   if (shuttingDown) return;
   shuttingDown = true;
   logger.info({ signal }, 'Shutting down');
+  reminderScheduler?.stop();
   // Stop waiting after 10s if open connections don't drain.
   setTimeout(() => process.exit(1), 10_000).unref();
   server.close(() => {
