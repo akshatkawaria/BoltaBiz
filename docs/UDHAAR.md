@@ -104,3 +104,27 @@ today), 1–7, 8–15, 16–30, 31–60, more than 60 days overdue, no due date.
 | GET    | `/udhaar/on-account`                 | Unapplied payments with a suggested split          |
 | POST   | `/udhaar/allocations`                | Apply an on-account payment to bills               |
 | GET    | `/udhaar/reconcile`                  | Check bill-wise udhaar equals every ledger balance |
+
+## Phase 2 — Udhaar section, party lists and ledgers
+
+**API** (session required, read-only for staff):
+
+| Method | Path                  | Purpose                                                               |
+| ------ | --------------------- | --------------------------------------------------------------------- |
+| GET    | `/udhaar/overview`    | Both sides: total, on account, overdue, due in 7 days, ageing buckets |
+| GET    | `/udhaar/parties`     | `side`, `q`, `bucket`, `sort`, `page`, `limit` — customers/suppliers  |
+| GET    | `/udhaar/parties/:id` | Party sides, every bill with its payments, payments with allocations  |
+| GET    | `/udhaar/bills`       | Also `bucket` and `side`, with party name (ageing drill-down)         |
+
+Each party row has outstanding (bills − on account), overdue, due soon, next and oldest due dates,
+oldest unpaid bill, last payment date, max days overdue and phone. "Overdue" counts bill amounts
+whose due date has passed; on-account money is shown separately and is never silently matched to
+a bill.
+
+**Web** (`#/udhaar`, `#/udhaar/<partyId>`): overview tiles and clickable ageing bars (bucket →
+bills → party), customer and supplier lists with search, ageing filter, sorting and pagination,
+and a party page with bills (original / paid / remaining, due date and ageing, payments that
+settled each bill), the ledger statement, owner-only due-date changes with reason and history,
+owner-only "apply on-account money", and payment recording through the existing `/payments`
+preview → confirm workflow (one Idempotency-Key per preview). Phones get a card layout; desktop a
+table. Hindi and English throughout.

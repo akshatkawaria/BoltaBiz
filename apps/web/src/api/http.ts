@@ -73,6 +73,8 @@ export const get = <T>(path: string, signal?: AbortSignal) =>
 export const post = <T>(path: string, body?: unknown, headers?: Record<string, string>) =>
   api<T>('POST', path, { body: body ?? {}, ...(headers && { headers }) });
 
+export const patch = <T>(path: string, body: unknown) => api<T>('PATCH', path, { body });
+
 /** Builds a query string, skipping empty values. */
 export function qs(params: Record<string, string | number | undefined | null>): string {
   const search = new URLSearchParams();

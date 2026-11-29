@@ -182,4 +182,34 @@ describe('udhaar API', () => {
     const { preview } = await previewAndPost(staff, '/sales', creditSale('1'));
     expect(preview.body.data.udhaar.credit.paymentTermDays).toBe(7);
   });
+
+  it('overview, party list, party detail and ageing drill-down over HTTP', async () => {
+    const overview = await staff.get('/api/v1/udhaar/overview');
+    expect(overview.status).toBe(200);
+    expect(overview.body.data.receivable.ageing).toHaveLength(7);
+    // Seeded opening balances have no due date: never invented.
+    expect(
+      overview.body.data.receivable.ageing.find(
+        (a: { bucket: string }) => a.bucket === 'NO_DUE_DATE',
+      ).amount,
+    ).toBe(overview.body.data.receivable.billsOutstanding);
+    const list = await staff.get('/api/v1/udhaar/parties?side=RECEIVABLE&sort=name&limit=2');
+    expect(list.status).toBe(200);
+    expect(list.body.data.parties).toHaveLength(2);
+    expect(list.body.data.total).toBeGreaterThan(2);
+    const detail = await staff.get(`/api/v1/udhaar/parties/${s.ids.parties.gupta}`);
+    expect(detail.status).toBe(200);
+    expect(detail.body.data.sides[0]).toMatchObject({
+      outstanding: '1800.00',
+      onAccount: '3000.00',
+    });
+    const bucket = await staff.get('/api/v1/udhaar/bills?side=PAYABLE&bucket=NO_DUE_DATE');
+    expect(bucket.body.data.bills.map((b: { partyName: string }) => b.partyName)).toContain(
+      'Om Dal Mill',
+    );
+    expect((await staff.get('/api/v1/udhaar/parties?side=SIDEWAYS')).status).toBe(400);
+    expect((await staff.get('/api/v1/udhaar/parties/not-a-real-id')).status).toBeGreaterThanOrEqual(
+      400,
+    );
+  });
 });

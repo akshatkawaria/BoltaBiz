@@ -1,4 +1,4 @@
-import { idSchema, UDHAAR_SIDES } from '@boltabiz/shared';
+import { AGEING_BUCKETS, idSchema, UDHAAR_SIDES } from '@boltabiz/shared';
 import { Router } from 'express';
 import { z } from 'zod';
 import type { Db } from '../../lib/prisma.js';
@@ -6,9 +6,9 @@ import { parseInput } from '../../lib/validation.js';
 import { actorOf } from '../../middleware/auth.js';
 import { dec } from '../../domain/decimal.js';
 import { loadBills, loadPayments, suggestAllocations } from './openItems.js';
+import { udhaarBills, udhaarOverview, udhaarParties, udhaarPartyDetail } from './udhaar.views.js';
 import {
   applyAllocations,
-  billDto,
   businessClock,
   changeDueDate,
   paymentDto,
@@ -20,6 +20,7 @@ import {
 const billsQuery = z.object({
   partyId: idSchema.optional(),
   side: z.enum(UDHAAR_SIDES).optional(),
+  bucket: z.enum(AGEING_BUCKETS).optional(),
   open: z.enum(['true', 'false']).default('true'),
 });
 
@@ -42,20 +43,32 @@ export function udhaarRouter(db: Db): Router {
     res.json({ data: await setPartyTerms(db, actorOf(res), id, req.body) });
   });
 
-  /** Bills (open by default), oldest first. */
+  /** Totals, overdue, due soon and ageing for receivables and payables. */
+  router.get('/overview', async (_req, res) => {
+    res.json({ data: await udhaarOverview(db, actorOf(res).businessId) });
+  });
+
+  /** Customers or suppliers with outstanding, overdue and due dates; searchable and sortable. */
+  router.get('/parties', async (req, res) => {
+    res.json({ data: await udhaarParties(db, actorOf(res).businessId, req.query) });
+  });
+
+  router.get('/parties/:id', async (req, res) => {
+    const id = parseInput(idSchema, req.params.id);
+    res.json({ data: await udhaarPartyDetail(db, actorOf(res).businessId, id) });
+  });
+
+  /** Bills (open by default), oldest first; filter by side, ageing bucket or party. */
   router.get('/bills', async (req, res) => {
     const { businessId } = actorOf(res);
     const q = parseInput(billsQuery, req.query);
-    const clock = await businessClock(db, businessId);
-    const bills = await loadBills(db, businessId, {
-      ...(q.partyId && { partyIds: [q.partyId] }),
-      openOnly: q.open === 'true',
-    });
     res.json({
-      data: {
-        today: clock.today,
-        bills: bills.filter((b) => !q.side || b.side === q.side).map((b) => billDto(b, clock)),
-      },
+      data: await udhaarBills(db, businessId, {
+        ...(q.side && { side: q.side }),
+        ...(q.bucket && { bucket: q.bucket }),
+        ...(q.partyId && { partyId: q.partyId }),
+        open: q.open === 'true',
+      }),
     });
   });
 

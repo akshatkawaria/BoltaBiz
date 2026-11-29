@@ -8,7 +8,7 @@ import { DashboardPage } from '../features/dashboard/DashboardPage';
 import { HistoryPage } from '../features/history/HistoryPage';
 import { InventoryPage } from '../features/inventory/InventoryPage';
 import { SetupPage } from '../features/setup/SetupPage';
-import { OutstandingPage } from '../features/udhaar/OutstandingPage';
+import { UdhaarPage } from '../features/udhaar/UdhaarPage';
 import { VoicePage } from '../features/voice/VoicePage';
 import { useI18n } from '../lib/i18n/useI18n';
 import { hrefFor, MOBILE_TAB_ROUTES, ROUTE_LABELS, ROUTES, useRoute, type Route } from './routes';
@@ -52,7 +52,7 @@ function Shell() {
     stock: <InventoryPage />,
     audit: <AuditPage />,
     history: <HistoryPage />,
-    udhaar: <OutstandingPage />,
+    udhaar: <UdhaarPage />,
     setup: <SetupPage />,
   };
 
