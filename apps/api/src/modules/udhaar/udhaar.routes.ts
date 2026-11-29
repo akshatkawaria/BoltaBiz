@@ -6,6 +6,7 @@ import { parseInput } from '../../lib/validation.js';
 import { actorOf } from '../../middleware/auth.js';
 import { dec } from '../../domain/decimal.js';
 import { remindersRouter } from '../reminders/reminders.routes.js';
+import { whatsappRouter } from '../whatsapp/whatsapp.routes.js';
 import { loadBills, loadPayments, suggestAllocations } from './openItems.js';
 import { udhaarBills, udhaarOverview, udhaarParties, udhaarPartyDetail } from './udhaar.views.js';
 import {
@@ -29,6 +30,7 @@ const billsQuery = z.object({
 export function udhaarRouter(db: Db): Router {
   const router = Router();
   router.use('/reminders', remindersRouter(db));
+  router.use('/whatsapp', whatsappRouter(db));
 
   router.get('/settings', async (_req, res) => {
     const { businessId } = actorOf(res);

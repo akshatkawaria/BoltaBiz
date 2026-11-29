@@ -239,6 +239,9 @@ export async function udhaarPartyDetail(db: Db, businessId: string, partyId: str
       type: true,
       balance: true,
       paymentTermDays: true,
+      whatsappOptOut: true,
+      whatsappOptOutReason: true,
+      whatsappOptInAt: true,
     },
   });
   if (!party) throw new AppError('NOT_FOUND', 'Party not found');
@@ -280,6 +283,7 @@ export async function udhaarPartyDetail(db: Db, businessId: string, partyId: str
     party: {
       ...party,
       balance: party.balance.toFixed(2),
+      whatsappOptInAt: party.whatsappOptInAt?.toISOString() ?? null,
     },
     sides: sides.filter((s) => s.openBills > 0 || s.onAccount !== '0.00' || party.type === 'BOTH'),
     bills: [...bills].reverse().map((b) => ({

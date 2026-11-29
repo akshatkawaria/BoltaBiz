@@ -13,6 +13,7 @@ import { formatMoney } from '../../lib/format';
 import { useI18n } from '../../lib/i18n/useI18n';
 import { useAsync } from '../../lib/useAsync';
 import { FollowUpForm } from './FollowUpForm';
+import { WhatsAppComposer } from './WhatsAppComposer';
 import { formatDate } from './format';
 import type { PromiseRow, ReminderDashboard, ReminderKind, ReminderRow } from './types';
 
@@ -75,7 +76,7 @@ export function ReminderCard({
   extraActions?: (r: ReminderRow, onChanged: () => void) => React.ReactNode;
 }) {
   const { t, lang } = useI18n();
-  const [open, setOpen] = useState<'follow' | 'snooze' | null>(null);
+  const [open, setOpen] = useState<'follow' | 'snooze' | 'whatsapp' | null>(null);
   return (
     <li className="flex flex-col gap-2 py-3">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -138,8 +139,29 @@ export function ReminderCard({
             {t('reminders.snooze')}
           </Button>
         )}
+        {r.side === 'RECEIVABLE' && (
+          <Button
+            variant="ghost"
+            aria-expanded={open === 'whatsapp'}
+            onClick={() => setOpen(open === 'whatsapp' ? null : 'whatsapp')}
+          >
+            {t('whatsapp.prepare')}
+          </Button>
+        )}
         {extraActions?.(r, onChanged)}
       </div>
+      {open === 'whatsapp' && (
+        <WhatsAppComposer
+          partyId={r.party.id}
+          reminderId={r.id}
+          {...(r.bill && { billId: r.bill.id })}
+          onRecorded={() => undefined}
+          onClose={() => {
+            setOpen(null);
+            onChanged();
+          }}
+        />
+      )}
       {open === 'follow' && (
         <FollowUpForm
           partyId={r.party.id}

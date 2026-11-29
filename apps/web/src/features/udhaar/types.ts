@@ -119,6 +119,9 @@ export type PartyDetail = {
     type: 'CUSTOMER' | 'SUPPLIER' | 'BOTH';
     balance: string;
     paymentTermDays: number | null;
+    whatsappOptOut: boolean;
+    whatsappOptOutReason: string | null;
+    whatsappOptInAt: string | null;
   };
   sides: PartySide[];
   bills: Bill[];

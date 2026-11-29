@@ -11,3 +11,4 @@ export * from './assistant.js';
 export * from './conversation.js';
 export * from './language.js';
 export * from './udhaar.js';
+export * from './whatsapp.js';

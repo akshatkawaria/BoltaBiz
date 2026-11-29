@@ -171,3 +171,15 @@ follow-ups and snooze. "Payment received" only closes reminders; money is record
 
 **Web.** Udhaar → Reminders tab with those sections and per-reminder actions (record follow-up,
 snooze); the party page shows follow-ups and promises with the outstanding at each time.
+
+## Phase 4 — WhatsApp reminder preparation
+
+See [WHATSAPP.md](./WHATSAPP.md). In short:
+
+- Migration `20261129120000_udhaar_whatsapp` adds `parties.whatsappOptOut`, `whatsappOptOutAt`,
+  `whatsappOptOutReason` and `whatsappOptInAt`.
+- Messages are drafted in Hindi or English, edited by the owner, and opened with the official
+  click-to-chat link.
+- Only "prepared" and "WhatsApp opened" are recorded, never "sent" or "delivered".
+- Opt-out is respected.
+- A disabled Cloud API foundation is covered by mock tests.

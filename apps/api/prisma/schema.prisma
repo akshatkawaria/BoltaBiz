@@ -281,18 +281,25 @@ model Godown {
 }
 
 model Party {
-  id              String    @id @default(cuid())
-  businessId      String
-  name            String
-  type            PartyType
-  phone           String?
-  aliases         String[]  @default([])
+  id                   String    @id @default(cuid())
+  businessId           String
+  name                 String
+  type                 PartyType
+  phone                String?
+  aliases              String[]  @default([])
   /// Cache of SUM(ledger_entries.amount); + means the party owes us.
-  balance         Decimal   @default(0) @db.Decimal(14, 2)
+  balance              Decimal   @default(0) @db.Decimal(14, 2)
   /// Days of credit for this party's bills (overrides the business default).
-  paymentTermDays Int?
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  paymentTermDays      Int?
+  /// The party asked not to get WhatsApp reminders: preparation is blocked.
+  whatsappOptOut       Boolean   @default(false)
+  whatsappOptOutAt     DateTime?
+  whatsappOptOutReason String?
+  /// When the party agreed to business-initiated WhatsApp messages (needed before any
+  /// automated sending via the WhatsApp Business Platform; click-to-chat does not use it).
+  whatsappOptInAt      DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
 
   business      Business      @relation(fields: [businessId], references: [id], onDelete: Restrict)
   transactions  Transaction[]

@@ -30,6 +30,8 @@ import {
 } from './format';
 import { PartyFollowUps } from './PartyFollowUps';
 import { Statement } from './Statement';
+import { WhatsAppComposer } from './WhatsAppComposer';
+import { WhatsAppPreference } from './WhatsAppPreference';
 import type { Bill, DueDateChange, OpenPayment, PartyDetail, UdhaarSide } from './types';
 
 const field =
@@ -575,6 +577,8 @@ export function PartyPage({ partyId }: { partyId: string }) {
   const isOwner = session.role === 'OWNER';
   const [statement, setStatement] = useState(false);
   const [showSettled, setShowSettled] = useState(false);
+  const [whatsapp, setWhatsapp] = useState(false);
+  const [historyKey, setHistoryKey] = useState(0);
   const state = useAsync(
     (signal) => get<PartyDetail>(`/udhaar/parties/${partyId}`, signal).then((r) => r.data),
     [partyId],
@@ -615,9 +619,16 @@ export function PartyPage({ partyId }: { partyId: string }) {
           .filter(Boolean)
           .join(' · ')}
         actions={
-          <Button variant="secondary" onClick={() => setStatement((v) => !v)}>
-            {t('udhaar.statement')}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            {d.sides.some((s) => s.side === 'RECEIVABLE' && s.outstanding !== '0.00') && (
+              <Button onClick={() => setWhatsapp((v) => !v)} aria-expanded={whatsapp}>
+                {t('whatsapp.prepare')}
+              </Button>
+            )}
+            <Button variant="secondary" onClick={() => setStatement((v) => !v)}>
+              {t('udhaar.statement')}
+            </Button>
+          </div>
         }
       />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -640,6 +651,19 @@ export function PartyPage({ partyId }: { partyId: string }) {
           />
         ))}
       </div>
+      {whatsapp && (
+        <WhatsAppComposer
+          partyId={d.party.id}
+          onRecorded={() => setHistoryKey((k) => k + 1)}
+          onClose={() => setWhatsapp(false)}
+        />
+      )}
+      <WhatsAppPreference
+        partyId={d.party.id}
+        optedOut={d.party.whatsappOptOut}
+        isOwner={isOwner}
+        onChanged={state.reload}
+      />
       {statement && <Statement party={d.party} onClose={() => setStatement(false)} />}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[2fr_1fr]">
         <div className="flex min-w-0 flex-col gap-4">
@@ -667,7 +691,12 @@ export function PartyPage({ partyId }: { partyId: string }) {
           />
         </div>
         <div className="flex min-w-0 flex-col gap-4">
-          <PartyFollowUps partyId={d.party.id} side={sides[0]!} onChanged={state.reload} />
+          <PartyFollowUps
+            partyId={d.party.id}
+            side={sides[0]!}
+            refreshKey={historyKey}
+            onChanged={state.reload}
+          />
           {sides.map((side) => (
             <RecordPayment
               key={side}
