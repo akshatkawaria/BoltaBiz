@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createAutoSender, shouldSend } from './autoSend';
-import { speakable } from './speech';
+import { pickVoice, speakable } from './speech';
 
 /** A manual clock: timers fire only when the test says time has passed. */
 function clock() {
@@ -81,9 +81,22 @@ describe('auto-send after dictation pauses', () => {
 });
 
 describe('spoken replies', () => {
-  it('reads rupees and drops symbols', () => {
-    expect(speakable('Total ₹12,000 hai. *Confirm* karein?')).toBe(
-      'Total 12,000 rupaye hai. Confirm karein?',
-    );
+  it('reads rupees in the reply’s language and drops symbols', () => {
+    expect(speakable('कुल ₹12,000 है। *पक्का* करें?', 'hi')).toBe('कुल 12,000 रुपये है। पक्का करें?');
+    expect(speakable('Total ₹12,000. *Confirm*?', 'en')).toBe('Total 12,000 rupees. Confirm?');
+  });
+
+  const v = (lang: string, name = lang) => ({ lang, name });
+  it('speaks Hindi only with a Hindi voice — never an English one', () => {
+    expect(pickVoice([v('en-US'), v('en-IN'), v('hi-IN', 'Hindi')], 'hi')?.name).toBe('Hindi');
+    expect(pickVoice([v('en-US'), v('hi_IN', 'Kalpana')], 'hi')?.name).toBe('Kalpana');
+    expect(pickVoice([v('en-US'), v('en-IN'), v('en-GB')], 'hi')).toBeNull();
+    expect(pickVoice([], 'hi')).toBeNull();
+  });
+
+  it('speaks English with an English voice, Indian English first', () => {
+    expect(pickVoice([v('hi-IN'), v('en-US'), v('en-IN')], 'en')?.lang).toBe('en-IN');
+    expect(pickVoice([v('hi-IN'), v('en-GB')], 'en')?.lang).toBe('en-GB');
+    expect(pickVoice([v('hi-IN')], 'en')).toBeNull();
   });
 });

@@ -6,7 +6,9 @@ import {
   idempotencyKeyForPreview,
   isCancellation,
   isExplicitConfirmation,
+  nextLanguage,
   TRANSACTION_TYPES,
+  type ConversationLanguage,
 } from '@boltabiz/shared';
 import type { Content, Part } from '@google/genai';
 import type { ActorContext } from '../../lib/context.js';
@@ -55,10 +57,35 @@ export type ChatReply = {
   posted: { vouchers: number[]; replayed: boolean; newSizes: unknown } | null;
   /** The AI could not answer; the conversation, plan and question are kept — try again. */
   error: { code: string; message: string } | null;
+  /** The conversation's language: every text above is in it (and spoken in it). */
+  lang: ConversationLanguage;
 };
 
+/** Everything the server itself says, in the conversation's language. */
+const TEXT = {
+  hi: {
+    cancelled: 'ठीक है, छोड़ दिया — कुछ भी दर्ज नहीं हुआ।',
+    posted: (n: number, list: string) => `हो गया — ${n} एंट्री दर्ज हुई: वाउचर ${list}।`,
+    already: (list: string) => `यह पहले ही दर्ज हो चुका है (वाउचर ${list})। दोबारा कुछ नहीं जोड़ा।`,
+    busy: 'AI अभी व्यस्त है — थोड़ी देर में फिर भेजें। आपकी बातचीत और एंट्री सुरक्षित है।',
+    down: 'AI से जवाब नहीं मिला — फिर से भेजें, या “बोलकर दर्ज करें” पेज इस्तेमाल करें। आपकी बातचीत और एंट्री सुरक्षित है।',
+    ready: 'सब तैयार है — जाँचकर “पक्का करें” दबाएँ या “हाँ” बोलें।',
+    idle: 'जी, बताइए।',
+  },
+  en: {
+    cancelled: 'Okay, dropped it — nothing was recorded.',
+    posted: (n: number, list: string) =>
+      `Done — ${n} ${n === 1 ? 'entry' : 'entries'} recorded: voucher ${list}.`,
+    already: (list: string) =>
+      `This was already recorded (voucher ${list}). Nothing was added again.`,
+    busy: 'The AI is busy right now — please send again in a moment. Your conversation and entry are safe.',
+    down: 'No reply from the AI — please send again, or use the Voice Command page. Your conversation and entry are safe.',
+    ready: 'Everything is ready — check it, then tap Confirm or say “yes”.',
+    idle: 'Yes, tell me.',
+  },
+} as const;
+
 const MAX_TOOL_ROUNDS = 5;
-const hindiScript = (text: string) => /[ऀ-ॿ]/.test(text);
 
 /** One message from the user: cancel, confirm, an answer, or anything else for the model. */
 export async function chatTurn(
@@ -72,7 +99,7 @@ export async function chatTurn(
   if (conv.busy) throw new AppError('CONFLICT', 'Still working on your last message');
   conv.busy = true;
   try {
-    return await handle(db, actor, deps, conv, input.text, input.chip);
+    return await handle(db, actor, deps, conv, input.text, input.chip, input.uiLang);
   } finally {
     conv.busy = false;
     deps.store.touch(conv);
@@ -94,17 +121,19 @@ async function handle(
   conv: Conversation,
   text: string,
   chip: { questionKey: string; optionId: string } | undefined,
+  uiLang: ConversationLanguage | undefined,
 ): Promise<ChatReply> {
-  const hindi = hindiScript(text);
+  // The language comes from what the user says, not the script; short answers and tapped
+  // chips keep it. The app's display language decides only when the first message does not.
+  conv.lang = chip ? (conv.lang ?? uiLang ?? 'hi') : nextLanguage(conv.lang, text, uiLang ?? 'hi');
+  const lang = conv.lang;
   const retry = conv.lastFailed === text;
   if (!retry) addHeard(conv, text);
 
   // Cancel: drop whatever is pending. Nothing unconfirmed is ever recorded.
   if (!chip && (conv.plan || conv.preview) && isCancellation(text)) {
     clearPending(conv);
-    const reply = hindi
-      ? 'ठीक है, छोड़ दिया — कुछ भी रिकॉर्ड नहीं हुआ।'
-      : 'Theek hai, chhod diya — kuch bhi record nahi hua.';
+    const reply = TEXT[lang].cancelled;
     remember(conv, text, reply);
     return view(conv, reply);
   }
@@ -112,7 +141,7 @@ async function handle(
   // Confirm: only an unconditional yes, only for the current preview.
   if (!chip && conv.preview && !conv.preview.posted && isExplicitConfirmation(text)) {
     const posted = await post(db, actor, deps, conv, conv.preview.planId);
-    const reply = postedText(posted.vouchers, posted.replayed, hindi);
+    const reply = postedText(posted.vouchers, posted.replayed, lang);
     remember(conv, text, reply);
     return { ...view(conv, reply), posted };
   }
@@ -122,7 +151,7 @@ async function handle(
     const answer =
       chip &&
       chip.questionKey === conv.question.key &&
-      conv.question.chips.some((c) => c.id === chip.optionId)
+      conv.question.chips.hi.some((c) => c.id === chip.optionId)
         ? { optionId: chip.optionId }
         : { text };
     const snapshot = await loadSnapshot(db, actor.businessId);
@@ -130,7 +159,7 @@ async function handle(
     if (updated) await prepare(db, actor, deps, conv, updated);
   }
 
-  if (!deps.model) return failed(conv, text, 'AI_UNAVAILABLE', hindi);
+  if (!deps.model) return failed(conv, text, 'AI_UNAVAILABLE', lang);
   const snapshot = await loadSnapshot(db, actor.businessId);
   const [business, user] = await Promise.all([
     db.business.findUniqueOrThrow({ where: { id: actor.businessId }, select: { name: true } }),
@@ -177,10 +206,10 @@ async function handle(
       error instanceof AppError && error.code === 'RATE_LIMITED'
         ? 'RATE_LIMITED'
         : 'AI_UNAVAILABLE';
-    return failed(conv, text, code, hindi);
+    return failed(conv, text, code, lang);
   }
   conv.lastFailed = null;
-  if (!reply) reply = fallbackReply(conv, hindi);
+  if (!reply) reply = fallbackReply(conv, lang);
   conv.history = trimHistory([
     ...conv.history,
     userMessage,
@@ -306,7 +335,8 @@ async function prepare(
     return {
       status: 'NEEDS_ONE_ANSWER',
       question: q?.ask ?? null,
-      note: 'Acknowledge briefly what you understood, then ask ONLY this one question, in one short sentence in the user’s language.',
+      sayItLike: q ? q.say[conv.lang ?? 'hi'] : null,
+      note: `Acknowledge briefly what you understood, then ask ONLY this one question in one short sentence — in ${conv.lang === 'en' ? 'English' : 'natural Devanagari Hindi'}, like sayItLike.`,
     };
   }
   conv.question = null;
@@ -330,8 +360,8 @@ async function prepare(
       canPost: v.canPost,
       ...describePreview(kind, v),
       note: v.canPost
-        ? 'Read back each step briefly (party, quantity, rate, total) and ask the user to confirm. Do not say it is saved.'
-        : 'This cannot be recorded as it is: tell the user the problem in one sentence and ask what to change.',
+        ? `Read back each step briefly (party, quantity, rate, total) and ask the user to confirm, in ${conv.lang === 'en' ? 'English' : 'natural Devanagari Hindi'}. Do not say it is saved.`
+        : `This cannot be recorded as it is: tell the user the problem in one sentence (${conv.lang === 'en' ? 'English' : 'Devanagari Hindi'}) and ask what to change.`,
     };
   }
   // A question, a count or something else: nothing is pending to record.
@@ -405,7 +435,7 @@ export async function confirmByButton(
   conv.busy = true;
   try {
     const posted = await post(db, actor, deps, conv, planId);
-    const reply = postedText(posted.vouchers, posted.replayed, false);
+    const reply = postedText(posted.vouchers, posted.replayed, conv.lang ?? 'hi');
     conv.history = trimHistory([
       ...conv.history,
       { role: 'user', parts: [{ text: '[Confirmed with the button]' }] },
@@ -427,7 +457,7 @@ export function cancelPending(
   if (!conv)
     throw new AppError('COMMAND_EXPIRED', 'This conversation has ended. Please start again.');
   clearPending(conv);
-  const reply = 'Theek hai, chhod diya — kuch bhi record nahi hua.';
+  const reply = TEXT[conv.lang ?? 'hi'].cancelled;
   conv.history = trimHistory([
     ...conv.history,
     { role: 'user', parts: [{ text: '[Cancelled]' }] },
@@ -455,17 +485,10 @@ function failed(
   conv: Conversation,
   text: string,
   code: 'RATE_LIMITED' | 'AI_UNAVAILABLE',
-  hindi: boolean,
+  lang: ConversationLanguage,
 ): ChatReply {
   conv.lastFailed = text;
-  const message =
-    code === 'RATE_LIMITED'
-      ? hindi
-        ? 'AI अभी व्यस्त है — थोड़ी देर में फिर भेजें। आपकी बातचीत और एंट्री सुरक्षित है।'
-        : 'AI abhi busy hai — thodi der mein dobara bhejein. Aapki baatcheet aur entry safe hai.'
-      : hindi
-        ? 'AI से जवाब नहीं मिला — फिर से भेजें, या बोलकर दर्ज करें वाला पेज इस्तेमाल करें।'
-        : 'AI se jawab nahi mila — dobara bhejein, ya Voice Command page use karein.';
+  const message = code === 'RATE_LIMITED' ? TEXT[lang].busy : TEXT[lang].down;
   return { ...view(conv, ''), error: { code, message } };
 }
 
@@ -474,38 +497,37 @@ function view(conv: Conversation, reply: string): ChatReply {
   return {
     conversationId: conv.id,
     reply,
-    question: conv.question ? { key: conv.question.key, chips: conv.question.chips } : null,
+    question: conv.question
+      ? { key: conv.question.key, chips: conv.question.chips[conv.lang ?? 'hi'] }
+      : null,
     preview:
       p && !p.posted ? { planId: p.planId, kind: p.kind, canPost: p.canPost, view: p.view } : null,
     posted: null,
     error: null,
+    lang: conv.lang ?? 'hi',
   };
 }
 
-function postedText(vouchers: number[], replayed: boolean, hindi: boolean): string {
+function postedText(vouchers: number[], replayed: boolean, lang: ConversationLanguage): string {
   const list = vouchers.join(', ');
-  if (replayed)
-    return hindi
-      ? `यह पहले ही रिकॉर्ड हो चुका है (वाउचर ${list})। दोबारा कुछ नहीं जोड़ा।`
-      : `Yeh pehle hi record ho chuka hai (voucher ${list}). Dobara kuch nahi joda.`;
-  return hindi
-    ? `हो गया — ${vouchers.length} एंट्री रिकॉर्ड हुई: वाउचर ${list}।`
-    : `Ho gaya — ${vouchers.length} entry record ho gayi: voucher ${list}.`;
+  return replayed ? TEXT[lang].already(list) : TEXT[lang].posted(vouchers.length, list);
 }
 
 /** When the model replied with nothing: the pending question or preview, plainly. */
-function fallbackReply(conv: Conversation, hindi: boolean): string {
-  if (conv.question) return conv.question.ask;
-  if (conv.preview)
-    return hindi
-      ? 'सब तैयार है — जाँचकर Confirm दबाएँ।'
-      : 'Sab taiyaar hai — check karke Confirm dabayein.';
-  return hindi ? 'जी, बताइए।' : 'Ji, bataiye.';
+function fallbackReply(conv: Conversation, lang: ConversationLanguage): string {
+  if (conv.question) return `${lang === 'hi' ? 'अच्छा।' : 'Got it.'} ${conv.question.say[lang]}`;
+  if (conv.preview) return TEXT[lang].ready;
+  return TEXT[lang].idle;
 }
 
 /** What the model must know before reading the user's message. */
 function stateNote(conv: Conversation): string {
-  const parts = ['[STATE]'];
+  const parts = [
+    '[STATE]',
+    conv.lang === 'en'
+      ? 'Conversation language: English. Reply in English only.'
+      : 'Conversation language: Hindi. Reply ONLY in natural, everyday Devanagari Hindi — never Roman letters, even if the user writes Hindi in Roman letters. Keep names, numbers, ₹ amounts, G1/G2 and words like kg/UPI as they are.',
+  ];
   parts.push(
     conv.plan ? `Current plan: ${JSON.stringify(conv.plan)}` : 'No entry is being prepared.',
   );

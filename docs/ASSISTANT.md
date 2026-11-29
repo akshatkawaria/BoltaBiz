@@ -28,6 +28,34 @@ Open it from the **Assistant** tab (on phones: the chat icon in the header), or 
   change ("haan, but rate 2500") updates the entry and shows a new preview instead.
   "Cancel" / "chhodo" / "rehne do" drops the pending entry.
 
+## Language
+
+The assistant replies in the language the owner is **speaking**, judged from the words, not
+the script (`packages/shared/src/language.ts`):
+
+- Hindi in Devanagari, Hindi that Wispr Flow typed in Roman letters ("Suraj se 5 bori chawal
+  kharida"), and Hinglish (Hindi with English business words) → replies in natural, everyday
+  **Devanagari Hindi** (खरीद, बिक्री, बोरी, गोदाम, उधार, भुगतान…), keeping names, numbers,
+  ₹ amounts and words like kg/UPI as they are.
+- English sentences → English.
+
+The first decisive message sets the conversation's language and it is kept for the whole
+conversation. Short answers ("haan", "50 kilo", "cash mein", "Godown 1"), tapped chips and
+English business words never change it. It changes only when the owner asks ("English mein
+baat karo", "speak in Hindi") or speaks a whole sentence in the other language. If the first
+message says nothing about language, the app's display language decides.
+
+Everything follows the conversation's language: Gemini's replies (told the language on every
+turn), and everything the server writes itself — questions, chips, confirmation, success,
+cancel and error messages.
+
+**Spoken replies** use a voice for that language: Hindi only with a Hindi voice installed on
+the device — never an English voice, which reads Devanagari unintelligibly. Without one the
+page says so and explains how to add one (Windows: Settings → Time & language → Speech →
+Add voices → Hindi (India)). Gemini text-to-speech would likely pronounce Hindi better than
+many browser voices, but the configured API key has no TTS model enabled, and it would add a
+server round trip and an audio download per reply — a possible later upgrade.
+
 ## How it is built
 
 | Piece                                                       | Where                                                |

@@ -16,7 +16,7 @@ import { SaveSizes } from '../voice/SaveSizes';
 import { AssistantPreviewCard } from './AssistantPreviewCard';
 import { createAutoSender, shouldSend, type AutoSender } from './autoSend';
 import { chatApi, type ChatReply, type Chip } from './chatApi';
-import { speak, speechAvailable, stopSpeaking } from './speech';
+import { speak, speechAvailable, stopSpeaking, type SpeechLang } from './speech';
 
 /**
  * The business assistant, as a conversation. The owner speaks through Wispr Flow, which types
@@ -39,6 +39,31 @@ type Message =
 
 type Draft = { role: 'user'; text: string } | Omit<Extract<Message, { role: 'assistant' }>, 'id'>;
 
+/** The page's own messages, in the conversation's language (not the app's display language). */
+const LOCAL = {
+  hi: {
+    failed: 'जवाब नहीं मिल पाया — फिर से भेजें। आपकी बातचीत और एंट्री सुरक्षित है।',
+    expired: 'यह बातचीत खत्म हो गई (30 मिनट से कोई संदेश नहीं आया)। कुछ भी दर्ज नहीं हुआ — नई बातचीत शुरू करें।',
+    stale: 'यह पुराना पूर्वावलोकन है — नीचे वाला नया देखें।',
+    busy: 'पिछला संदेश अभी चल रहा है — एक पल रुककर फिर भेजें।',
+    posted: (v: string) => `दर्ज हो गया: वाउचर ${v}`,
+    already: (v: string) => `यह पहले ही दर्ज है (वाउचर ${v}) — दोबारा कुछ नहीं जुड़ा।`,
+    noVoice:
+      'इस डिवाइस पर हिंदी आवाज़ नहीं मिली, इसलिए जवाब बोलकर नहीं सुनाए जा रहे (अंग्रेज़ी आवाज़ हिंदी ठीक से नहीं पढ़ती)। Windows में जोड़ें: Settings → Time & language → Speech → Add voices → हिंदी (भारत), फिर पेज दोबारा खोलें।',
+  },
+  en: {
+    failed: 'No reply this time — please send again. Your conversation and entry are safe.',
+    expired:
+      'This conversation has ended (no message for 30 minutes). Nothing was recorded — start a new one.',
+    stale: 'This preview is out of date — check the newer one below.',
+    busy: 'Your last message is still being handled — send again in a moment.',
+    posted: (v: string) => `Recorded: voucher ${v}`,
+    already: (v: string) => `Already recorded (voucher ${v}) — nothing added again.`,
+    noVoice:
+      'No English voice is installed on this device, so replies are not spoken. Add one in your system’s speech settings, then reopen the page.',
+  },
+} as const;
+
 const STORE = 'boltabiz.assistant';
 const SETTINGS = 'boltabiz.assistant.settings';
 const read = <T,>(storage: () => Storage, key: string, fallback: T): T => {
@@ -58,14 +83,19 @@ const write = (storage: () => Storage, key: string, value: unknown) => {
 };
 
 export function AssistantPage() {
-  const { t } = useI18n();
-  const saved = read<{ conversationId?: string; messages: Message[] }>(
+  const { t, lang: uiLang } = useI18n();
+  const saved = read<{ conversationId?: string; lang?: SpeechLang; messages: Message[] }>(
     () => sessionStorage,
     STORE,
     { messages: [] },
   );
   const [conversationId, setConversationId] = useState<string | undefined>(saved.conversationId);
   const [messages, setMessages] = useState<Message[]>(saved.messages);
+  /** The conversation's language (from the server): the page's own messages and speech follow it. */
+  const [convLang, setConvLang] = useState<SpeechLang>(saved.lang ?? uiLang);
+  /** Set when replies cannot be spoken: no voice for that language on this device. */
+  const [noVoice, setNoVoice] = useState<SpeechLang | null>(null);
+  const say = LOCAL[convLang];
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [settings, setSettings] = useState(() =>
@@ -97,10 +127,14 @@ export function AssistantPage() {
   // Dictation always lands in the box: focus it on arrival and after every change.
   const focus = () => requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
   useEffect(() => {
-    write(() => sessionStorage, STORE, { conversationId, messages: messages.slice(-60) });
+    write(() => sessionStorage, STORE, {
+      conversationId,
+      lang: convLang,
+      messages: messages.slice(-60),
+    });
     endRef.current?.scrollIntoView({ block: 'end', behavior: 'smooth' });
     focus();
-  }, [conversationId, messages]);
+  }, [conversationId, convLang, messages]);
   useEffect(() => write(() => localStorage, SETTINGS, settings), [settings]);
   useEffect(() => () => stopSpeaking(), []);
 
@@ -115,6 +149,7 @@ export function AssistantPage() {
 
   function show(reply: ChatReply, retry?: string) {
     setConversationId(reply.conversationId);
+    setConvLang(reply.lang);
     if (reply.error) {
       add({
         role: 'assistant',
@@ -132,7 +167,10 @@ export function AssistantPage() {
       preview: reply.preview,
       posted: reply.posted,
     });
-    if (settings.speak && reply.reply) speak(reply.reply);
+    if (settings.speak && reply.reply)
+      void speak(reply.reply, reply.lang).then((r) =>
+        setNoVoice(r === 'no-voice' ? reply.lang : null),
+      );
   }
 
   function failed(e: unknown, retry?: string) {
@@ -141,18 +179,22 @@ export function AssistantPage() {
       add({
         role: 'assistant',
         text: '',
-        error: { message: t('assistant.expired'), expired: true },
+        error: { message: say.expired, expired: true },
       });
       return;
     }
     if (e instanceof ApiClientError && e.code === 'CONFLICT') {
-      add({ role: 'assistant', text: '', error: { message: e.message } });
+      add({
+        role: 'assistant',
+        text: '',
+        error: { message: /out of date/.test(e.message) ? say.stale : say.busy },
+      });
       return;
     }
     add({
       role: 'assistant',
       text: '',
-      error: { message: t('assistant.failed'), ...(retry && { retry }) },
+      error: { message: say.failed, ...(retry && { retry }) },
     });
   }
 
@@ -182,6 +224,7 @@ export function AssistantPage() {
         show(
           await chatApi.send({
             ...(conversationId && { conversationId }),
+            uiLang,
             text: message,
             ...(chip &&
               currentQuestion && { chip: { questionKey: currentQuestion.key, optionId: chip.id } }),
@@ -230,6 +273,8 @@ export function AssistantPage() {
     setConversationId(undefined);
     setMessages([]);
     setText('');
+    setConvLang(uiLang);
+    setNoVoice(null);
   };
   const toggle = (key: 'autoSend' | 'speak') => {
     if (key === 'speak') stopSpeaking();
@@ -276,6 +321,16 @@ export function AssistantPage() {
           </div>
         }
       />
+
+      {noVoice && settings.speak && (
+        <p
+          role="status"
+          className="flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900"
+        >
+          <Icon name="mute" size={16} className="mt-0.5 shrink-0" />
+          {LOCAL[noVoice].noVoice}
+        </p>
+      )}
 
       <section aria-label={t('assistant.title')} aria-live="polite" className="flex flex-col gap-3">
         {messages.length === 0 && (
@@ -359,9 +414,7 @@ export function AssistantPage() {
                     className="text-brand-800 flex items-center gap-2 text-sm font-semibold"
                   >
                     <Icon name="checkCircle" size={16} />
-                    {t(m.posted.replayed ? 'assistant.alreadyPosted' : 'assistant.posted', {
-                      vouchers: m.posted.vouchers.join(', '),
-                    })}
+                    {(m.posted.replayed ? say.already : say.posted)(m.posted.vouchers.join(', '))}
                   </p>
                   <SaveSizes sizes={(m.posted.newSizes ?? []) as NewPackageSize[]} />
                 </div>

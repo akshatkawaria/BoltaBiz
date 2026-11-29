@@ -70,6 +70,8 @@ const conversationId = z.string().regex(/^[A-Za-z0-9_-]{8,64}$/, 'Invalid conver
 export const assistantChatRequestSchema = z.object({
   conversationId: conversationId.optional(),
   text: z.string().trim().min(1, 'Say or type something').max(2000),
+  /** The app's display language: decides only when the first message does not say. */
+  uiLang: z.enum(['hi', 'en']).optional(),
   /** A tapped chip answers the current question exactly. */
   chip: z
     .object({ questionKey: z.string().min(1).max(200), optionId: z.string().min(1).max(200) })

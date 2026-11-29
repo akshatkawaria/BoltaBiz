@@ -23,6 +23,11 @@
       "source": "./src/conversation.ts",
       "types": "./dist/conversation.d.ts",
       "default": "./dist/conversation.js"
+    },
+    "./language": {
+      "source": "./src/language.ts",
+      "types": "./dist/language.d.ts",
+      "default": "./dist/language.js"
     }
   },
   "scripts": {

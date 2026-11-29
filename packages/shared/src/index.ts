@@ -9,3 +9,4 @@ export * from './voice.js';
 export * from './answers.js';
 export * from './assistant.js';
 export * from './conversation.js';
+export * from './language.js';

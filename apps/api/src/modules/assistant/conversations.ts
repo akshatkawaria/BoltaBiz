@@ -1,3 +1,4 @@
+import type { ConversationLanguage } from '@boltabiz/shared';
 import type { Content } from '@google/genai';
 import { randomBytes } from 'node:crypto';
 
@@ -20,9 +21,12 @@ export type PendingQuestion = {
   appliesTo: { operationIndex: number; lineIndex: number; party?: string | null }[] | null;
   params: Record<string, string>;
   options: { id: string; label: string }[];
-  /** For the model: what to ask, and how the plan changes with the answer. */
+  /** For the model: what to ask, and how the plan changes with the answer (English spec). */
   ask: string;
-  chips: { id: string; label: string }[];
+  /** The question as the user hears it, in each language. */
+  say: Record<ConversationLanguage, string>;
+  /** Tap-able answers; the same ids in both languages, labels in each. */
+  chips: Record<ConversationLanguage, { id: string; label: string }[]>;
 };
 
 /** A previewed, not yet recorded entry. `planId` changes with every change to the plan. */
@@ -54,6 +58,8 @@ export type Conversation = {
   preview: PendingPreview | null;
   /** A message is being handled: a second one waits (no double sends). */
   busy: boolean;
+  /** The conversation's language: set by the first decisive message, kept for the whole talk. */
+  lang: ConversationLanguage | null;
   /** The message the AI failed on: sending it again retries without re-applying answers. */
   lastFailed: string | null;
 };
@@ -102,6 +108,7 @@ export class ConversationStore {
       asked: [],
       preview: null,
       busy: false,
+      lang: null,
       lastFailed: null,
     };
     this.all.set(this.key(businessId, userId, c.id), c);

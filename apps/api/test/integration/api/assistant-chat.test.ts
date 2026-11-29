@@ -57,7 +57,7 @@ const fail =
 /** prepare_transactions with the whole plan, then a reply built from the one question/preview. */
 const prepareThen = (plan: object, reply?: (last: Record<string, unknown> | null) => string) => [
   call('prepare_transactions', { plan_json: JSON.stringify(plan) }),
-  say(reply ?? ((last) => String(last?.question ?? last?.status))),
+  say(reply ?? ((last) => String(last?.sayItLike ?? last?.status))),
 ];
 
 const db = createTestDb();
@@ -119,6 +119,7 @@ type Reply = {
   preview: { planId: string; canPost: boolean; kind: string; view: unknown } | null;
   posted: { vouchers: number[]; replayed: boolean } | null;
   error: { code: string; message: string } | null;
+  lang: 'hi' | 'en';
 };
 let conversationId: string | undefined;
 async function say_(agent: Agent, text: string, extra: object = {}, status = 200): Promise<Reply> {
@@ -223,7 +224,8 @@ describe('one question at a time, from the server', () => {
     const first = await say_(owner, HEARD);
     // Package size before godown; the model was shown ONE question, not a list.
     expect(first.question!.key).toMatch(/^unitSize:/);
-    expect(first.reply).toMatch(/How many kg does one bori of Chawal weigh/);
+    expect(first.reply).toBe('एक बोरी चावल कितने किलो की है?');
+    expect(first.lang).toBe('hi');
     expect(shownQuestion()).toMatchObject({ status: 'NEEDS_ONE_ANSWER' });
     expect(typeof shownQuestion()!.question).toBe('string');
     expect(first.preview).toBeNull();
@@ -234,7 +236,7 @@ describe('one question at a time, from the server', () => {
     );
     const second = await say_(owner, '50 kilo');
     expect(second.question!.key).toMatch(/^godown:MISSING:1\.0\+2\.0/);
-    expect(second.question!.chips.map((c) => c.label)).toEqual(['Dono G1 se', 'Dono G2 se']);
+    expect(second.question!.chips.map((c) => c.label)).toEqual(['दोनों G1 से', 'दोनों G2 से']);
 
     // Tapping "Dono G1 se" completes the plan.
     model.steps.push(
@@ -285,8 +287,8 @@ describe('one question at a time, from the server', () => {
     model.steps.push(...prepareThen(suraj({ godown: 'Godown 1' })));
     const sizes = await say_(owner, HEARD);
     expect(sizes.question!.chips.map((c) => c.label)).toEqual([
-      '50 kg wali bori',
-      '30 kg wali bori',
+      '50 किलो वाली बोरी',
+      '30 किलो वाली बोरी',
     ]);
 
     conversationId = undefined;
@@ -345,7 +347,7 @@ describe('preview and confirmation', () => {
     expect(model.calls.length).toBe(calls); // the model is not involved in recording
     expect(yes.posted).toMatchObject({ replayed: false });
     expect(yes.posted!.vouchers).toHaveLength(3);
-    expect(yes.reply).toMatch(/record ho gayi: voucher \d+, \d+, \d+/);
+    expect(yes.reply).toMatch(/^हो गया — 3 एंट्री दर्ज हुई: वाउचर \d+, \d+, \d+।$/);
     expect(await posts()).toBe(3);
   });
 
@@ -380,7 +382,7 @@ describe('preview and confirmation', () => {
     const planId = await readyPreview();
     const r = await say_(owner, 'chhodo, rehne do');
     expect(r.preview).toBeNull();
-    expect(r.reply).toMatch(/chhod diya/);
+    expect(r.reply).toBe('ठीक है, छोड़ दिया — कुछ भी दर्ज नहीं हुआ।');
     expect((await confirmButton(owner, planId)).status).toBe(409);
     expect(await posts()).toBe(0);
   });
@@ -477,7 +479,7 @@ describe('when Gemini fails', () => {
     model.steps.push(fail(new Error('socket hang up')));
     const down = await say_(owner, 'ek minute, rate check karna hai');
     expect(down.error).toMatchObject({ code: 'AI_UNAVAILABLE' });
-    expect(down.error!.message).toMatch(/Voice Command/);
+    expect(down.error!.message).toMatch(/बोलकर दर्ज करें/);
     expect(down.preview?.planId).toBe(ready.preview!.planId);
     expect(await posts()).toBe(0);
 
@@ -537,5 +539,165 @@ describe('input handling', () => {
       .send({ text: 'Gupta Traders ne 1500 cash diye' });
     expect(r.status).toBe(200);
     expect(r.body.data.status).toBe('READY');
+  });
+});
+
+describe('the conversation’s language', () => {
+  /** What the server told the model about the language in the latest call. */
+  const languageNote = () => {
+    const parts = model.calls.at(-1)!.contents.flatMap((c) => c.parts ?? []);
+    const note = parts.map((p) => p.text ?? '').find((t) => t.startsWith('[STATE]')) ?? '';
+    return note.split('\n')[1] ?? '';
+  };
+  const blank = say(''); // the model said nothing: the server's own words are shown
+  const latinWords = /\b(the|which|how|many|godown|entry|recorded|ready|voucher|tap|from|both)\b/i;
+
+  it.each([
+    ['आज मैंने सूरज से पाँच बोरी चावल खरीदे।', 'सूरज'],
+    ['Aaj maine Suraj se 5 bori chawal kharide.', 'Suraj'],
+    ['Suraj se 5 bori rice kharida, 2400 per bori.', 'Suraj'],
+  ])('Hindi however it is written (%s) gets Devanagari Hindi', async (text, party) => {
+    await addChawal([]);
+    model.steps.push(
+      ...prepareThen(
+        plan([
+          op(
+            'PURCHASE',
+            party,
+            [line({ quantity: '5', rate: '2400', rateUnit: 'bori', godown: 'G1' })],
+            NOT_SAID,
+          ),
+        ]),
+      ),
+    );
+    const r = await say_(owner, text);
+    expect(r.lang).toBe('hi');
+    expect(languageNote()).toMatch(
+      /^Conversation language: Hindi\. Reply ONLY in natural, everyday Devanagari Hindi/,
+    );
+    expect(r.reply).toBe('एक बोरी चावल कितने किलो की है?');
+  });
+
+  it('a Hindi transaction stays in Hindi through every question, chip, preview, correction, confirmation and error', async () => {
+    await addChawal([]);
+    model.steps.push(...prepareThen(suraj(), () => ''));
+    const q1 = await say_(owner, HEARD);
+    expect([q1.lang, q1.reply]).toEqual(['hi', 'अच्छा। एक बोरी चावल कितने किलो की है?']);
+    // A short answer keeps Hindi.
+    model.steps.push(blank);
+    const q2 = await say_(owner, '50 kilo');
+    expect(q2.lang).toBe('hi');
+    expect(q2.reply).toBe(
+      'अच्छा। Advik और Akshat की बिक्री एक ही गोदाम से होगी या अलग-अलग गोदामों से? गोदाम भी बता दीजिए।',
+    );
+    expect(q2.question!.chips.map((c) => c.label)).toEqual(['दोनों G1 से', 'दोनों G2 से']);
+    // The tapped chip (Devanagari label) keeps Hindi, and gives the preview.
+    model.steps.push(blank);
+    const chip = q2.question!.chips[0]!;
+    const p1 = await say_(owner, chip.label, {
+      chip: { questionKey: q2.question!.key, optionId: chip.id },
+    });
+    expect([p1.lang, p1.reply]).toEqual(['hi', 'सब तैयार है — जाँचकर “पक्का करें” दबाएँ या “हाँ” बोलें।']);
+    // English business words do not switch it.
+    model.steps.push(
+      ...prepareThen(suraj({ godown: 'Godown 1', size: '50', rate: '2500' }), () => ''),
+    );
+    const p2 = await say_(owner, 'Advik ka rate 2500, payment cash');
+    expect(p2.lang).toBe('hi');
+    expect(p2.preview!.planId).not.toBe(p1.preview!.planId);
+    // An AI failure is explained in Hindi.
+    model.steps.push(fail(new AppError('RATE_LIMITED', 'busy')));
+    const busy = await say_(owner, 'ek minute');
+    expect(busy.error!.message).toBe(
+      'AI अभी व्यस्त है — थोड़ी देर में फिर भेजें। आपकी बातचीत और एंट्री सुरक्षित है।',
+    );
+    // "haan" keeps Hindi and records.
+    const done = await say_(owner, 'haan');
+    expect(done.lang).toBe('hi');
+    expect(done.reply).toMatch(/^हो गया — 3 एंट्री दर्ज हुई: वाउचर \d+, \d+, \d+।$/);
+    for (const r of [q1, q2, p1, done]) expect(r.reply).not.toMatch(latinWords);
+    expect(languageNote()).toMatch(/Conversation language: Hindi/);
+  });
+
+  it('an English conversation stays in English through questions, chips, confirmation and cancel', async () => {
+    await addChawal([]);
+    const english =
+      'I bought 5 bags of rice from Suraj at 2400 per bag and kept them in Godown 1. I sold 3 bags to Advik at 2600 and 1 bag to Akshat at 3000, both paid cash.';
+    model.steps.push(...prepareThen(suraj(), () => ''));
+    const q1 = await say_(owner, english);
+    expect([q1.lang, q1.reply]).toEqual([
+      'en',
+      'Got it. How many kilograms does one bori of Chawal hold?',
+    ]);
+    expect(languageNote()).toBe('Conversation language: English. Reply in English only.');
+    model.steps.push(blank);
+    const q2 = await say_(owner, '50 kilo');
+    expect(q2.lang).toBe('en');
+    expect(q2.reply).toBe(
+      'Got it. Will the sales to Advik and Akshat go from the same godown or different godowns? Which godown?',
+    );
+    expect(q2.question!.chips.map((c) => c.label)).toEqual(['Both from G1', 'Both from G2']);
+    model.steps.push(blank);
+    const chip = q2.question!.chips[0]!;
+    const p = await say_(owner, chip.label, {
+      chip: { questionKey: q2.question!.key, optionId: chip.id },
+    });
+    expect(p.reply).toBe('Everything is ready — check it, then tap Confirm or say “yes”.');
+    // "haan" is a yes, and the conversation stays English.
+    const done = await say_(owner, 'haan');
+    expect(done.lang).toBe('en');
+    expect(done.reply).toMatch(/^Done — 3 entries recorded: voucher \d+, \d+, \d+\.$/);
+    // The Confirm button and Cancel reply in the conversation's language too.
+    model.steps.push(
+      ...prepareThen(
+        plan([
+          op(
+            'SALE',
+            'Gupta Traders',
+            [line({ item: 'chana', quantity: '1', rate: '2600', rateUnit: 'bori', godown: 'G1' })],
+            CASH,
+          ),
+        ]),
+        () => '',
+      ),
+    );
+    const sale = await say_(
+      owner,
+      'Sold 1 bag of chana to Gupta Traders from G1 at 2600, paid cash',
+    );
+    const tapped = await owner
+      .post('/api/v1/assistant/confirm')
+      .send({ conversationId, planId: sale.preview!.planId });
+    expect(tapped.body.data.reply).toMatch(/^Done — 1 entry recorded: voucher \d+\.$/);
+    const cancelled = await owner.post('/api/v1/assistant/cancel').send({ conversationId });
+    expect(cancelled.body.data.reply).toBe('Okay, dropped it — nothing was recorded.');
+  });
+
+  it('switches only when asked, or for a whole sentence in the other language', async () => {
+    model.steps.push(blank);
+    expect((await say_(owner, 'Godown 1 mein kitna chana hai?')).lang).toBe('hi');
+    for (const said of ['rice', 'payment cash', 'Godown 2', 'ok']) {
+      model.steps.push(blank);
+      expect((await say_(owner, said)).lang).toBe('hi');
+    }
+    model.steps.push(blank);
+    const en = await say_(owner, 'English mein baat karo');
+    expect([en.lang, en.reply]).toEqual(['en', 'Yes, tell me.']);
+    expect(languageNote()).toMatch(/English/);
+    model.steps.push(blank);
+    const hi = await say_(owner, 'please speak in Hindi');
+    expect([hi.lang, hi.reply]).toEqual(['hi', 'जी, बताइए।']);
+  });
+
+  it('the app’s display language decides only when the first message does not say', async () => {
+    model.steps.push(blank);
+    expect((await say_(owner, '50 kilo', { uiLang: 'en' })).lang).toBe('en');
+    conversationId = undefined;
+    model.steps.push(blank);
+    expect((await say_(owner, '50 kilo', { uiLang: 'hi' })).lang).toBe('hi');
+    conversationId = undefined;
+    model.steps.push(blank);
+    // A decisive first message wins over the display language.
+    expect((await say_(owner, 'Suraj se 5 bori chawal kharida', { uiLang: 'en' })).lang).toBe('hi');
   });
 });
