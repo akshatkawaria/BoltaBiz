@@ -1,6 +1,8 @@
 # Render Blueprint (https://render.com/docs/blueprint-spec). Nothing is deployed until someone
 # creates a Blueprint from this repository in their own Render account.
-# One Docker web service (API + web app, same origin) and one managed PostgreSQL 16.
+# One Docker web service (API + web app, same origin, HTTPS) and one managed PostgreSQL 16.
+# Start: docker/entrypoint.sh runs migrations, loads the demo business only into an empty
+# database, then serves the app on Render's PORT.
 services:
   - type: web
     name: boltabiz
@@ -15,11 +17,15 @@ services:
       - key: JWT_SECRET
         generateValue: true
       - key: GEMINI_API_KEY
-        sync: false # entered in the Render dashboard, never committed
+        sync: false # optional; entered in the Render dashboard, never committed
       - key: TRUST_PROXY
         value: '1'
+      # Public judged demo: seeded demo accounts, phone-number login without a password.
+      # Anyone with the link can use the demo business. Set to 'false' after judging.
       - key: DEMO_LOGIN_ENABLED
-        value: 'false' # set to true only for a private, judged demo
+        value: 'true'
+      - key: SEED_DEMO_DATA
+        value: 'true'
 databases:
   - name: boltabiz-db
     plan: free
