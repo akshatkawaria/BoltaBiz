@@ -498,6 +498,8 @@ describe('when Gemini fails', () => {
       .post('/api/v1/assistant/chat')
       .send({ text: 'Godown 1 mein kitna chana hai?' });
     expect(r.body.data.error.code).toBe('AI_UNAVAILABLE');
+    // Without a key the user is told the key is missing, not asked to try again.
+    expect(r.body.data.error.message).toMatch(/GEMINI_API_KEY/);
   });
 });
 

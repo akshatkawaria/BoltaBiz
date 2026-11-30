@@ -450,6 +450,8 @@ export const hi = {
   'udhaar.statement': 'खाता',
   'udhaar.empty': 'कोई बकाया नहीं',
   'udhaar.balanceAfter': 'बाकी',
+  'voice.aiNotConfigured':
+    'AI की चाबी (GEMINI_API_KEY) सेट नहीं है, इसलिए बोली गई बात समझी नहीं जा सकती। बाकी ऐप चलता है।',
   'whatsapp.prepare': 'WhatsApp याद तैयार करें',
   'whatsapp.title': 'WhatsApp संदेश',
   'whatsapp.language': 'संदेश की भाषा',
@@ -1075,6 +1077,8 @@ export const en: Messages = {
   'udhaar.statement': 'Statement',
   'udhaar.empty': 'No balances',
   'udhaar.balanceAfter': 'Balance',
+  'voice.aiNotConfigured':
+    'AI key not set (GEMINI_API_KEY), so spoken entries cannot be understood. The rest of the app works.',
   'whatsapp.prepare': 'Prepare WhatsApp reminder',
   'whatsapp.title': 'WhatsApp message',
   'whatsapp.language': 'Message language',

@@ -346,6 +346,7 @@ describe('safety', () => {
     const res = await noAi.post('/api/v1/voice/interpret').send({ text: EX1 });
     expect(res.status).toBe(503);
     expect(res.body.error.code).toBe('AI_UNAVAILABLE');
+    expect(res.body.error.details).toEqual({ reason: 'AI_NOT_CONFIGURED' });
   });
 
   it('requires login and limits AI calls per user', async () => {

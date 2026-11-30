@@ -187,7 +187,11 @@ export function ErrorBanner({ error, onRetry }: { error: unknown; onRetry?: () =
   let fields: string[] = [];
   if (error instanceof ApiClientError) {
     if (error.code === 'NETWORK_ERROR') message = t('common.errorNetwork');
-    else if (error.code === 'AI_UNAVAILABLE') message = t('voice.aiUnavailable');
+    else if (error.code === 'AI_UNAVAILABLE')
+      message =
+        (error.details as { reason?: string } | undefined)?.reason === 'AI_NOT_CONFIGURED'
+          ? t('voice.aiNotConfigured')
+          : t('voice.aiUnavailable');
     else if (error.code === 'RATE_LIMITED') message = t('voice.aiBusy');
     else message = error.message;
     detail = error.code;

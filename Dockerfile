@@ -1,7 +1,8 @@
-# BoltaBiz production image: one Node process serving the API and the built web app.
-#   docker build -t boltabiz .
-#   docker run -p 4000:4000 --env-file .env.production boltabiz
-# Migrations run at start (idempotent `prisma migrate deploy`), then the server starts.
+# BoltaBiz image: one Node process serving the API and the built web app.
+#   docker compose up --build          (recommended: app + PostgreSQL on http://localhost:3000)
+#   docker build -t boltabiz . && docker run -p 4000:4000 --env-file .env.production boltabiz
+# At start (docker/entrypoint.sh): migrations (idempotent `prisma migrate deploy`), demo data
+# only into an empty database when SEED_DEMO_DATA=true, then the server.
 
 FROM node:22.12.0-alpine AS build
 WORKDIR /app
@@ -21,4 +22,4 @@ USER boltabiz
 EXPOSE 4000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
   CMD wget -qO- "http://127.0.0.1:${API_PORT:-${PORT:-4000}}/api/v1/health" >/dev/null || exit 1
-CMD ["sh", "-c", "cd apps/api && npx prisma migrate deploy && cd /app && exec node apps/api/dist/server.js --serve-web"]
+CMD ["sh", "/app/docker/entrypoint.sh"]

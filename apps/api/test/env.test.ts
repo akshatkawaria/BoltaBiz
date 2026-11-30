@@ -29,6 +29,16 @@ describe('parseEnv', () => {
     expect(env.API_PORT).toBe(4000);
   });
 
+  it('treats the .env.example key placeholder as "no key"', () => {
+    expect(parseEnv({ ...valid, GEMINI_API_KEY: 'your_key_here' }).GEMINI_API_KEY).toBeUndefined();
+  });
+
+  it('starts without any AI key (only the database URL and JWT secret are required)', () => {
+    const env = parseEnv(valid);
+    expect(env.GEMINI_API_KEY).toBeUndefined();
+    expect(env.GEMINI_LIVE_ENABLED).toBe(false);
+  });
+
   it('rejects a missing DATABASE_URL', () => {
     expect(() => parseEnv({ JWT_SECRET: valid.JWT_SECRET })).toThrow(EnvValidationError);
   });

@@ -53,6 +53,9 @@ const envSchema = z.object({
 
 export type Env = Readonly<z.infer<typeof envSchema>>;
 
+/** The placeholder in .env.example: means "no key", never sent to Gemini. */
+export const GEMINI_KEY_PLACEHOLDER = 'your_key_here';
+
 export class EnvValidationError extends Error {
   constructor(readonly issues: string[]) {
     super(`Invalid environment configuration:\n  - ${issues.join('\n  - ')}`);
@@ -62,9 +65,14 @@ export class EnvValidationError extends Error {
 
 /** Validates a raw environment object. Pure, so it can be unit-tested. */
 export function parseEnv(source: Record<string, string | undefined>): Env {
-  // Treat empty strings (e.g. `GEMINI_API_KEY=`) as unset.
+  // Treat empty strings (e.g. `GEMINI_API_KEY=`) and the .env.example key placeholder as unset.
   const cleaned = Object.fromEntries(
-    Object.entries(source).filter(([, value]) => value !== undefined && value !== ''),
+    Object.entries(source).filter(
+      ([key, value]) =>
+        value !== undefined &&
+        value !== '' &&
+        !(key === 'GEMINI_API_KEY' && value === GEMINI_KEY_PLACEHOLDER),
+    ),
   );
   // Hosting platforms (Render, Railway, Fly, Cloud Run) assign the port as PORT.
   if (cleaned.API_PORT === undefined && cleaned.PORT !== undefined) cleaned.API_PORT = cleaned.PORT;

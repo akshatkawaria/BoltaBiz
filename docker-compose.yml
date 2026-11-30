@@ -1,15 +1,16 @@
+# BoltaBiz: `docker compose up --build`, then open http://localhost:3000
+# Needs no .env file and no API keys. Optional settings (e.g. GEMINI_API_KEY for AI voice
+# understanding) are read from your shell or a root .env file — see .env.example.
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: boltabiz-postgres
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-boltabiz}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-boltabiz}
       POSTGRES_DB: ${POSTGRES_DB:-boltabiz}
-    ports:
-      # Loopback only: reachable from this computer, not from other devices on the network.
-      - '127.0.0.1:${POSTGRES_PORT:-5432}:5432'
+    # No host port: only the app container talks to the database (no clash with a local
+    # PostgreSQL). For local development use `pnpm db:up`, which adds a loopback port.
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
@@ -17,13 +18,9 @@ services:
       test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
       interval: 5s
       timeout: 3s
-      retries: 10
+      retries: 20
 
-  # The whole app in containers: `docker compose --profile app up -d --build`.
-  # Not started by `pnpm db:up` (which only starts postgres). Needs JWT_SECRET (and optionally
-  # GEMINI_API_KEY) in your shell or in the root .env.
   app:
-    profiles: ['app']
     build: .
     restart: unless-stopped
     depends_on:
@@ -31,14 +28,22 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-boltabiz}:${POSTGRES_PASSWORD:-boltabiz}@postgres:5432/${POSTGRES_DB:-boltabiz}?schema=public
-      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET (32+ random characters)}
-      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      DEMO_LOGIN_ENABLED: ${DEMO_LOGIN_ENABLED:-false}
+      API_PORT: '3000'
       NODE_ENV: production
-      # Served over plain HTTP on localhost here; behind HTTPS leave this unset (secure).
+      # Empty: the container generates a random, demo-only signing secret at start.
+      JWT_SECRET: ${JWT_SECRET:-}
+      # Optional. Without it the app runs; AI voice understanding shows "AI not available".
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
+      GEMINI_FALLBACK_MODELS: ${GEMINI_FALLBACK_MODELS:-}
+      # Demo: phone-number login for the seeded accounts, and demo data on first start.
+      DEMO_LOGIN_ENABLED: ${DEMO_LOGIN_ENABLED:-true}
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
+      # Plain HTTP on localhost; behind HTTPS set COOKIE_SECURE=true.
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
     ports:
-      - '127.0.0.1:${APP_PORT:-4000}:4000'
+      # Loopback only: the demo login is for this computer, not the whole network.
+      - '127.0.0.1:${APP_PORT:-3000}:3000'
 
 volumes:
   pgdata:

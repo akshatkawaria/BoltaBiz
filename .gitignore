@@ -9,3 +9,18 @@ apps/api/src/generated/
 *.log
 .DS_Store
 e2e-screenshots/
+
+# Transfer bundles, archives, database dumps and local test artifacts: never committed.
+*.bundle
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+*.dump
+*.sql.gz
+*.backup
+test-results/
+playwright-report/
+qa-logs/
+*.local.yml

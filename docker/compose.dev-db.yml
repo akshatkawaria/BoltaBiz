@@ -1,0 +1,6 @@
+# Local development only (`pnpm db:up`): exposes PostgreSQL on a loopback port for the API
+# running on your machine. Not used by `docker compose up --build`.
+services:
+  postgres:
+    ports:
+      - '127.0.0.1:${POSTGRES_PORT:-5432}:5432'

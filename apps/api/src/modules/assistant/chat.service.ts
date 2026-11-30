@@ -69,6 +69,8 @@ const TEXT = {
     already: (list: string) => `यह पहले ही दर्ज हो चुका है (वाउचर ${list})। दोबारा कुछ नहीं जोड़ा।`,
     busy: 'AI अभी व्यस्त है — थोड़ी देर में फिर भेजें। आपकी बातचीत और एंट्री सुरक्षित है।',
     down: 'AI से जवाब नहीं मिला — फिर से भेजें, या “बोलकर दर्ज करें” पेज इस्तेमाल करें। आपकी बातचीत और एंट्री सुरक्षित है।',
+    notConfigured:
+      'AI की चाबी (GEMINI_API_KEY) सेट नहीं है, इसलिए सहायक बात नहीं समझ सकता। बाकी ऐप — डैशबोर्ड, स्टॉक, लेन-देन, उधार — चलता है।',
     ready: 'सब तैयार है — जाँचकर “पक्का करें” दबाएँ या “हाँ” बोलें।',
     idle: 'जी, बताइए।',
   },
@@ -80,6 +82,8 @@ const TEXT = {
       `This was already recorded (voucher ${list}). Nothing was added again.`,
     busy: 'The AI is busy right now — please send again in a moment. Your conversation and entry are safe.',
     down: 'No reply from the AI — please send again, or use the Voice Command page. Your conversation and entry are safe.',
+    notConfigured:
+      'AI key not set (GEMINI_API_KEY), so the assistant cannot understand messages. The rest of the app — dashboard, stock, transactions, udhaar — works.',
     ready: 'Everything is ready — check it, then tap Confirm or say “yes”.',
     idle: 'Yes, tell me.',
   },
@@ -159,7 +163,7 @@ async function handle(
     if (updated) await prepare(db, actor, deps, conv, updated);
   }
 
-  if (!deps.model) return failed(conv, text, 'AI_UNAVAILABLE', lang);
+  if (!deps.model) return failed(conv, text, 'AI_UNAVAILABLE', lang, true);
   const snapshot = await loadSnapshot(db, actor.businessId);
   const [business, user] = await Promise.all([
     db.business.findUniqueOrThrow({ where: { id: actor.businessId }, select: { name: true } }),
@@ -486,9 +490,14 @@ function failed(
   text: string,
   code: 'RATE_LIMITED' | 'AI_UNAVAILABLE',
   lang: ConversationLanguage,
+  notConfigured = false,
 ): ChatReply {
   conv.lastFailed = text;
-  const message = code === 'RATE_LIMITED' ? TEXT[lang].busy : TEXT[lang].down;
+  const message = notConfigured
+    ? TEXT[lang].notConfigured
+    : code === 'RATE_LIMITED'
+      ? TEXT[lang].busy
+      : TEXT[lang].down;
   return { ...view(conv, ''), error: { code, message } };
 }
 

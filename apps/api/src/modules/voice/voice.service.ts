@@ -107,6 +107,7 @@ export async function interpretVoiceCommand(
       throw new AppError(
         'AI_UNAVAILABLE',
         'AI extraction is not configured on the server (GEMINI_API_KEY)',
+        { reason: 'AI_NOT_CONFIGURED' },
       );
     }
     extracted = await deps.extractor.extract(request.text, hintsFrom(snapshot));
