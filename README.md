@@ -107,6 +107,11 @@ set". Everything else works:
 - manual entries through the same preview and confirmation (**AI के बिना एंट्री करें**, "entry
   without AI").
 
+> **Already ran BoltaBiz's development database (`pnpm db:up`) from this same folder?** Docker
+> Compose names the stack after the folder, so `docker compose up` would reuse that database
+> volume: it applies migrations to it and skips the demo seed. Use a fresh clone instead, or give
+> the demo its own name: `docker compose -p boltabiz-demo up --build`.
+
 Stop the app with `Ctrl+C`, or with `docker compose down`. To start again from a clean demo
 database, run `docker compose down -v`. This deletes the demo database volume.
 
