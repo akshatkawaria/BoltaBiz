@@ -30,6 +30,8 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-boltabiz}:${POSTGRES_PASSWORD:-boltabiz}@postgres:5432/${POSTGRES_DB:-boltabiz}?schema=public
       API_PORT: '3000'
       NODE_ENV: production
+      # Local demonstration: demo accounts and demo data are allowed here, never in production.
+      APP_ENV: demo
       # Empty: the container generates a random, demo-only signing secret at start.
       JWT_SECRET: ${JWT_SECRET:-}
       # Optional. Without it the app runs; AI voice understanding shows "AI not available".

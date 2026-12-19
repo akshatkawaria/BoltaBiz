@@ -24,9 +24,13 @@ try {
 
 const logger = createLogger(env.LOG_LEVEL);
 const db = createPrismaClient(env.DATABASE_URL);
-const demoLoginEnabled = env.DEMO_LOGIN_ENABLED ?? env.NODE_ENV !== 'production';
+const { demoLoginEnabled } = env;
+logger.info(
+  { appEnv: env.appEnv, demoLogin: demoLoginEnabled, secureCookies: env.secureCookies },
+  'Environment',
+);
 if (demoLoginEnabled && env.NODE_ENV === 'production') {
-  logger.warn('DEMO_LOGIN_ENABLED is on in production: anyone can log in as a seeded user');
+  logger.warn('Demo mode: passwordless demo login is on. Never use this for real business data.');
 }
 const extractor = env.GEMINI_API_KEY
   ? createGeminiExtractor({
@@ -62,6 +66,7 @@ const app = createApp({
   webDistDir,
   trustProxy: env.TRUST_PROXY,
   aiModel: env.GEMINI_MODEL,
+  appEnv: env.appEnv,
   extractor,
   voicePerMinute: env.VOICE_REQUESTS_PER_MINUTE,
   assistant: {
@@ -82,7 +87,7 @@ const app = createApp({
   auth: {
     jwtSecret: env.JWT_SECRET,
     demoLoginEnabled,
-    secureCookies: env.COOKIE_SECURE ?? env.NODE_ENV === 'production',
+    secureCookies: env.secureCookies,
     sessionTtlSeconds: env.SESSION_TTL_HOURS * 3600,
     loginRatePerMinute: 20,
   },

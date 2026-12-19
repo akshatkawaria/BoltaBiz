@@ -4,7 +4,9 @@
 set -e
 
 case "${JWT_SECRET:-}" in ''|change-me*) JWT_SECRET='' ;; esac
-if [ -z "${JWT_SECRET}" ]; then
+# Only demo/development containers may invent a secret. Production must be configured with its
+# own JWT_SECRET; without one the server refuses to start (fail closed).
+if [ -z "${JWT_SECRET}" ] && { [ "${APP_ENV:-}" = "demo" ] || [ "${APP_ENV:-}" = "development" ]; }; then
   # Demo only: a fresh random signing secret on every start (sessions end when the container
   # restarts). For a real deployment set JWT_SECRET to your own long random value.
   JWT_SECRET="$(node -e "process.stdout.write(require('node:crypto').randomBytes(48).toString('base64url'))")"

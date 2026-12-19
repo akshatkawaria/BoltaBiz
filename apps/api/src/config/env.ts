@@ -1,7 +1,10 @@
 import { z } from 'zod';
+import { APP_ENVS, isPlaceholderSecret, type AppEnv } from './appEnv.js';
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  /** development | demo | production. Defaults to production when NODE_ENV=production. */
+  APP_ENV: z.enum(APP_ENVS).optional(),
   API_PORT: z.coerce.number().int().min(1).max(65535).default(4000),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   DATABASE_URL: z
@@ -10,8 +13,10 @@ const envSchema = z.object({
     .refine((value) => /^postgres(ql)?:\/\//.test(value), 'must be a postgresql:// URL'),
   WEB_ORIGIN: z.string().url().default('http://localhost:5173'),
   JWT_SECRET: z.string().min(32, 'must be at least 32 characters'),
-  /** Seeded-user login without password. Defaults to on outside production. */
+  /** Passwordless login for the seeded demo accounts. On in development/demo; never in production. */
   DEMO_LOGIN_ENABLED: z.stringbool().optional(),
+  /** Load demo data into an empty database at start (Docker demo). Never in production. */
+  SEED_DEMO_DATA: z.stringbool().default(false),
   /** Secure (HTTPS-only) session cookies. Defaults to on in production; off only for local HTTP. */
   COOKIE_SECURE: z.stringbool().optional(),
   SESSION_TTL_HOURS: z.coerce.number().int().min(1).max(720).default(12),
@@ -51,7 +56,16 @@ const envSchema = z.object({
   ASSISTANT_SESSIONS_PER_MINUTE: z.coerce.number().int().min(1).max(60).default(6),
 });
 
-export type Env = Readonly<z.infer<typeof envSchema>>;
+export type Env = Readonly<
+  z.infer<typeof envSchema> & {
+    /** Resolved deployment kind (APP_ENV, or production when NODE_ENV=production). */
+    appEnv: AppEnv;
+    /** Effective setting: passwordless demo login allowed. */
+    demoLoginEnabled: boolean;
+    /** Effective setting: session cookies marked Secure (HTTPS only). */
+    secureCookies: boolean;
+  }
+>;
 
 /** The placeholder in .env.example: means "no key", never sent to Gemini. */
 export const GEMINI_KEY_PLACEHOLDER = 'your_key_here';
@@ -78,6 +92,34 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
   if (cleaned.API_PORT === undefined && cleaned.PORT !== undefined) cleaned.API_PORT = cleaned.PORT;
   const result = envSchema
     .superRefine((v, ctx) => {
+      const appEnv = v.APP_ENV ?? (v.NODE_ENV === 'production' ? 'production' : 'development');
+      // Production fails closed: unsafe demo settings stop the server instead of being ignored.
+      if (appEnv === 'production') {
+        if (v.DEMO_LOGIN_ENABLED === true)
+          ctx.addIssue({
+            code: 'custom',
+            path: ['DEMO_LOGIN_ENABLED'],
+            message: 'passwordless demo login is not allowed when APP_ENV=production',
+          });
+        if (v.SEED_DEMO_DATA)
+          ctx.addIssue({
+            code: 'custom',
+            path: ['SEED_DEMO_DATA'],
+            message: 'demo data must never be loaded when APP_ENV=production',
+          });
+        if (v.COOKIE_SECURE === false)
+          ctx.addIssue({
+            code: 'custom',
+            path: ['COOKIE_SECURE'],
+            message: 'session cookies must be Secure (HTTPS) when APP_ENV=production',
+          });
+        if (isPlaceholderSecret(v.JWT_SECRET))
+          ctx.addIssue({
+            code: 'custom',
+            path: ['JWT_SECRET'],
+            message: 'is the .env.example placeholder; set a long random secret for production',
+          });
+      }
       if (!v.GEMINI_LIVE_ENABLED) return;
       if (!v.GEMINI_LIVE_MODEL)
         ctx.addIssue({
@@ -100,5 +142,12 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
     );
     throw new EnvValidationError(issues);
   }
-  return Object.freeze(result.data);
+  const v = result.data;
+  const appEnv: AppEnv = v.APP_ENV ?? (v.NODE_ENV === 'production' ? 'production' : 'development');
+  return Object.freeze({
+    ...v,
+    appEnv,
+    demoLoginEnabled: appEnv === 'production' ? false : (v.DEMO_LOGIN_ENABLED ?? true),
+    secureCookies: appEnv === 'production' ? true : (v.COOKIE_SECURE ?? false),
+  });
 }

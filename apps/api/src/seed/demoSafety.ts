@@ -1,3 +1,4 @@
+import { resolveAppEnv } from '../config/appEnv.js';
 import { dec } from '../domain/decimal.js';
 import { istDayRange } from '../lib/http.js';
 import type { Db } from '../lib/prisma.js';
@@ -10,8 +11,8 @@ import { DEMO } from './demoData.js';
  * can never destroy real records (e.g. if DATABASE_URL points at the wrong database).
  */
 export async function assertOnlyDemoData(db: Db): Promise<void> {
-  if (process.env.NODE_ENV === 'production') {
-    throw new Error('Refusing to reset demo data when NODE_ENV=production');
+  if (process.env.NODE_ENV === 'production' || resolveAppEnv(process.env) === 'production') {
+    throw new Error('Refusing to reset demo data in production (NODE_ENV or APP_ENV)');
   }
   const businesses = await db.business.findMany({ select: { name: true } });
   const foreign = businesses.filter((b) => b.name !== DEMO.business.name);

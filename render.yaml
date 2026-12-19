@@ -1,8 +1,7 @@
 # Render Blueprint (https://render.com/docs/blueprint-spec). Nothing is deployed until someone
 # creates a Blueprint from this repository in their own Render account.
 # One Docker web service (API + web app, same origin, HTTPS) and one managed PostgreSQL 16.
-# Start: docker/entrypoint.sh runs migrations, loads the demo business only into an empty
-# database, then serves the app on Render's PORT.
+# Start: docker/entrypoint.sh runs migrations, then serves the app on Render's PORT.
 services:
   - type: web
     name: boltabiz
@@ -20,12 +19,11 @@ services:
         sync: false # optional; entered in the Render dashboard, never committed
       - key: TRUST_PROXY
         value: '1'
-      # Public judged demo: seeded demo accounts, phone-number login without a password.
-      # Anyone with the link can use the demo business. Set to 'false' after judging.
-      - key: DEMO_LOGIN_ENABLED
-        value: 'true'
-      - key: SEED_DEMO_DATA
-        value: 'true'
+      # Real deployment: fails closed. Passwordless demo login and demo data are refused at
+      # start-up; owners sign in with phone + password (create the first one with
+      # prisma/create-owner.ts). Use `docker compose up` for demonstrations instead.
+      - key: APP_ENV
+        value: production
 databases:
   - name: boltabiz-db
     plan: free

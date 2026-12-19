@@ -309,10 +309,13 @@ Base path `/api/v1`. JSON in, JSON out.
 
 ### Authentication and business context
 
-Demo login (seeded users only, no password; `DEMO_LOGIN_ENABLED`) sets an HttpOnly,
-SameSite=Lax session cookie. Every protected request re-checks the user's membership, and the
-business ID comes **only** from the signed session, never from the request. Records from another
-business return 404. Write requests must be `application/json`.
+Password login, or demo login (passwordless seeded accounts only, `DEMO_LOGIN_ENABLED`, never
+in production), creates a server-side session and sets an HttpOnly, SameSite=Lax cookie
+(`__Secure-` and Secure in production). Every API route except `/health` and `/auth/*` requires a
+valid, unrevoked session plus a current membership. The business ID comes **only** from the
+session: a `businessId` sent by the client is refused with 400. Records from another business
+return 404. Write requests must be `application/json`. Details:
+[security/AUTH_AND_TENANCY.md](security/AUTH_AND_TENANCY.md).
 
 Demo users: owner `9000000001`, staff `9000000002` (after `pnpm db:seed`).
 

@@ -4,6 +4,8 @@ import { Router } from 'express';
 export function healthRouter(
   checkDatabase: () => Promise<boolean>,
   ai: { configured: boolean; model: string | null } = { configured: false, model: null },
+  /** Production shows only up/down: no configuration details to anonymous callers. */
+  exposeDiagnostics = true,
 ): Router {
   const router = Router();
 
@@ -13,7 +15,7 @@ export function healthRouter(
       status: databaseUp ? 'ok' : 'degraded',
       database: databaseUp ? 'up' : 'down',
       uptimeSeconds: Math.round(process.uptime()),
-      ai,
+      ...(exposeDiagnostics && { ai }),
       timestamp: new Date().toISOString(),
     };
     res.status(databaseUp ? 200 : 503).json({ data });

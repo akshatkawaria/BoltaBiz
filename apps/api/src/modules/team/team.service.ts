@@ -2,6 +2,7 @@ import { addMemberSchema, idSchema, resetMemberPasswordSchema } from '@boltabiz/
 import type { ActorContext } from '../../lib/context.js';
 import { AppError } from '../../lib/errors.js';
 import { hashPassword } from '../../lib/password.js';
+import { revokeUserSessions } from '../../lib/sessions.js';
 import type { Db } from '../../lib/prisma.js';
 import { parseInput } from '../../lib/validation.js';
 
@@ -94,4 +95,6 @@ export async function resetMemberPassword(
     where: { id: userId },
     data: { passwordHash: await hashPassword(input.password) },
   });
+  // The old password's sessions end: a reset is often done because the phone was lost.
+  await revokeUserSessions(db, userId);
 }

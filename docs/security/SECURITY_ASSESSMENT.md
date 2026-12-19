@@ -7,6 +7,32 @@ response headers. Reference: **OWASP ASVS 5.0.0**, grouped by its chapters (chap
 published in 5.0.0). It is an engineering assessment, not a certification. No penetration test
 was performed.
 
+## Phase 1A update (branch `phase-1/security-hardening`)
+
+The Phase 0 findings below are kept as written. Phase 1A addressed these in code; details are in
+[AUTH_AND_TENANCY.md](AUTH_AND_TENANCY.md):
+
+- **V7 session revocation:** fixed. Server-side `sessions` rows; logout, password change and owner
+  reset revoke them.
+- **V6 per-account lockout:** fixed. 5 failures lock the account for 15 minutes.
+- **V6 demo login:** fixed.
+  - Refused in production (the server won't start).
+  - Limited to passwordless demo accounts everywhere.
+  - The demo account list no longer exposes real users.
+- **V8 isolation proof:** done. A route-matrix test covers every route; authentication is deny by
+  default; client-supplied business ids are refused.
+- **V13 health disclosure:** fixed. Production `/health` shows only up or down.
+- **V13 configuration:** `APP_ENV` separates demo and production and fails closed on unsafe
+  settings.
+
+Still open:
+
+- OTP and recovery;
+- moving in-memory rate limits to the database;
+- row-level security;
+- a general audit log;
+- backups, monitoring, CI, and a paid AI tier (operational).
+
 ## Summary
 
 The core is sound for a small product:

@@ -6,6 +6,16 @@ Starts from discovery. Weeks 1–3 decide the segment and use case. Engineering 
 limited to P0 safety work that is needed whatever segment is chosen. Feature work after week 3
 serves only the chosen use case.
 
+> **Phase 1A status (branch `phase-1/security-hardening`):**
+>
+> - Gap **#4** (isolation proof) is done.
+> - Gaps **#6** (session revocation) and **#7** (per-account lockout) are done in code. OTP and
+>   recovery are still open.
+> - Gap **#19** (health disclosure) is done.
+> - Gap **#1** is done in configuration: `render.yaml` is production-only, and demo login is
+>   refused there. The live Render service still needs its own change.
+> - Gaps **#2, #3, #5 and #8** (backups, paid AI tier, CI, monitoring) are still open.
+
 ## Prioritised technical gap register
 
 | #   | Issue                                                   | Evidence                                                          | Business impact                                                                            | Severity                              | Recommended action                                                                                                            | Dependencies         |

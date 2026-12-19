@@ -2,11 +2,14 @@ import { Router, type CookieOptions, type RequestHandler } from 'express';
 import type { ActorContext } from '../../lib/context.js';
 import { AppError } from '../../lib/errors.js';
 import type { Db } from '../../lib/prisma.js';
-import { signToken } from '../../lib/tokens.js';
+import { parseCookies } from '../../lib/http.js';
+import { createSession, revokeSession, revokeUserSessions } from '../../lib/sessions.js';
+import { signToken, verifyToken } from '../../lib/tokens.js';
 import {
   actorOf,
   requireAuth,
-  SESSION_COOKIE,
+  sessionCookieName,
+  sessionIdOf,
   type AuthConfig,
   type SessionClaims,
 } from '../../middleware/auth.js';
@@ -21,6 +24,7 @@ import {
 
 export function authRouter(db: Db, config: AuthConfig): Router {
   const router = Router();
+  const cookieName = sessionCookieName(config);
   const cookieOptions: CookieOptions = {
     httpOnly: true,
     sameSite: 'lax',
@@ -37,13 +41,14 @@ export function authRouter(db: Db, config: AuthConfig): Router {
   });
 
   const startSession = async (res: Parameters<RequestHandler>[1], actor: ActorContext) => {
+    const sid = await createSession(db, actor, config.sessionTtlSeconds);
     const token = signToken<SessionClaims>(
       'session',
-      { sub: actor.userId, bid: actor.businessId },
+      { sub: actor.userId, bid: actor.businessId, sid },
       config.jwtSecret,
       config.sessionTtlSeconds,
     );
-    res.cookie(SESSION_COOKIE, token, {
+    res.cookie(cookieName, token, {
       ...cookieOptions,
       maxAge: config.sessionTtlSeconds * 1000,
     });
@@ -65,12 +70,19 @@ export function authRouter(db: Db, config: AuthConfig): Router {
   });
 
   router.post('/password', requireAuth(db, config), loginLimit, async (req, res) => {
-    await changeOwnPassword(db, actorOf(res), req.body);
+    const actor = actorOf(res);
+    await changeOwnPassword(db, actor, req.body);
+    // Other devices must sign in again with the new password; this one stays signed in.
+    await revokeUserSessions(db, actor.userId, sessionIdOf(res));
     res.status(204).end();
   });
 
-  router.post('/logout', (_req, res) => {
-    res.clearCookie(SESSION_COOKIE, cookieOptions);
+  /** Ends this session on the server too, so a copied cookie no longer works. */
+  router.post('/logout', async (req, res) => {
+    const token = parseCookies(req.headers.cookie)[cookieName];
+    const claims = token ? verifyToken<SessionClaims>('session', token, config.jwtSecret) : null;
+    if (claims && typeof claims.sid === 'string') await revokeSession(db, claims.sid);
+    res.clearCookie(cookieName, cookieOptions);
     res.status(204).end();
   });
 

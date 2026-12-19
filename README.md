@@ -145,16 +145,17 @@ moong, cheeni, chawal), customers and suppliers with opening balances, and a few
 All are optional for Docker. [`.env.example`](.env.example) lists every setting with a comment.
 The main ones:
 
-| Variable                     | Default             | What it does                                                |
-| ---------------------------- | ------------------- | ----------------------------------------------------------- |
-| `GEMINI_API_KEY`             | not set             | Enables AI understanding of dictated text (Gemini)          |
-| `GEMINI_MODEL`               | `gemini-3.5-flash`  | Gemini model; `GEMINI_FALLBACK_MODELS` is tried if it fails |
-| `APP_PORT`                   | `3000`              | Port on your computer                                       |
-| `JWT_SECRET`                 | generated per start | Session signing secret; set your own for a real deployment  |
-| `DEMO_LOGIN_ENABLED`         | `true` (Docker)     | Phone-number login for the demo accounts                    |
-| `SEED_DEMO_DATA`             | `true` (Docker)     | Load the demo business into an empty database               |
-| `REMINDER_SCHEDULER_ENABLED` | `true`              | Internal udhaar reminders (nothing is sent to customers)    |
-| `POSTGRES_*`                 | `boltabiz`          | Database user, password and name inside Docker              |
+| Variable                     | Default             | What it does                                                                       |
+| ---------------------------- | ------------------- | ---------------------------------------------------------------------------------- |
+| `GEMINI_API_KEY`             | not set             | Enables AI understanding of dictated text (Gemini)                                 |
+| `GEMINI_MODEL`               | `gemini-3.5-flash`  | Gemini model; `GEMINI_FALLBACK_MODELS` is tried if it fails                        |
+| `APP_PORT`                   | `3000`              | Port on your computer                                                              |
+| `JWT_SECRET`                 | generated per start | Session signing secret; set your own for a real deployment                         |
+| `APP_ENV`                    | `demo` (Docker)     | `demo` / `development` / `production`; production refuses demo login and demo data |
+| `DEMO_LOGIN_ENABLED`         | `true` (Docker)     | Phone-number login for the demo accounts                                           |
+| `SEED_DEMO_DATA`             | `true` (Docker)     | Load the demo business into an empty database                                      |
+| `REMINDER_SCHEDULER_ENABLED` | `true`              | Internal udhaar reminders (nothing is sent to customers)                           |
+| `POSTGRES_*`                 | `boltabiz`          | Database user, password and name inside Docker                                     |
 
 ### What needs Gemini
 
@@ -199,5 +200,6 @@ Each entry shows a preview first. Press **पक्का करें** (Confir
 ## More documentation
 
 - [Developer guide](docs/DEVELOPMENT.md): local setup without Docker, scripts, API and tests.
+- [Security: authentication and multi-tenant isolation](docs/security/AUTH_AND_TENANCY.md).
 - [Udhaar design](docs/UDHAAR.md), [WhatsApp](docs/WHATSAPP.md), [Assistant](docs/ASSISTANT.md).
 - [Windows setup](docs/WINDOWS_SETUP.md), [Demo script](docs/DEMO_SCRIPT.md).

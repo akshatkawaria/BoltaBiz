@@ -8,12 +8,14 @@ import type { Logger } from 'pino';
 import { pinoHttp } from 'pino-http';
 import { AppError } from './lib/errors.js';
 import { isDatabaseUp, type Db } from './lib/prisma.js';
+import { tenantGuard } from './middleware/tenant.js';
 import { requireAuth, type AuthConfig } from './middleware/auth.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { auditsRouter } from './modules/audits/audits.routes.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { catalogRouter } from './modules/catalog/catalog.routes.js';
 import { dashboardRouter } from './modules/dashboard/dashboard.routes.js';
+import type { AppEnv } from './config/appEnv.js';
 import { healthRouter } from './modules/health/health.routes.js';
 import { inventoryRouter } from './modules/inventory/inventory.routes.js';
 import { ledgerRouter } from './modules/ledger/ledger.routes.js';
@@ -46,31 +48,11 @@ export type AppDeps = {
   assistant?: Omit<AssistantDeps, 'secret'>;
   /** Overridable for tests; defaults to a `SELECT 1` against `db`. */
   checkDatabase?: () => Promise<boolean>;
+  /** Deployment kind; production hides diagnostics. Defaults to development. */
+  appEnv?: AppEnv;
 };
 
 const REQUEST_ID = /^[A-Za-z0-9-]{8,64}$/;
-
-/** Every prefix below requires a valid session and is scoped to the session's business. */
-const PROTECTED_PREFIXES = [
-  '/units',
-  '/godowns',
-  '/items',
-  '/parties',
-  '/ledger',
-  '/transactions',
-  '/sales',
-  '/purchases',
-  '/payments',
-  '/transfers',
-  '/plans',
-  '/team',
-  '/inventory',
-  '/dashboard',
-  '/voice',
-  '/audits',
-  '/assistant',
-  '/udhaar',
-];
 
 /**
  * Write requests must carry JSON. Together with SameSite=Lax session cookies this blocks
@@ -102,6 +84,7 @@ export function createApp({
   trustProxy = 0,
   aiModel = null,
   assistant,
+  appEnv = 'development',
 }: AppDeps): Express {
   const app = express();
   if (trustProxy > 0) app.set('trust proxy', trustProxy);
@@ -145,14 +128,17 @@ export function createApp({
   const api = express.Router();
   api.use(
     '/health',
-    healthRouter(checkDatabase ?? (() => isDatabaseUp(db)), {
-      configured: extractor !== null,
-      model: extractor ? aiModel : null,
-    }),
+    healthRouter(
+      checkDatabase ?? (() => isDatabaseUp(db)),
+      { configured: extractor !== null, model: extractor ? aiModel : null },
+      appEnv !== 'production',
+    ),
   );
   api.use('/auth', authRouter(db, auth));
 
-  api.use(PROTECTED_PREFIXES, requireAuth(db, auth));
+  // Deny by default: everything below needs a valid server-side session, and acts only on the
+  // session's business. A route added below is protected without being listed anywhere.
+  api.use(requireAuth(db, auth), tenantGuard);
   api.use(catalogRouter(db));
   api.use(ledgerRouter(db));
   api.use('/transactions', transactionsRouter(db, auth.jwtSecret));

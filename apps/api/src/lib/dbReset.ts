@@ -2,6 +2,7 @@ import type { Db } from './prisma.js';
 
 /** Every application table, in no particular order (TRUNCATE … CASCADE handles FKs). */
 const TABLES = [
+  'sessions',
   'reminder_runs',
   'reminders',
   'follow_ups',
@@ -30,8 +31,8 @@ const TABLES = [
  * this is a full reset, never a correction of business history.
  */
 export async function resetAllData(db: Db): Promise<void> {
-  if (process.env.NODE_ENV === 'production') {
-    throw new Error('Refusing to reset the database when NODE_ENV=production');
+  if (process.env.NODE_ENV === 'production' || process.env.APP_ENV === 'production') {
+    throw new Error('Refusing to reset the database in production (NODE_ENV or APP_ENV)');
   }
   const list = TABLES.map((t) => `"${t}"`).join(', ');
   await db.$executeRawUnsafe(`TRUNCATE ${list} RESTART IDENTITY CASCADE`);

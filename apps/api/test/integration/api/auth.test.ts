@@ -119,8 +119,13 @@ describe('protected endpoints', () => {
     expect(res.body.error.code).toBe('FORBIDDEN');
   });
 
-  it('still return 404 for unknown routes', async () => {
-    expect((await request(app).get('/api/v1/nope')).status).toBe(404);
+  it('return 401 for unknown API routes when logged out, and 404 once logged in', async () => {
+    // Deny by default: an anonymous caller cannot probe which API routes exist.
+    expect((await request(app).get('/api/v1/nope')).status).toBe(401);
+    const owner = await loginAs(app, DEMO.owner.phone);
+    const res = await owner.get('/api/v1/nope');
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe('NOT_FOUND');
   });
 
   it('require JSON bodies on writes', async () => {

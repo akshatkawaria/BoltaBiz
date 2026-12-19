@@ -65,12 +65,20 @@ describe('GET /api/v1/health', () => {
 describe('error handling', () => {
   it('returns a NOT_FOUND envelope for unknown routes', async () => {
     const app = createApp({ ...baseDeps, checkDatabase: async () => true });
-    const res = await request(app).get('/api/v1/does-not-exist');
+    const res = await request(app).get('/does-not-exist');
 
     expect(res.status).toBe(404);
     const body = apiErrorSchema.parse(res.body);
     expect(body.error.code).toBe('NOT_FOUND');
     expect(body.error.requestId).toBeTruthy();
+  });
+
+  it('asks for a login before revealing whether an API route exists (deny by default)', async () => {
+    const app = createApp({ ...baseDeps, checkDatabase: async () => true });
+    const res = await request(app).get('/api/v1/does-not-exist');
+
+    expect(res.status).toBe(401);
+    expect(apiErrorSchema.parse(res.body).error.code).toBe('UNAUTHENTICATED');
   });
 
   it('returns VALIDATION_ERROR for malformed JSON', async () => {

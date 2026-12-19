@@ -27,8 +27,18 @@ applies pending migrations (`prisma migrate deploy`, idempotent) and then starts
 
 ```bash
 docker build -t boltabiz .
-docker run -p 4000:4000 -e DATABASE_URL=... -e JWT_SECRET=... -e GEMINI_API_KEY=... boltabiz
+docker run -p 4000:4000 -e APP_ENV=production -e DATABASE_URL=... -e JWT_SECRET=... \
+  -e GEMINI_API_KEY=... boltabiz
 ```
+
+**Production configuration** (`APP_ENV=production`, also the default when `NODE_ENV=production`):
+
+- Required: `DATABASE_URL`, and a long random `JWT_SECRET` (not the `.env.example` placeholder).
+- Do not set `DEMO_LOGIN_ENABLED=true`, `SEED_DEMO_DATA=true` or `COOKIE_SECURE=false`. The server
+  refuses to start with any of them.
+- Serve over HTTPS: cookies are `__Secure-` prefixed and Secure.
+- Optional: `GEMINI_API_KEY` (use a paid tier for real business data), `TRUST_PROXY=1` behind a
+  platform proxy.
 
 - Runs as a non-root user; `HEALTHCHECK` polls `/api/v1/health`.
 - `.dockerignore` keeps `.env` files, `node_modules` and build output out of the image.
@@ -38,7 +48,7 @@ docker run -p 4000:4000 -e DATABASE_URL=... -e JWT_SECRET=... -e GEMINI_API_KEY=
 
 ### First owner and logins
 
-Production uses **phone + password** login; demo login is off unless `DEMO_LOGIN_ENABLED=true`.
+Production uses **phone + password** login only; passwordless demo login cannot be enabled there.
 Create the first business and its owner once, against the production database:
 
 ```bash
@@ -56,21 +66,23 @@ passwords** to add staff (each with their own password) and to change passwords.
 stored as scrypt hashes; a wrong phone and a wrong password get the same answer, and login attempts
 are rate-limited.
 
-### Everything on one machine with Docker Compose
+### Local demonstration with Docker Compose
 
 ```bash
-JWT_SECRET=$(openssl rand -hex 32) docker compose --profile app up -d --build
+docker compose up --build
 ```
 
-Starts Postgres and the app at http://127.0.0.1:4000 (`pnpm db:up` still starts only Postgres).
-This stack serves plain HTTP on localhost, so it sets `COOKIE_SECURE=false`; behind HTTPS leave
-`COOKIE_SECURE` unset (secure cookies are the production default).
+Starts Postgres and the app at http://localhost:3000 with `APP_ENV=demo`: passwordless demo
+accounts, demo data loaded only into an empty database, no `.env` or API key needed. This is a
+demonstration setup, not production; never put real business data in it.
 
 ### Render (Blueprint)
 
 `render.yaml` describes a Docker web service plus a managed PostgreSQL 16. Creating a Blueprint from
 the repository in a Render account provisions both; `JWT_SECRET` is generated, `GEMINI_API_KEY` is
-entered in the dashboard. Demo login is off by default.
+entered in the dashboard. It sets `APP_ENV=production`, so demo login and demo data are refused;
+create the first owner with `prisma/create-owner.ts`. Merging a change to `render.yaml` may update
+a Blueprint that syncs automatically: check the service's environment first.
 
 ## Backup: one cloud web service plus managed Postgres
 
@@ -78,20 +90,20 @@ If judges need a link, use a platform that runs a long-lived Node process with a
 for example **Render** (Web Service + Render Postgres) or **Railway**. Keep app and API on one
 service so cookies stay same-origin.
 
-| Setting              | Value                                                                                                                                                                          |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Build command        | `corepack enable && pnpm install --frozen-lockfile && pnpm build`                                                                                                              |
-| Pre-deploy / release | `pnpm --filter @boltabiz/api db:deploy`                                                                                                                                        |
-| Start command        | `node apps/api/dist/server.js --serve-web`                                                                                                                                     |
-| Environment          | `NODE_ENV=production`, `DATABASE_URL` (from the platform), `JWT_SECRET` (random), `GEMINI_API_KEY` (secret), `TRUST_PROXY=1`, `DEMO_LOGIN_ENABLED=true` only for a judged demo |
+| Setting              | Value                                                                                                                       |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Build command        | `corepack enable && pnpm install --frozen-lockfile && pnpm build`                                                           |
+| Pre-deploy / release | `pnpm --filter @boltabiz/api db:deploy`                                                                                     |
+| Start command        | `node apps/api/dist/server.js --serve-web`                                                                                  |
+| Environment          | `APP_ENV=production`, `DATABASE_URL` (from the platform), `JWT_SECRET` (random), `GEMINI_API_KEY` (secret), `TRUST_PROXY=1` |
 
 Notes:
 
 - In production, session cookies are `Secure`, so the platform's HTTPS URL is required.
-- With `DEMO_LOGIN_ENABLED=true` anyone with the link can log in as the demo owner and change demo
-  data. Share the link privately and turn it off afterwards.
-- `demo:reset` refuses to run when `NODE_ENV=production`; to load demo data into a hosted database
-  run it from your laptop with `DEMO_DATABASE_URL` pointing at that database.
+- Passwordless demo login cannot run in production. For a public demonstration use a separate
+  deployment with `APP_ENV=demo`, a dedicated database and no real data, or the local Docker demo.
+- `demo:reset`, `db:seed` and the start-up seed refuse to run in production (`NODE_ENV` or
+  `APP_ENV`).
 - Not recommended: splitting the web app onto a static host (e.g. Vercel) and the API elsewhere.
   That needs CORS and cross-site cookies, which the current same-origin design avoids.
 

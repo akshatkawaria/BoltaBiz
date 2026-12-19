@@ -39,6 +39,62 @@ describe('parseEnv', () => {
     expect(env.GEMINI_LIVE_ENABLED).toBe(false);
   });
 
+  describe('demo / production separation (fails closed)', () => {
+    const prod = { ...valid, APP_ENV: 'production' };
+    const issues = (src: Record<string, string>) => {
+      try {
+        parseEnv(src);
+        return '';
+      } catch (error) {
+        return (error as Error).message;
+      }
+    };
+
+    it('development and demo allow demo login by default; production never does', () => {
+      expect(parseEnv(valid)).toMatchObject({ appEnv: 'development', demoLoginEnabled: true });
+      expect(parseEnv({ ...valid, APP_ENV: 'demo' })).toMatchObject({
+        appEnv: 'demo',
+        demoLoginEnabled: true,
+        secureCookies: false,
+      });
+      expect(parseEnv(prod)).toMatchObject({
+        appEnv: 'production',
+        demoLoginEnabled: false,
+        secureCookies: true,
+      });
+    });
+
+    it('a NODE_ENV=production build without APP_ENV is treated as production', () => {
+      expect(parseEnv({ ...valid, NODE_ENV: 'production' }).appEnv).toBe('production');
+      expect(issues({ ...valid, NODE_ENV: 'production', DEMO_LOGIN_ENABLED: 'true' })).toMatch(
+        /DEMO_LOGIN_ENABLED/,
+      );
+    });
+
+    it('refuses to start production with demo login, demo data, insecure cookies or a placeholder secret', () => {
+      expect(issues({ ...prod, DEMO_LOGIN_ENABLED: 'true' })).toMatch(/DEMO_LOGIN_ENABLED/);
+      expect(issues({ ...prod, SEED_DEMO_DATA: 'true' })).toMatch(/SEED_DEMO_DATA/);
+      expect(issues({ ...prod, COOKIE_SECURE: 'false' })).toMatch(/COOKIE_SECURE/);
+      const placeholder = issues({
+        ...prod,
+        JWT_SECRET: 'change-me-to-a-long-random-string-at-least-32-chars',
+      });
+      expect(placeholder).toMatch(/JWT_SECRET/);
+      expect(placeholder).not.toContain('change-me-to-a-long');
+    });
+
+    it('accepts explicit safe production settings and rejects unknown APP_ENV values', () => {
+      expect(() =>
+        parseEnv({ ...prod, DEMO_LOGIN_ENABLED: 'false', SEED_DEMO_DATA: 'false' }),
+      ).not.toThrow();
+      expect(issues({ ...valid, APP_ENV: 'staging' })).toMatch(/APP_ENV/);
+    });
+
+    it('Gemini stays optional in production', () => {
+      expect(parseEnv(prod).GEMINI_API_KEY).toBeUndefined();
+    });
+  });
+
   it('rejects a missing DATABASE_URL', () => {
     expect(() => parseEnv({ JWT_SECRET: valid.JWT_SECRET })).toThrow(EnvValidationError);
   });
