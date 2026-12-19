@@ -3,10 +3,13 @@
 # then one Node process serving the API and the built web app.
 set -e
 
-case "${JWT_SECRET:-}" in ''|change-me*) JWT_SECRET='' ;; esac
-# Only demo/development containers may invent a secret. Production must be configured with its
-# own JWT_SECRET; without one the server refuses to start (fail closed).
-if [ -z "${JWT_SECRET}" ] && { [ "${APP_ENV:-}" = "demo" ] || [ "${APP_ENV:-}" = "development" ]; }; then
+# Only demo/development containers may invent a secret (also replacing the .env.example
+# placeholder). Production is left as configured: without a real JWT_SECRET, or with the
+# placeholder, the server refuses to start and says which (fail closed).
+if [ "${APP_ENV:-}" = "demo" ] || [ "${APP_ENV:-}" = "development" ]; then
+  case "${JWT_SECRET:-}" in ''|change-me*) JWT_SECRET='' ;; esac
+fi
+if [ -z "${JWT_SECRET:-}" ] && { [ "${APP_ENV:-}" = "demo" ] || [ "${APP_ENV:-}" = "development" ]; }; then
   # Demo only: a fresh random signing secret on every start (sessions end when the container
   # restarts). For a real deployment set JWT_SECRET to your own long random value.
   JWT_SECRET="$(node -e "process.stdout.write(require('node:crypto').randomBytes(48).toString('base64url'))")"
